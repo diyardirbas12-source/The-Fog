@@ -389,6 +389,7 @@ func _play_animation_if_available(animator: AnimationPlayer, animation_name: Str
         if normalized == wanted or (wanted == "idle" and normalized.contains("idle")) or (wanted == "walk" and normalized.contains("walk")) or (wanted == "run" and normalized.contains("run")):
             if animator.current_animation != clip_name:
                 animator.play(clip_name, 0.18)
+            animator.speed_scale = 0.58 if wanted == "walk" and normalized.contains("run") else 1.0
             return
     if animation_name == "walk":
         for clip_name in animator.get_animation_list():
