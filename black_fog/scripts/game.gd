@@ -372,8 +372,12 @@ func _build_enemy() -> void:
 func _darken_model(node: Node) -> void:
     for child in node.get_children():
         if child is MeshInstance3D:
-            var dark := _material(Color(0.018,0.022,0.028))
-            (child as MeshInstance3D).material_override=dark
+            var mesh_instance := child as MeshInstance3D
+            # Imported GLB scenes can contain empty MeshInstance3D placeholders.
+            # Do not assign a material override until a real mesh is present.
+            if mesh_instance.mesh != null:
+                var dark := _material(Color(0.018,0.022,0.028))
+                mesh_instance.material_override = dark
         _darken_model(child)
 
 func _build_clues() -> void:
