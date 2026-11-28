@@ -34,6 +34,11 @@ func _process(delta: float) -> void:
         lamp.light_energy = maxf(0.08, base_light_energy[i] * pulse + irregular)
 
 func _build_rain() -> void:
+    # Godot's headless dummy renderer cannot allocate GPU particle mesh surfaces.
+    # Keep full rain on Android/desktop renderers; skip only this visual effect in CI headless runs.
+    if DisplayServer.get_name() == "headless":
+        print("RAIN AUDIT: GPU rain skipped on headless dummy renderer; enabled on device")
+        return
     rain = GPUParticles3D.new()
     rain.name = "LocalizedRain"
     rain.amount = 260
