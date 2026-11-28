@@ -340,8 +340,8 @@ func _make_house(pos: Vector3, size: Vector3, wall_color: Color, variant: int) -
         house_scale = 0.82
         collision_size = Vector3(7.9, 6.1, 7.2)
     elif variant % 3 == 2:
-        house_path = "res://assets/stone_house_light.glb"
-        house_scale = 0.80
+        house_path = "res://assets/timber_frame_house_lod2.glb"
+        house_scale = 0.62
         collision_size = Vector3(7.0, 5.5, 6.2)
     var imported_house := _instantiate_model(house_path, self, pos, Vector3.ONE * house_scale, "Imported old European cottage")
     if imported_house != null:
