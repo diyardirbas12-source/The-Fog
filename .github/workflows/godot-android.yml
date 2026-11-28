@@ -3,6 +3,7 @@ name: Build The Fog Godot Android APK
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - "godot/**"
       - ".github/workflows/godot-android.yml"
@@ -12,21 +13,51 @@ permissions:
 
 jobs:
   build-android:
-    runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.3.0
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Verify Godot
-        run: godot --version
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-      - name: Build Android APK
-        working-directory: godot
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
         run: |
-          mkdir -p build
-          godot --headless --verbose --path . --export-release "Android" build/TheFog.apk
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "ndk;23.2.8568313"
+          yes | sdkmanager --licenses
+
+      - name: Set up Godot 4.3 and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Configure Godot Android paths
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+      - name: Verify and import project
+        run: |
+          godot --version
+          godot --headless --editor --path godot --quit
+
+      - name: Export Android APK
+        run: |
+          mkdir -p godot/build
+          godot --headless --path godot --export-debug "Android" godot/build/TheFog.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
