@@ -46,6 +46,10 @@ var pause_overlay: ColorRect
 var ending_overlay: ColorRect
 var monster_recover_timer := 0.0
 var ambient_player: AudioStreamPlayer
+var player_visual: Node3D
+var player_animation: AnimationPlayer
+var monster_visual: Node3D
+var monster_animation: AnimationPlayer
 
 func _ready() -> void:
     _build_world()
@@ -264,7 +268,72 @@ func _populate_village_details() -> void:
     _make_box("Abandoned wooden crate", Vector3(7.5, 0.38, -7.0), Vector3(0.85, 0.76, 0.85), wood)
     _make_box("Abandoned wooden crate", Vector3(8.35, 0.28, -7.3), Vector3(0.62, 0.56, 0.62), wood)
 
+func _instantiate_model(path: String, parent: Node, pos: Vector3, model_scale: Vector3, node_name: String) -> Node3D:
+    if not ResourceLoader.exists(path):
+        return null
+    var packed := load(path) as PackedScene
+    if packed == null:
+        push_warning("Could not load imported model: " + path)
+        return null
+    var instance := packed.instantiate() as Node3D
+    if instance == null:
+        push_warning("Imported model root is not Node3D: " + path)
+        return null
+    instance.name = node_name
+    instance.position = pos
+    instance.scale = model_scale
+    parent.add_child(instance)
+    return instance
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+    if node is AnimationPlayer:
+        return node as AnimationPlayer
+    for child in node.get_children():
+        var found := _find_animation_player(child)
+        if found != null:
+            return found
+    return null
+
+func _play_animation_if_available(animator: AnimationPlayer, animation_name: String) -> void:
+    if animator != null and animator.has_animation(animation_name):
+        if animator.current_animation != animation_name:
+            animator.play(animation_name)
+
+func _apply_material_override_recursive(node: Node, material: Material) -> void:
+    if node is GeometryInstance3D:
+        (node as GeometryInstance3D).material_override = material
+    for child in node.get_children():
+        _apply_material_override_recursive(child, material)
+
+func _add_house_collision(pos: Vector3, dimensions: Vector3) -> void:
+    var body := StaticBody3D.new()
+    body.name = "Imported house collision"
+    body.position = pos
+    add_child(body)
+    var half_x := dimensions.x * 0.5
+    var half_z := dimensions.z * 0.5
+    var thickness := 0.35
+    var door_width := 1.55
+    _add_collision_box(body, Vector3(0, dimensions.y * 0.5, -half_z), Vector3(dimensions.x, dimensions.y, thickness))
+    _add_collision_box(body, Vector3(-half_x, dimensions.y * 0.5, 0), Vector3(thickness, dimensions.y, dimensions.z))
+    _add_collision_box(body, Vector3(half_x, dimensions.y * 0.5, 0), Vector3(thickness, dimensions.y, dimensions.z))
+    var side_width := (dimensions.x - door_width) * 0.5
+    _add_collision_box(body, Vector3(-(door_width + side_width) * 0.5, dimensions.y * 0.5, half_z), Vector3(side_width, dimensions.y, thickness))
+    _add_collision_box(body, Vector3((door_width + side_width) * 0.5, dimensions.y * 0.5, half_z), Vector3(side_width, dimensions.y, thickness))
+
+func _add_collision_box(parent: Node3D, local_pos: Vector3, box_size: Vector3) -> void:
+    var shape_node := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = box_size
+    shape_node.shape = shape
+    shape_node.position = local_pos
+    parent.add_child(shape_node)
+
 func _make_house(pos: Vector3, size: Vector3, wall_color: Color, variant: int) -> void:
+    var imported_house := _instantiate_model("res://assets/village_house_lod1.glb", self, pos, Vector3.ONE * 0.62, "Imported village house")
+    if imported_house != null:
+        _add_house_collision(pos, Vector3(6.7, 7.2, 7.2))
+        return
     var wall := _weathered_material(wall_color, 2.8)
     var roof_mat := _weathered_material(Color(0.095, 0.105, 0.11), 9.0)
     var trim := _weathered_material(Color(0.13, 0.12, 0.105), 12.0)
@@ -308,6 +377,13 @@ func _make_house(pos: Vector3, size: Vector3, wall_color: Color, variant: int) -
     _make_box("Stone foundation", pos + Vector3(0, 0.12, 0), Vector3(size.x + 0.25, 0.25, size.z + 0.25), _mat(Color(0.16, 0.16, 0.15)))
     _make_box("Doorstep", pos + Vector3(0, 0.12, size.z * 0.5 + 0.55), Vector3(1.8, 0.24, 0.8), _mat(Color(0.25, 0.24, 0.21)))
 func _make_tree(pos: Vector3, scale_factor: float) -> void:
+    var use_dead_tree := int(abs(pos.x * 3.0 + pos.z * 5.0)) % 4 == 0
+    var tree_path := "res://assets/spooky_tree_lod2.glb" if use_dead_tree else "res://assets/norway_spruce_lod2.glb"
+    var tree_scale := 0.72 if use_dead_tree else 0.36
+    var imported_tree := _instantiate_model(tree_path, self, pos, Vector3.ONE * tree_scale * scale_factor, "Imported village tree")
+    if imported_tree != null:
+        imported_tree.rotation.y = deg_to_rad(float(int(abs(pos.x * 11.0 + pos.z * 7.0)) % 360))
+        return
     var bark := _weathered_material(Color(0.105, 0.068, 0.045), 13.0)
     var leaf_colors := [Color(0.035, 0.065, 0.047), Color(0.045, 0.078, 0.052), Color(0.055, 0.083, 0.055), Color(0.028, 0.052, 0.041)]
     var trunk := MeshInstance3D.new()
@@ -390,17 +466,23 @@ func _build_player() -> void:
     capsule.shape = capsule_shape
     capsule.position.y = 0.88
     player.add_child(capsule)
-    var coat := _player_part(player, Vector3(0, 1.12, 0), Vector3(0.62, 0.92, 0.38), Color(0.055, 0.075, 0.09), "Weathered coat")
-    coat.scale = Vector3(1.0, 1.0, 0.88)
-    var head := _player_part(player, Vector3(0, 1.83, 0), Vector3(0.34, 0.40, 0.34), Color(0.38, 0.29, 0.23), "Head", true)
-    head.scale = Vector3(0.88, 1.12, 0.9)
-    _player_part(player, Vector3(0, 2.02, 0.015), Vector3(0.37, 0.22, 0.37), Color(0.025, 0.032, 0.04), "Hood", true)
-    left_arm = _player_part(player, Vector3(-0.39, 1.16, 0), Vector3(0.19, 0.78, 0.20), Color(0.045, 0.06, 0.075), "Left sleeve")
-    right_arm = _player_part(player, Vector3(0.39, 1.16, 0), Vector3(0.19, 0.78, 0.20), Color(0.045, 0.06, 0.075), "Right sleeve")
-    left_leg = _player_part(player, Vector3(-0.17, 0.43, 0), Vector3(0.23, 0.72, 0.24), Color(0.035, 0.04, 0.045), "Left leg")
-    right_leg = _player_part(player, Vector3(0.17, 0.43, 0), Vector3(0.23, 0.72, 0.24), Color(0.035, 0.04, 0.045), "Right leg")
-    _player_part(player, Vector3(-0.17, 0.12, -0.035), Vector3(0.25, 0.20, 0.38), Color(0.025, 0.028, 0.03), "Left boot")
-    _player_part(player, Vector3(0.17, 0.12, -0.035), Vector3(0.25, 0.20, 0.38), Color(0.025, 0.028, 0.03), "Right boot")
+    player_visual = _instantiate_model("res://assets/casual_walker_lod1.glb", player, Vector3.ZERO, Vector3.ONE, "Hero - rigged human")
+    if player_visual != null:
+        player_visual.rotation.y = PI
+        player_animation = _find_animation_player(player_visual)
+        _play_animation_if_available(player_animation, "idle")
+    else:
+        var coat := _player_part(player, Vector3(0, 1.12, 0), Vector3(0.62, 0.92, 0.38), Color(0.055, 0.075, 0.09), "Weathered coat")
+        coat.scale = Vector3(1.0, 1.0, 0.88)
+        var head := _player_part(player, Vector3(0, 1.83, 0), Vector3(0.34, 0.40, 0.34), Color(0.38, 0.29, 0.23), "Head", true)
+        head.scale = Vector3(0.88, 1.12, 0.9)
+        _player_part(player, Vector3(0, 2.02, 0.015), Vector3(0.37, 0.22, 0.37), Color(0.025, 0.032, 0.04), "Hood", true)
+        left_arm = _player_part(player, Vector3(-0.39, 1.16, 0), Vector3(0.19, 0.78, 0.20), Color(0.045, 0.06, 0.075), "Left sleeve")
+        right_arm = _player_part(player, Vector3(0.39, 1.16, 0), Vector3(0.19, 0.78, 0.20), Color(0.045, 0.06, 0.075), "Right sleeve")
+        left_leg = _player_part(player, Vector3(-0.17, 0.43, 0), Vector3(0.23, 0.72, 0.24), Color(0.035, 0.04, 0.045), "Left leg")
+        right_leg = _player_part(player, Vector3(0.17, 0.43, 0), Vector3(0.23, 0.72, 0.24), Color(0.035, 0.04, 0.045), "Right leg")
+        _player_part(player, Vector3(-0.17, 0.12, -0.035), Vector3(0.25, 0.20, 0.38), Color(0.025, 0.028, 0.03), "Left boot")
+        _player_part(player, Vector3(0.17, 0.12, -0.035), Vector3(0.25, 0.20, 0.38), Color(0.025, 0.028, 0.03), "Right boot")
     camera_pivot = Node3D.new()
     camera_pivot.position.y = 1.55
     player.add_child(camera_pivot)
@@ -580,38 +662,33 @@ func _build_enemy() -> void:
     monster.position = Vector3(-25, 0.15, -32)
     add_child(monster)
 
-    var body := MeshInstance3D.new()
-    var torso := CapsuleMesh.new()
-    torso.radius = 0.43
-    torso.height = 2.25
-    body.mesh = torso
-    body.position.y = 1.15
-    body.material_override = _mat(Color(0.018, 0.022, 0.026))
-    monster.add_child(body)
+    monster_visual = _instantiate_model("res://assets/casual_walker_lod1.glb", monster, Vector3.ZERO, Vector3.ONE, "Fog stalker - human silhouette")
+    if monster_visual != null:
+        monster_visual.rotation.y = PI
+        var shadow_material := StandardMaterial3D.new()
+        shadow_material.albedo_color = Color(0.012, 0.016, 0.022)
+        shadow_material.roughness = 1.0
+        _apply_material_override_recursive(monster_visual, shadow_material)
+        monster_animation = _find_animation_player(monster_visual)
+        _play_animation_if_available(monster_animation, "idle")
+    else:
+        var body := MeshInstance3D.new()
+        var torso := CapsuleMesh.new()
+        torso.radius = 0.43
+        torso.height = 2.25
+        body.mesh = torso
+        body.position.y = 1.15
+        body.material_override = _mat(Color(0.018, 0.022, 0.026))
+        monster.add_child(body)
 
-    var head := MeshInstance3D.new()
-    var skull := SphereMesh.new()
-    skull.radius = 0.34
-    skull.height = 0.68
-    head.mesh = skull
-    head.position = Vector3(0, 2.42, 0)
-    head.material_override = _mat(Color(0.012, 0.014, 0.018))
-    monster.add_child(head)
-
-    for side in [-1.0, 1.0]:
-        var eye := MeshInstance3D.new()
-        var eye_mesh := SphereMesh.new()
-        eye_mesh.radius = 0.055
-        eye_mesh.height = 0.11
-        eye.mesh = eye_mesh
-        eye.position = Vector3(side * 0.13, 2.45, -0.29)
-        var eye_mat := StandardMaterial3D.new()
-        eye_mat.albedo_color = Color(0.8, 0.035, 0.015)
-        eye_mat.emission_enabled = true
-        eye_mat.emission = Color(0.85, 0.025, 0.008)
-        eye_mat.emission_energy_multiplier = 1.6
-        eye.material_override = eye_mat
-        monster.add_child(eye)
+        var head := MeshInstance3D.new()
+        var skull := SphereMesh.new()
+        skull.radius = 0.34
+        skull.height = 0.68
+        head.mesh = skull
+        head.position = Vector3(0, 2.42, 0)
+        head.material_override = _mat(Color(0.012, 0.014, 0.018))
+        monster.add_child(head)
 
     monster.visible = false
 
@@ -752,11 +829,14 @@ func _physics_process(delta: float) -> void:
         player.velocity.x = direction.x * active_speed
         player.velocity.z = direction.z * active_speed
         walk_clock += delta * (11.0 if is_running else 7.0)
-        left_leg.rotation.x = sin(walk_clock) * 0.48
-        right_leg.rotation.x = -sin(walk_clock) * 0.48
-        left_arm.rotation.x = -sin(walk_clock) * 0.34
-        right_arm.rotation.x = sin(walk_clock) * 0.34
+        _play_animation_if_available(player_animation, "walk")
+        if player_animation == null and left_leg != null:
+            left_leg.rotation.x = sin(walk_clock) * 0.48
+            right_leg.rotation.x = -sin(walk_clock) * 0.48
+            left_arm.rotation.x = -sin(walk_clock) * 0.34
+            right_arm.rotation.x = sin(walk_clock) * 0.34
     else:
+        _play_animation_if_available(player_animation, "idle")
         player.velocity.x = move_toward(player.velocity.x, 0, WALK_SPEED * 5 * delta)
         player.velocity.z = move_toward(player.velocity.z, 0, WALK_SPEED * 5 * delta)
     player.velocity.y -= 18.0 * delta
