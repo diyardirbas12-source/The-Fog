@@ -488,7 +488,7 @@ func _layout_touch_controls() -> void:
     _place_touch_button("shoot",Vector2(w-side_size.x-16,h-2.0*side_size.y-bottom_gap),side_size)
     _place_touch_button("flashlight",Vector2(w-side_size.x-16,h-side_size.y-bottom_gap),side_size)
     var interact_size := Vector2(184,52) * control_scale
-    _place_touch_button("interact",Vector2(w-interact_size.x-16,h-interact_size.y-bottom_gap),interact_size)
+    _place_touch_button("interact",Vector2(w-interact_size.x-16,h-4.0*side_size.y-3.0*bottom_gap-interact_size.y),interact_size)
 
 func _place_touch_button(action: String, pos: Vector2, dimensions: Vector2) -> void:
     if touch_buttons.has(action) and is_instance_valid(touch_buttons[action]):
