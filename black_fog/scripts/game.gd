@@ -343,7 +343,7 @@ func _darken_model(node: Node) -> void:
         _darken_model(child)
 
 func _build_clues() -> void:
-    var positions := [Vector3(-5,0,-34),Vector3(12,0,-14),Vector3(-26,0,8),Vector3(40,0,26),Vector3(45,0,54)]
+    var positions := [Vector3(-5,0,-34),Vector3(12,0,-14),Vector3(-26,0,8),Vector3(40,0,26),Vector3(51.5,0,34)]
     for i in range(CLUE_TOTAL):
         var root := Node3D.new()
         root.name="Evidence_"+str(i+1)
@@ -598,7 +598,7 @@ func _update_nearby() -> void:
             nearest=d
             nearby_pickup=pickup
             nearby_clue=null
-    interact_button.visible=nearby_clue!=null or nearby_pickup!=null or (clues_found==CLUE_TOTAL and player.global_position.distance_to(Vector3(38,0,48))<9.0)
+    interact_button.visible=nearby_clue!=null or nearby_pickup!=null or (clues_found==CLUE_TOTAL and player.global_position.distance_to(Vector3(38,0,35))<9.0)
     if nearby_clue: interact_button.text="افحص الدليل"
     elif nearby_pickup: interact_button.text="التقط"
     else: interact_button.text="ادخل المستشفى"
@@ -640,7 +640,7 @@ func _interact() -> void:
             _set_message("لديك كل الأدلة. اتجه إلى المستشفى عند الطرف الشرقي.")
         _update_stats()
         return
-    if clues_found==CLUE_TOTAL and player.global_position.distance_to(Vector3(38,0,48))<9.0:
+    if clues_found==CLUE_TOTAL and player.global_position.distance_to(Vector3(38,0,35))<9.0:
         _finish_chapter()
 
 func _shoot() -> void:
