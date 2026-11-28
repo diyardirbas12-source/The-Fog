@@ -81,6 +81,9 @@ func _ready() -> void:
     var realism_layer := realism_script.new()
     add_child(realism_layer)
     realism_layer.setup(self, campaign_manager)
+    # Final scene-wide sanitation catches empty mesh placeholders added by nested scenes.
+    var removed_mesh_placeholders := _remove_empty_mesh_instances(self)
+    print("SCENE AUDIT: removed empty mesh placeholders=", removed_mesh_placeholders)
     _set_message("غرايفن — 11:46 مساءً. افحص الدليل الأول ثم ادخل مركز الشرطة.")
     get_tree().paused = true
 
@@ -256,14 +259,16 @@ func _make_lamp(pos: Vector3) -> void:
 
 # Remove invalid empty mesh placeholders found in third-party GLB scenes.
 # This prevents Godot from querying surfaces on a null mesh resource.
-func _remove_empty_mesh_instances(node: Node) -> void:
+func _remove_empty_mesh_instances(node: Node) -> int:
+    var removed := 0
     for child in node.get_children():
         if child is MeshInstance3D and (child as MeshInstance3D).mesh == null:
             node.remove_child(child)
             child.free()
+            removed += 1
         else:
-            _remove_empty_mesh_instances(child)
-
+            removed += _remove_empty_mesh_instances(child)
+    return removed
 func _count_meshes(node: Node) -> int:
     var count := 0
     if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
