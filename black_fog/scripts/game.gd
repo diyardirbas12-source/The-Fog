@@ -207,8 +207,9 @@ func _make_tree(pos: Vector3, scale_value: float) -> void:
     trunk.material_override=_material(Color(0.12,0.09,0.07))
     add_child(trunk)
     var crown := MeshInstance3D.new()
-    var cone := ConeMesh.new()
-    cone.radius=1.35*scale_value
+    var cone := CylinderMesh.new()
+    cone.top_radius=0.0
+    cone.bottom_radius=1.35*scale_value
     cone.height=4.2*scale_value
     crown.mesh=cone
     crown.position=pos+Vector3(0,4.0*scale_value,0)
@@ -560,7 +561,7 @@ func _physics_process(delta: float) -> void:
     if touch_actions["back"]: input_vector.y+=1.0
     input_vector=input_vector.limit_length(1.0)
     var direction := (Vector3(input_vector.x,0,input_vector.y)).rotated(Vector3.UP,yaw).normalized()
-    var running := touch_actions["run"] or Input.is_key_pressed(KEY_SHIFT)
+    var running: bool = bool(touch_actions["run"]) or Input.is_key_pressed(KEY_SHIFT)
     var speed := RUN_SPEED if running else WALK_SPEED
     player.velocity.x=move_toward(player.velocity.x,direction.x*speed,12.0*delta)
     player.velocity.z=move_toward(player.velocity.z,direction.z*speed,12.0*delta)
