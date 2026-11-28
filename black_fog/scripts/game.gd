@@ -77,6 +77,10 @@ func _ready() -> void:
     campaign_manager = campaign_script.new()
     add_child(campaign_manager)
     campaign_manager.setup(self)
+    var realism_script := preload("res://scripts/environment_realism.gd")
+    var realism_layer := realism_script.new()
+    add_child(realism_layer)
+    realism_layer.setup(self, campaign_manager)
     _set_message("غرايفن — 11:46 مساءً. افحص الدليل الأول ثم ادخل مركز الشرطة.")
     get_tree().paused = true
 
