@@ -773,12 +773,46 @@ func _make_action_button(parent: Node, caption: String, offset: Vector2, callbac
     parent.add_child(button)
     return button
 
+func _panel_style(fill: Color, border_color: Color, border_width: int) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = fill
+    style.border_color = border_color
+    style.set_border_width_all(border_width)
+    style.set_corner_radius_all(5)
+    style.content_margin_left = 2
+    style.content_margin_right = 2
+    style.content_margin_top = 2
+    style.content_margin_bottom = 2
+    return style
+
 func _build_ui() -> void:
     var layer := CanvasLayer.new()
     add_child(layer)
+    # Cinematic protagonist portrait avatar in the in-game HUD.
+    var avatar_frame := PanelContainer.new()
+    avatar_frame.position = Vector2(24, 18)
+    avatar_frame.size = Vector2(92, 92)
+    avatar_frame.custom_minimum_size = Vector2(92, 92)
+    avatar_frame.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.03, 0.035, 0.94), Color(0.62, 0.49, 0.32, 0.95), 2))
+    layer.add_child(avatar_frame)
+    var avatar_texture := TextureRect.new()
+    avatar_texture.name = "HeroAvatarPortrait"
+    avatar_texture.texture = load("res://assets/hero_avatar.jpg") as Texture2D
+    avatar_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    avatar_texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+    avatar_texture.custom_minimum_size = Vector2(88, 88)
+    avatar_frame.add_child(avatar_texture)
+
+    var avatar_level := Label.new()
+    avatar_level.text = "Lv. 1"
+    avatar_level.position = Vector2(29, 112)
+    avatar_level.add_theme_font_size_override("font_size", 15)
+    avatar_level.add_theme_color_override("font_color", Color(0.92, 0.87, 0.76))
+    layer.add_child(avatar_level)
+
     status_label = Label.new()
     status_label.text = "THE FOG  •  ابحث عن أثرها"
-    status_label.position = Vector2(26, 20)
+    status_label.position = Vector2(130, 20)
     status_label.add_theme_font_size_override("font_size", 22)
     status_label.add_theme_color_override("font_color", Color(0.88, 0.91, 0.93))
     layer.add_child(status_label)
@@ -815,13 +849,13 @@ func _build_ui() -> void:
 
     objective_label = Label.new()
     objective_label.text = "الأدلة: 0 من 3"
-    objective_label.position = Vector2(26, 54)
+    objective_label.position = Vector2(130, 54)
     objective_label.add_theme_font_size_override("font_size", 18)
     objective_label.add_theme_color_override("font_color", Color(0.92, 0.84, 0.68))
     layer.add_child(objective_label)
     stats_label = Label.new()
     stats_label.text = "القدرة: 100%  •  شحن المصباح: 100%"
-    stats_label.position = Vector2(26, 82)
+    stats_label.position = Vector2(130, 82)
     stats_label.add_theme_font_size_override("font_size", 15)
     stats_label.add_theme_color_override("font_color", Color(0.68, 0.78, 0.82))
     layer.add_child(stats_label)
