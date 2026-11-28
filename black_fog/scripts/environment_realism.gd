@@ -1,0 +1,209 @@
+extends Node
+
+# BLACK FOG Ω — lightweight environmental realism layer for Godot 4.3 / mobile.
+# Adds rain, wet-surface highlights, street clutter and subtle fluorescent flicker.
+var world: Node3D
+var rain: GPUParticles3D
+var flicker_lights: Array[OmniLight3D] = []
+var base_light_energy: Array[float] = []
+var clock := 0.0
+
+func setup(owner_game: Node3D, campaign: Node) -> void:
+    world = owner_game
+    _build_rain()
+    _dress_exterior()
+    _dress_interiors(campaign)
+    print("REALISM AUDIT: rain, wet asphalt dressing, street debris and interior practical lights enabled")
+
+func _process(delta: float) -> void:
+    if not is_instance_valid(world):
+        return
+    clock += delta
+    if is_instance_valid(rain):
+        var player := world.get("player") as Node3D
+        if is_instance_valid(player):
+            rain.global_position = player.global_position + Vector3(0, 10, 0)
+    for i in range(flicker_lights.size()):
+        var lamp := flicker_lights[i]
+        if not is_instance_valid(lamp):
+            continue
+        var pulse := 0.94 + 0.06 * sin(clock * (2.1 + float(i) * 0.37) + float(i))
+        var irregular := 0.0
+        if sin(clock * (7.0 + float(i)) + float(i) * 2.4) > 0.997:
+            irregular = -0.32
+        lamp.light_energy = maxf(0.08, base_light_energy[i] * pulse + irregular)
+
+func _build_rain() -> void:
+    rain = GPUParticles3D.new()
+    rain.name = "LocalizedRain"
+    rain.amount = 260
+    rain.lifetime = 1.7
+    rain.fixed_fps = 30
+    rain.explosiveness = 0.0
+    rain.emitting = true
+    rain.visibility_aabb = AABB(Vector3(-28, -14, -28), Vector3(56, 32, 56))
+    var process := ParticleProcessMaterial.new()
+    process.direction = Vector3(0, -1, 0)
+    process.spread = 4.0
+    process.initial_velocity_min = 17.0
+    process.initial_velocity_max = 23.0
+    process.gravity = Vector3(0, -1.5, 0)
+    process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+    process.emission_box_extents = Vector3(24, 1, 24)
+    rain.process_material = process
+    var streak := QuadMesh.new()
+    streak.size = Vector2(0.018, 0.52)
+    var rain_material := StandardMaterial3D.new()
+    rain_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    rain_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    rain_material.albedo_color = Color(0.64, 0.76, 0.86, 0.48)
+    rain_material.roughness = 1.0
+    streak.material = rain_material
+    rain.draw_pass_1 = streak
+    rain.top_level = true
+    world.add_child(rain)
+
+func _dress_exterior() -> void:
+    var puddle_positions := [
+        Vector3(-12,0.018,-11), Vector3(8,0.019,-25), Vector3(-7,0.018,17),
+        Vector3(30,0.018,11), Vector3(42,0.018,32), Vector3(-42,0.018,29),
+        Vector3(15,0.018,42), Vector3(-25,0.018,-42), Vector3(3,0.018,7)
+    ]
+    for i in range(puddle_positions.size()):
+        var puddle := MeshInstance3D.new()
+        puddle.name = "RainPuddle_%02d" % i
+        var mesh := PlaneMesh.new()
+        mesh.size = Vector2(2.2 + float(i % 3) * 1.1, 1.1 + float(i % 2) * 0.8)
+        puddle.mesh = mesh
+        puddle.position = puddle_positions[i]
+        puddle.rotation.y = float(i) * 0.71
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = Color(0.12, 0.16, 0.19, 0.58)
+        mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        mat.roughness = 0.12
+        mat.metallic = 0.18
+        mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+        puddle.material_override = mat
+        world.add_child(puddle)
+
+    for i in range(18):
+        var x := float((i * 19) % 83) - 41.0
+        var z := float((i * 31) % 87) - 43.0
+        if absf(x) < 7.0 and absf(z) < 16.0:
+            continue
+        var debris := MeshInstance3D.new()
+        debris.name = "StreetDebris_%02d" % i
+        var mesh := BoxMesh.new()
+        mesh.size = Vector3(0.22 + float(i % 3) * 0.12, 0.12, 0.18 + float(i % 4) * 0.1)
+        debris.mesh = mesh
+        debris.position = Vector3(x, 0.11, z)
+        debris.rotation = Vector3(float(i % 4) * 0.08, float(i) * 0.73, float(i % 3) * 0.05)
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = Color(0.10 + float(i % 3) * 0.025, 0.105, 0.11, 1)
+        mat.roughness = 0.96
+        debris.material_override = mat
+        world.add_child(debris)
+
+    for i in range(5):
+        var barrel := MeshInstance3D.new()
+        barrel.name = "AbandonedSteelDrum_%02d" % i
+        var drum := CylinderMesh.new()
+        drum.top_radius = 0.34
+        drum.bottom_radius = 0.34
+        drum.height = 0.9
+        barrel.mesh = drum
+        barrel.position = Vector3(-34.0 + float(i) * 15.0, 0.46, 22.0 if i % 2 == 0 else -35.0)
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = Color(0.16, 0.18, 0.19)
+        mat.metallic = 0.62
+        mat.roughness = 0.48
+        barrel.material_override = mat
+        world.add_child(barrel)
+
+func _dress_interiors(campaign: Node) -> void:
+    var room_ids := ["police", "metro", "hospital", "helios"]
+    for room_id in room_ids:
+        var root := campaign.get_node_or_null("Interior_" + room_id) as Node3D
+        if not is_instance_valid(root):
+            continue
+        _add_floor_stains(root, room_id)
+        _add_cable_runs(root, room_id)
+        _add_practical_lights(root, room_id)
+
+func _add_floor_stains(root: Node3D, room_id: String) -> void:
+    var tint := Color(0.055, 0.065, 0.07, 0.52)
+    if room_id == "hospital":
+        tint = Color(0.12, 0.105, 0.09, 0.34)
+    elif room_id == "helios":
+        tint = Color(0.025, 0.09, 0.105, 0.48)
+    for i in range(7):
+        var stain := MeshInstance3D.new()
+        stain.name = "FloorWear_%02d" % i
+        var mesh := PlaneMesh.new()
+        mesh.size = Vector2(1.0 + float(i % 3) * 0.7, 0.45 + float(i % 2) * 0.55)
+        stain.mesh = mesh
+        stain.position = Vector3(-14.0 + float(i) * 4.4, 0.012, -9.0 + float(i % 3) * 7.0)
+        stain.rotation.y = float(i) * 0.63
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = tint
+        mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        mat.roughness = 0.28
+        mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+        stain.material_override = mat
+        root.add_child(stain)
+
+func _add_cable_runs(root: Node3D, room_id: String) -> void:
+    for side in [-1.0, 1.0]:
+        var cable := MeshInstance3D.new()
+        cable.name = "ExposedCeilingConduit"
+        var mesh := CylinderMesh.new()
+        mesh.top_radius = 0.045
+        mesh.bottom_radius = 0.045
+        mesh.height = 25.0
+        cable.mesh = mesh
+        cable.position = Vector3(side * 18.1, 4.55, -0.2)
+        cable.rotation_degrees.x = 90
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = Color(0.045, 0.052, 0.058)
+        mat.metallic = 0.58
+        mat.roughness = 0.66
+        cable.material_override = mat
+        root.add_child(cable)
+    if room_id == "metro":
+        for i in range(4):
+            var support := MeshInstance3D.new()
+            var mesh := BoxMesh.new()
+            mesh.size = Vector3(0.18, 0.18, 1.8)
+            support.mesh = mesh
+            support.position = Vector3(-8.0 + float(i) * 5.3, 4.5, 5.0)
+            support.rotation.z = 0.16
+            var mat := StandardMaterial3D.new()
+            mat.albedo_color = Color(0.12, 0.13, 0.14)
+            mat.metallic = 0.7
+            support.material_override = mat
+            root.add_child(support)
+
+func _add_practical_lights(root: Node3D, room_id: String) -> void:
+    var light := OmniLight3D.new()
+    light.name = "UnstableFluorescent"
+    light.position = Vector3(0, 4.15, 0)
+    light.omni_range = 17.0
+    light.light_energy = 0.58 if room_id == "metro" else 0.72
+    light.light_color = Color(0.58, 0.72, 0.79) if room_id != "hospital" else Color(0.78, 0.82, 0.75)
+    light.shadow_enabled = false
+    root.add_child(light)
+    flicker_lights.append(light)
+    base_light_energy.append(light.light_energy)
+    var fixture := MeshInstance3D.new()
+    fixture.name = "FluorescentFixture"
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(2.8, 0.08, 0.28)
+    fixture.mesh = mesh
+    fixture.position = Vector3(0, 4.65, 0)
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = light.light_color
+    mat.emission_enabled = true
+    mat.emission = light.light_color
+    mat.emission_energy_multiplier = 0.35
+    fixture.material_override = mat
+    root.add_child(fixture)
