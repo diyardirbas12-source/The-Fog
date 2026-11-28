@@ -1,18 +1,32 @@
-# THE FOG: آخر أثر لها
+# THE FOG Ω — آخر أثر لها
 
-مشروع لعبة رعب نفسي وبقاء قصيرة ثلاثية الأبعاد لمنصة Android، مبني على Unity.
+لعبة رعب نفسي قصيرة ثلاثية الأبعاد لمنصة Android، مبنية باستخدام Godot 4.3 وGDScript.
 
-## الحالة الحالية
-نقطة انطلاق تقنية (prototype scaffold)، وليست لعبة نهائية. تتضمن ملفات تحكم أولية ومولّد قرية داخل Unity. المشهد والرسومات الحالية بدائية؛ يلزم إضافة أصول ثلاثية الأبعاد وصوتيات وتحريك واختبار قبل الإصدار.
+## الأصول ثلاثية الأبعاد
+يستورد سير البناء تلقائياً نماذج GLB مجانية بترخيص CC0 1.0 من Tevy:
+- Casual Walker LOD1: شخصية بشرية rigged مع حركات idle / walk / wave / look_around.
+- Two-Storey Wooden House LOD1: منزل ريفي مفصل.
+- Norway Spruce LOD2: أشجار صنوبر.
+- Spooky Dead Tree LOD2: أشجار ميتة ملائمة لأجواء الرعب.
 
-## المتطلبات
-- Unity 6 (6000.0.30f1)
-- Android Build Support مع SDK/NDK وOpenJDK
+تُحمّل النماذج أثناء GitHub Actions إلى `godot/assets/`، ثم يستوردها Godot قبل فحص المشهد وتصدير APK. ملفات GLB غير مضمنة في Git لتقليل حجم المستودع. يتم التحقق من ترويسة GLB وحساب SHA-256 في كل بناء. الأصول من Tevy مرخصة CC0 1.0.
 
-افتح المشروع في Unity، ثم اختر THE FOG > Generate Prototype Village لإنشاء مشهد القرية، وافتح Assets/Scenes/Village.unity.
+## البناء
+1. افتح تبويب Actions في المستودع.
+2. شغّل workflow باسم **Build The Fog Godot Android APK** أو ادفع تعديلاً إلى مجلد `godot/`.
+3. انتظر نجاح استيراد Godot وفحص المشهد والتصدير.
+4. نزّل Artifact باسم `The-Fog-Android-APK`.
 
-## بناء APK عبر GitHub Actions
-يتطلب البناء السحابي رخصة Unity صالحة وإضافة أسرار المستودع: UNITY_LICENSE وUNITY_EMAIL وUNITY_PASSWORD. بعد ذلك شغّل workflow باسم Build Android APK من تبويب Actions. سيُرفع ملف APK كـ artifact إذا نجح البناء.
+## ملاحظات فنية
+- Godot 4.3، Android، GL Compatibility renderer.
+- تستخدم الشخصيات LOD1 والأشجار LOD2 لتقليل الحمل على الهواتف.
+- إذا لم تُحمّل الأصول، يحتفظ الكود بمسارات بديلة procedural.
+- نجاح CI لا يثبت الأداء أو سلامة التشغيل على كل هاتف؛ يلزم اختبار APK على جهاز فعلي.
+- ملف APK الناتج من إعدادات debug ليس إصدار متجر نهائياً.
 
-## تنبيه
-لا يحتوي المستودع حالياً على أصول تجارية أو APK جاهز. لا يُعدّ البناء ناجحاً إلا بعد نجاح سير العمل وظهور artifact فعلي.
+## روابط الأصول
+- https://tevy.dev/models/casual-walker
+- https://tevy.dev/models/village-house
+- https://tevy.dev/models/norway-spruce
+- https://tevy.dev/models/spooky-tree
+- https://tevy.dev/docs
