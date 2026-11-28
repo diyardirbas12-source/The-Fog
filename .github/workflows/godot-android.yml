@@ -59,7 +59,7 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p godot/build
-          godot --headless --path godot --export-debug "Android" godot/build/TheFog.apk
+          godot --headless --path godot --install-android-build-template --export-debug "Android" godot/build/TheFog.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
