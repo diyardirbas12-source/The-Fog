@@ -51,10 +51,21 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
-      - name: Verify and import project
+      - name: Verify project scripts and launch main scene
+        shell: bash
         run: |
+          set -o pipefail
           godot --version
-          godot --headless --editor --path godot --quit
+          godot --headless --editor --path godot --quit 2>&1 | tee godot-editor-check.log
+          if grep -E "SCRIPT ERROR|Parse Error" godot-editor-check.log; then
+            echo "Godot script validation failed."
+            exit 1
+          fi
+          godot --headless --path godot --quit-after 5 2>&1 | tee godot-runtime-check.log
+          if grep -E "SCRIPT ERROR|Parse Error" godot-runtime-check.log; then
+            echo "Main scene runtime validation failed."
+            exit 1
+          fi
 
       - name: Generate temporary debug keystore
         run: |
