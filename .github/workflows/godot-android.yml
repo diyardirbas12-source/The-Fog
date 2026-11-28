@@ -51,15 +51,22 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
+      - name: Install Android Gradle template
+        run: |
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
+          test -f "$TEMPLATE_DIR/android_source.zip"
+          mkdir -p godot/android/build
+          unzip -q "$TEMPLATE_DIR/android_source.zip" -d godot/android/build
+
       - name: Verify and import project
         run: |
           godot --version
-          godot --headless --editor --path godot --install-android-build-template --quit
+          godot --headless --editor --path godot --quit
 
       - name: Export Android APK
         run: |
           mkdir -p godot/build
-          godot --headless --path godot --install-android-build-template --export-debug "Android" godot/build/TheFog.apk
+          godot --headless --path godot --export-debug "Android" godot/build/TheFog.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
