@@ -17,3 +17,14 @@ Run the GitHub Actions workflow **Build BLACK FOG Android APK**. It downloads th
 Interior rooms are currently procedural geometry with collision, props, lights, signs and room-specific layouts. The narrative transitions are in-engine fade cards rather than fully animated cinematics. Enemy navigation is direct pursuit rather than a navigation-mesh system. The complete remaining story chapters and physical-device performance certification are not yet finished.
 
 The APK produced by CI is an installable QA/debug build, not a Play Store release. Check frame rate, thermal behavior, controls and visual quality on a physical Android device before distribution.
+
+## Environmental realism update
+
+The current mobile build adds a lightweight environmental dressing layer:
+- Localized GPU rain follows the player rather than simulating weather across the entire map.
+- Rain-wet puddle surfaces use restrained alpha, roughness and metallic response.
+- Small street debris and steel drums break up otherwise empty road edges.
+- Police, metro, hospital and HELIOS interiors receive floor-wear marks, exposed conduit runs and practical fluorescent fixtures.
+- Interior lights use subtle, deterministic flicker to create unstable power without expensive real-time shadow maps.
+
+These are procedural Godot 4.3 effects designed for the GL Compatibility renderer. They improve atmosphere but are not a substitute for scanned PBR texture sets, authored architectural meshes, animation capture, or device-specific visual QA. The Android workflow now checks that the realism layer is present before export.
