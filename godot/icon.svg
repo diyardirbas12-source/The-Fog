@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101b25"/><stop offset="1" stop-color="#030609"/></linearGradient>
+ <linearGradient id="moon" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d7d4c8"/><stop offset="1" stop-color="#65727a"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="13"/></filter>
+</defs>
+<rect width="512" height="512" rx="100" fill="url(#bg)"/>
+<circle cx="370" cy="135" r="65" fill="#c6d0d1" opacity=".22" filter="url(#blur)"/>
+<circle cx="370" cy="135" r="43" fill="url(#moon)" opacity=".8"/>
+<path d="M0 315 Q110 250 210 310 T512 285 V512 H0Z" fill="#17232a"/>
+<path d="M0 365 Q130 300 260 360 T512 340 V512 H0Z" fill="#0a1117"/>
+<path d="M180 420 L180 240 Q180 190 256 165 Q332 190 332 240 L332 420Z" fill="#11171d" stroke="#66747a" stroke-width="7"/>
+<path d="M205 245 Q256 190 307 245 L295 310 Q256 344 217 310Z" fill="#26313a"/>
+<path d="M218 270 Q256 248 294 270" fill="none" stroke="#c1c6c1" stroke-width="5" opacity=".65"/>
+<path d="M0 420 Q120 380 256 425 T512 410" fill="none" stroke="#a8b7b9" stroke-width="10" opacity=".22"/>
+<text x="256" y="475" font-family="serif" font-size="38" letter-spacing="9" fill="#c7c2ae" text-anchor="middle">THE FOG</text>
+</svg>
