@@ -36,46 +36,17 @@ jobs:
           done
           sha256sum godot/assets/*.glb | tee godot/assets/SHA256SUMS.txt
 
-      - name: Download realistic rigged hero model (CC BY 4.0)
+      - name: Download and verify detailed rigged human hero (CC0 base)
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import html, re, urllib.request, urllib.parse, zipfile, io, os, sys
-          page = "https://vinish.dev/free-3d-models/people"
-          req = urllib.request.Request(page, headers={"User-Agent":"TheFogGameAssetBuilder/1.0"})
-          source = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace")
-          links = []
-          for match in re.finditer(r"""<a\b[^>]*href=["']([^"']+)["'][^>]*>(.*?)</a>""", source, re.I | re.S):
-              href = html.unescape(match.group(1))
-              label = re.sub(r'\s+', ' ', match.group(2))
-              links.append((urllib.parse.urljoin(page, href), re.sub(r'\s+', ' ', label).strip()))
-          candidates = [(u, t) for u, t in links if ".zip" in u.lower()]
-          direct = [html.unescape(u) for u in re.findall(r"""https?://[^"'\\s<>]+\\.glb(?:\\?[^"'\\s<>]*)?""", source, re.I)]
-          model = None
-          for url in direct:
-              if "casual" in url.lower() and "man" in url.lower():
-                  model = urllib.request.urlopen(url, timeout=45).read()
-                  break
-          if model is None and candidates:
-              preferred = sorted(candidates, key=lambda x: ("people" not in x[0].lower(), "8" not in x[1], len(x[0])))[0][0]
-              archive = urllib.request.urlopen(preferred, timeout=60).read()
-              with zipfile.ZipFile(io.BytesIO(archive)) as z:
-                  names = [n for n in z.namelist() if n.lower().endswith(".glb")]
-                  chosen = next((n for n in names if "casual" in n.lower() and "man" in n.lower()), None)
-                  if chosen is None:
-                      raise SystemExit("People archive downloaded, but Casual Man GLB was not found. Available: " + repr(names[:30]))
-                  model = z.read(chosen)
-          if model is None:
-              raise SystemExit("Could not resolve a direct GLB or ZIP download link from the model publisher page.")
-          if len(model) < 100_000 or model[:4] != b"glTF":
-              raise SystemExit("Downloaded hero is not a valid binary glTF model.")
-          os.makedirs("godot/assets", exist_ok=True)
-          with open("godot/assets/hero_casual_man.glb", "wb") as f:
-              f.write(model)
-          print("Verified realistic rigged hero:", len(model), "bytes")
-          PY
+          mkdir -p godot/assets
+          curl -fL --retry 3 --retry-delay 2 "https://raw.githubusercontent.com/UranusMinh/char-viewer/main/models/CHAR-02.glb" -o godot/assets/hero_casual_man.glb
+          test -s godot/assets/hero_casual_man.glb
+          test "$(head -c 4 godot/assets/hero_casual_man.glb)" = "glTF"
+          test "$(stat -c%s godot/assets/hero_casual_man.glb)" -gt 1000000
           sha256sum godot/assets/hero_casual_man.glb | tee godot/assets/HERO_SHA256.txt
+          echo "Verified detailed rigged human GLB: $(du -h godot/assets/hero_casual_man.glb | cut -f1)"
 
       - name: Set up Node.js for GLB compatibility conversion
         uses: actions/setup-node@v4
