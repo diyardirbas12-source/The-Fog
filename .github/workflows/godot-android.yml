@@ -63,10 +63,14 @@ jobs:
           godot --version
           godot --headless --editor --path godot --quit
 
+      - name: Generate temporary debug keystore
+        run: |
+          keytool -genkeypair -v -keystore godot/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+
       - name: Export Android APK
         run: |
           mkdir -p godot/build
-          godot --headless --path godot --export-debug "Android" godot/build/TheFog.apk
+          godot --headless --verbose --path godot --export-debug "Android" godot/build/TheFog.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
