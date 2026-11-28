@@ -595,7 +595,7 @@ func _build_ui() -> void:
     layer.add_child(pause_button)
 
     objective_label = Label.new()
-    objective_label.text = "الأدلة: 0 / 3"
+    objective_label.text = "الأدلة: 0 من 3"
     objective_label.position = Vector2(26, 54)
     objective_label.add_theme_font_size_override("font_size", 18)
     objective_label.add_theme_color_override("font_color", Color(0.92, 0.84, 0.68))
@@ -626,9 +626,10 @@ func _build_ui() -> void:
     interaction_button.anchor_right = 1.0
     interaction_button.anchor_top = 1.0
     interaction_button.anchor_bottom = 1.0
-    interaction_button.position = Vector2(-132, -112)
-    interaction_button.size = Vector2(104, 62)
-    interaction_button.add_theme_font_size_override("font_size", 20)
+    interaction_button.position = Vector2(-170, -116)
+    interaction_button.size = Vector2(142, 66)
+    interaction_button.custom_minimum_size = Vector2(142, 66)
+    interaction_button.add_theme_font_size_override("font_size", 19)
     interaction_button.visible = false
     interaction_button.pressed.connect(_interact)
     layer.add_child(interaction_button)
@@ -647,9 +648,11 @@ func _build_ui() -> void:
     layer.add_child(run_button)
 
 func _build_story() -> void:
-    _create_clue(Vector3(0.0, 0.0, -12.0), 0)
-    _create_clue(Vector3(20.0, 0.0, -8.0), 1)
-    _create_clue(Vector3(-23.0, 0.0, 22.0), 2)
+    # Place the first clue close to the spawn route; keep the other clues
+    # distributed through the village but reachable from the main paths.
+    _create_clue(Vector3(0.0, 0.0, 10.0), 0)
+    _create_clue(Vector3(15.0, 0.0, -7.0), 1)
+    _create_clue(Vector3(-22.0, 0.0, 18.0), 2)
     _create_pickup(Vector3(-7.0, 0.0, -13.5), "battery")
     _create_pickup(Vector3(18.0, 0.0, -3.0), "stimulant")
     _create_pickup(Vector3(-26.0, 0.0, 17.0), "battery")
@@ -669,11 +672,30 @@ func _create_clue(pos: Vector3, index: int) -> void:
     add_child(root)
 
     var glow := OmniLight3D.new()
-    glow.position.y = 0.8
-    glow.light_color = Color(0.72, 0.46, 0.24)
-    glow.light_energy = 0.55
-    glow.omni_range = 3.2
+    glow.position.y = 0.85
+    glow.light_color = Color(1.0, 0.48, 0.16)
+    glow.light_energy = 1.15
+    glow.omni_range = 5.0
     root.add_child(glow)
+
+    # A visible vertical beacon makes each story clue findable in the dark.
+    var beacon := MeshInstance3D.new()
+    beacon.name = "Clue beacon"
+    var beacon_mesh := CylinderMesh.new()
+    beacon_mesh.top_radius = 0.035
+    beacon_mesh.bottom_radius = 0.22
+    beacon_mesh.height = 1.65
+    beacon.mesh = beacon_mesh
+    beacon.position.y = 1.05
+    var beacon_material := StandardMaterial3D.new()
+    beacon_material.albedo_color = Color(1.0, 0.34, 0.08, 0.32)
+    beacon_material.emission_enabled = true
+    beacon_material.emission = Color(1.0, 0.22, 0.035)
+    beacon_material.emission_energy_multiplier = 1.8
+    beacon_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    beacon_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    beacon.material_override = beacon_material
+    root.add_child(beacon)
 
     var item := MeshInstance3D.new()
     if index == 0:
@@ -692,8 +714,16 @@ func _create_clue(pos: Vector3, index: int) -> void:
         photo.size = Vector3(0.38, 0.04, 0.48)
         item.mesh = photo
         item.material_override = _mat(Color(0.50, 0.46, 0.36))
-    item.position.y = 0.38
+    item.position.y = 0.30
+    item.scale = Vector3(1.35, 1.35, 1.35)
     root.add_child(item)
+
+    var marker := Label3D.new()
+    marker.text = ["وشاح", "رسالة", "صورة"][index]
+    marker.position = Vector3(0, 2.0, 0)
+    marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    marker.font_size =  32
+    root.add_child(marker)
     clue_nodes.append(root)
 
 func _create_pickup(pos: Vector3, kind: String) -> void:
@@ -758,6 +788,11 @@ func _build_enemy() -> void:
 func _interact() -> void:
     if game_finished:
         return
+    # Re-check range at the moment of interaction to prevent stale targets.
+    if nearby_clue != null and player.global_position.distance_to(nearby_clue.global_position) > 5.2:
+        nearby_clue = null
+    if nearby_pickup != null and player.global_position.distance_to(nearby_pickup.global_position) > 4.0:
+        nearby_pickup = null
     if nearby_pickup != null:
         var pickup_index := pickup_nodes.find(nearby_pickup)
         if pickup_index >= 0:
@@ -781,7 +816,7 @@ func _interact() -> void:
             clue_nodes[idx].queue_free()
             clue_nodes.remove_at(idx)
             clues_found += 1
-            objective_label.text = "الأدلة: %d / %d" % [clues_found, CLUE_COUNT]
+            objective_label.text = "الأدلة: %d من %d" % [clues_found, CLUE_COUNT]
             _show_message("وجدت %s. %s" % [clue_titles[idx], "هناك شيء يتحرك بين الأشجار..." if clues_found == 1 else "تابع البحث عن بقية الأدلة"])
             nearby_clue = null
             interaction_button.visible = false
@@ -818,25 +853,34 @@ func _update_story(delta: float) -> void:
             prompt_label.text = "عد إلى المنزل الذي يضيئه المصباح"
     nearby_clue = null
     nearby_pickup = null
-    var best_distance := 3.0
+    var pickup_distance := 4.0
+    var clue_distance := 5.2
+    var nearest_pickup_distance := pickup_distance
+    var nearest_clue_distance := clue_distance
     for pickup in pickup_nodes:
-        var pickup_distance := player.global_position.distance_to(pickup.global_position)
-        if pickup_distance < best_distance:
-            best_distance = pickup_distance
+        var d_pickup := player.global_position.distance_to(pickup.global_position)
+        if d_pickup < nearest_pickup_distance:
+            nearest_pickup_distance = d_pickup
             nearby_pickup = pickup
     for clue in clue_nodes:
-        var d := player.global_position.distance_to(clue.global_position)
-        if d < best_distance:
-            best_distance = d
+        var d_clue := player.global_position.distance_to(clue.global_position)
+        if d_clue < nearest_clue_distance:
+            nearest_clue_distance = d_clue
             nearby_clue = clue
-    interaction_button.visible = nearby_clue != null or nearby_pickup != null or (clues_found == CLUE_COUNT and player.global_position.distance_to(Vector3(21, 0, 15)) < 5.0)
+
+    # Prefer a clue over a supply item when both are in reach.
+    if nearby_clue != null and nearby_pickup != null and nearest_clue_distance <= nearest_pickup_distance + 0.35:
+        nearby_pickup = null
+
+    var at_exit := clues_found == CLUE_COUNT and player.global_position.distance_to(Vector3(13, 0, 15)) < 5.0
+    interaction_button.visible = nearby_clue != null or nearby_pickup != null or at_exit
     if interaction_button.visible:
-        if nearby_pickup != null:
+        if nearby_clue != null:
+            interaction_button.text = "افحص الدليل"
+        elif nearby_pickup != null:
             interaction_button.text = "التقط"
-        elif nearby_clue != null:
-            interaction_button.text = "افحص"
         else:
-            interaction_button.text = "ادخل"
+            interaction_button.text = "ادخل المنزل"
 
 func _update_enemy(delta: float) -> void:
     if not monster_active or game_finished:
