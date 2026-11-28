@@ -42,7 +42,8 @@ jobs:
         run: |
           set -euo pipefail
           npm install --no-save @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer
-          cat > /tmp/convert-glb.mjs <<'EOF'
+          mkdir -p scripts
+          cat > scripts/convert-glb.mjs <<'EOF'
           import { NodeIO } from '@gltf-transform/core';
           import { EXTMeshoptCompression, KHRONOS_EXTENSIONS } from '@gltf-transform/extensions';
           import { dequantize } from '@gltf-transform/functions';
@@ -56,7 +57,7 @@ jobs:
           await io.write(output,doc);
           EOF
           for asset in black_fog/assets/*.glb; do
-            node /tmp/convert-glb.mjs "$asset" "$asset.converted"
+            node scripts/convert-glb.mjs "$asset" "$asset.converted"
             mv "$asset.converted" "$asset"
             if grep -aEq 'EXT_meshopt_compression|KHR_mesh_quantization' "$asset"; then
               echo "Unsupported glTF extension in $asset"; exit 1
