@@ -61,6 +61,9 @@ var monster_state := "dormant"
 var monster_state_timer := 0.0
 var monster_last_known_position := Vector3.ZERO
 var patrol_index := 0
+var imported_tree_count := 0
+var imported_house_count := 0
+var imported_model_mesh_count := 0
 var patrol_points: Array[Vector3] = [Vector3(-25, 0.15, -32), Vector3(-35, 0.15, -12), Vector3(28, 0.15, -25), Vector3(34, 0.15, 20)]
 
 func _ready() -> void:
@@ -133,6 +136,13 @@ func _build_world() -> void:
     _make_lamppost(Vector3(-5.0, 0, 13))
     _make_lamppost(Vector3(-18.0, 0, -17))
     _populate_village_details()
+    print("ASSET AUDIT: houses=", imported_house_count, " trees=", imported_tree_count, " mesh_instances=", imported_model_mesh_count)
+    if imported_house_count < 6:
+        push_error("ASSET AUDIT FAILED: not all six imported houses have valid geometry.")
+    if imported_tree_count < 20:
+        push_error("ASSET AUDIT FAILED: fewer than twenty imported trees have valid geometry.")
+    if imported_model_mesh_count < 30:
+        push_error("ASSET AUDIT FAILED: imported geometry count is unexpectedly low.")
 
 func _make_ground() -> void:
     var ground := MeshInstance3D.new()
@@ -280,17 +290,35 @@ func _populate_village_details() -> void:
     _make_box("Abandoned wooden crate", Vector3(7.5, 0.38, -7.0), Vector3(0.85, 0.76, 0.85), wood)
     _make_box("Abandoned wooden crate", Vector3(8.35, 0.28, -7.3), Vector3(0.62, 0.56, 0.62), wood)
 
+func _count_model_meshes(node: Node) -> int:
+    var count := 0
+    if node is MeshInstance3D:
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh != null and mesh_instance.mesh.get_surface_count() > 0:
+            count += 1
+    for child in node.get_children():
+        count += _count_model_meshes(child)
+    return count
+
 func _instantiate_model(path: String, parent: Node, pos: Vector3, model_scale: Vector3, node_name: String) -> Node3D:
     if not ResourceLoader.exists(path):
+        push_error("MODEL FILE MISSING: " + path)
         return null
     var packed := load(path) as PackedScene
     if packed == null:
-        push_warning("Could not load imported model: " + path)
+        push_error("MODEL SCENE IMPORT FAILED: " + path)
         return null
     var instance := packed.instantiate() as Node3D
     if instance == null:
-        push_warning("Imported model root is not Node3D: " + path)
+        push_error("MODEL ROOT IS NOT NODE3D: " + path)
         return null
+    var mesh_count := _count_model_meshes(instance)
+    if mesh_count <= 0:
+        push_error("MODEL HAS NO VALID MESH GEOMETRY: " + path)
+        instance.free()
+        return null
+    imported_model_mesh_count += mesh_count
+    print("MODEL GEOMETRY VERIFIED: ", path, " | MeshInstance3D count: ", mesh_count)
     instance.name = node_name
     instance.position = pos
     instance.scale = model_scale
@@ -357,6 +385,7 @@ func _make_house(pos: Vector3, size: Vector3, wall_color: Color, variant: int) -
         collision_size = Vector3(7.0, 5.5, 6.2)
     var imported_house := _instantiate_model(house_path, self, pos, Vector3.ONE * house_scale, "Imported old European cottage")
     if imported_house != null:
+        imported_house_count += 1
         print("HOUSE MODEL LOADED: ", house_path)
         _add_house_collision(pos, collision_size)
         return
@@ -409,6 +438,8 @@ func _make_tree(pos: Vector3, scale_factor: float) -> void:
     var tree_scale := 0.72 if use_dead_tree else 0.36
     var imported_tree := _instantiate_model(tree_path, self, pos, Vector3.ONE * tree_scale * scale_factor, "Imported village tree")
     if imported_tree != null:
+        imported_tree_count += 1
+        print("TREE MODEL LOADED: ", tree_path)
         imported_tree.rotation.y = deg_to_rad(float(int(abs(pos.x * 11.0 + pos.z * 7.0)) % 360))
         return
     var bark := _weathered_material(Color(0.105, 0.068, 0.045), 13.0)
