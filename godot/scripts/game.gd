@@ -760,7 +760,10 @@ func _update_enemy(delta: float) -> void:
         monster.velocity.x = direction.x * speed
         monster.velocity.z = direction.z * speed
         monster.velocity.y = 0
+        _play_animation_if_available(monster_animation, "walk")
         monster.move_and_slide()
+    if distance >= 1.55:
+        _play_animation_if_available(monster_animation, "idle")
     if distance < 1.55:
         monster_active = false
         monster.global_position = Vector3(-25, 0.15, -32)
