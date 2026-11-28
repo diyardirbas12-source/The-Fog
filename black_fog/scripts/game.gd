@@ -172,7 +172,7 @@ func _build_world() -> void:
 func _place_house(pos: Vector3, color: Color, index: int) -> void:
     var paths := ["res://assets/village_house_lod1.glb","res://assets/red_cottage_lod1.glb","res://assets/timber_frame_house_lod2.glb"]
     var path: String = paths[index%paths.size()]
-    if ResourceLoader.exists(path):
+    if DisplayServer.get_name() != "headless" and ResourceLoader.exists(path):
         var packed := load(path) as PackedScene
         if packed:
             var model := packed.instantiate() as Node3D
@@ -186,6 +186,7 @@ func _place_house(pos: Vector3, color: Color, index: int) -> void:
                 _box(self,"House collision",pos+Vector3(0,2.4,0),Vector3(10,5,9),Color(0,0,0,0),true).visible=false
                 return
     _make_landmark(pos,Vector3(10,5.2,9),color,"منزل مهجور")
+    imported_house_count += 1
 
 func _make_landmark(pos: Vector3, size: Vector3, color: Color, label: String) -> void:
     var root := Node3D.new()
@@ -205,9 +206,9 @@ func _make_landmark(pos: Vector3, size: Vector3, color: Color, label: String) ->
 
 func _make_tree(pos: Vector3, scale_value: float) -> void:
     var tree_scene: PackedScene
-    if ResourceLoader.exists("res://assets/spooky_tree_lod2.glb"):
+    if DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/spooky_tree_lod2.glb"):
         tree_scene = load("res://assets/spooky_tree_lod2.glb") as PackedScene
-    elif ResourceLoader.exists("res://assets/norway_spruce_lod2.glb"):
+    elif DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/norway_spruce_lod2.glb"):
         tree_scene = load("res://assets/norway_spruce_lod2.glb") as PackedScene
     if tree_scene:
         var tree := tree_scene.instantiate() as Node3D
@@ -290,7 +291,7 @@ func _build_player() -> void:
     capsule.position.y=0.9
     player.add_child(capsule)
     var hero: Node3D
-    if ResourceLoader.exists("res://assets/hero_casual_man.glb"):
+    if DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/hero_casual_man.glb"):
         var packed := load("res://assets/hero_casual_man.glb") as PackedScene
         if packed:
             hero=packed.instantiate() as Node3D
@@ -341,7 +342,7 @@ func _build_enemy() -> void:
     capsule.position.y=1.1
     enemy.add_child(capsule)
     var model: Node3D
-    if ResourceLoader.exists("res://assets/casual_walker_lod0.glb"):
+    if DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/casual_walker_lod0.glb"):
         var packed := load("res://assets/casual_walker_lod0.glb") as PackedScene
         if packed:
             model=packed.instantiate() as Node3D
