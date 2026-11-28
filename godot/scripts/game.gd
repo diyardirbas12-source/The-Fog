@@ -20,6 +20,7 @@ var evidence_button: Button
 var is_defending := false
 var dodge_cooldown := 0.0
 var dodge_invulnerability := 0.0
+var dodge_direction := Vector3.ZERO
 var monster_stun_timer := 0.0
 var monster_hits := 0
 var combat_feedback_clock := 0.0
@@ -798,7 +799,8 @@ func _build_ui() -> void:
     layer.add_child(run_button)
 
     combat_button = _make_action_button(layer, "ضربة", Vector2(-270, -118), _attack_enemy)
-    defend_button = _make_action_button(layer, "دفاع", Vector2(-270, -182), func(): is_defending = true)
+    defend_button = _make_action_button(layer, "دفاع", Vector2(-270, -182), func(): pass)
+    defend_button.button_down.connect(func(): is_defending = true)
     defend_button.button_up.connect(func(): is_defending = false)
     dodge_button = _make_action_button(layer, "مراوغة", Vector2(-374, -118), _dodge)
     evidence_button = _make_action_button(layer, "الأدلة", Vector2(-374, -182), _toggle_evidence)
@@ -1071,9 +1073,9 @@ func _dodge() -> void:
     stamina -= 12.0
     dodge_cooldown = 1.8
     dodge_invulnerability = 0.48
-    var away := -player.global_transform.basis.z
-    player.velocity.x = away.x * 7.2
-    player.velocity.z = away.z * 7.2
+    dodge_direction = -player.global_transform.basis.z
+    player.velocity.x = dodge_direction.x * 7.2
+    player.velocity.z = dodge_direction.z * 7.2
     _show_message("اندفعت جانباً لتفادي الهجوم.")
 
 func _finish_game() -> void:
@@ -1308,8 +1310,10 @@ func _physics_process(delta: float) -> void:
         input_vector = touch_move
     input_vector = input_vector.limit_length(1.0)
     var direction := (player.transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
+    if dodge_invulnerability > 0.0:
+        direction = dodge_direction
     if direction.length() > 0.01:
-        var active_speed := RUN_SPEED if is_running else WALK_SPEED
+        var active_speed := 7.2 if dodge_invulnerability > 0.0 else (RUN_SPEED if is_running else WALK_SPEED)
         var acceleration := 8.0 if is_running else 5.2
         player.velocity.x = move_toward(player.velocity.x, direction.x * active_speed, acceleration * delta)
         player.velocity.z = move_toward(player.velocity.z, direction.z * active_speed, acceleration * delta)
