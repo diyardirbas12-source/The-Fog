@@ -379,9 +379,22 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
     return null
 
 func _play_animation_if_available(animator: AnimationPlayer, animation_name: String) -> void:
-    if animator != null and animator.has_animation(animation_name):
-        if animator.current_animation != animation_name:
-            animator.play(animation_name)
+    if animator == null:
+        return
+    var wanted := animation_name.to_lower()
+    if wanted == "walk" and is_running:
+        wanted = "run"
+    for clip_name in animator.get_animation_list():
+        var normalized := clip_name.to_lower()
+        if normalized == wanted or (wanted == "idle" and normalized.contains("idle")) or (wanted == "walk" and normalized.contains("walk")) or (wanted == "run" and normalized.contains("run")):
+            if animator.current_animation != clip_name:
+                animator.play(clip_name, 0.18)
+            return
+    if animation_name == "walk":
+        for clip_name in animator.get_animation_list():
+            if clip_name.to_lower().contains("walk"):
+                animator.play(clip_name, 0.18)
+                return
 
 func _apply_material_override_recursive(node: Node, material: Material) -> void:
     if node is GeometryInstance3D:
@@ -570,13 +583,13 @@ func _build_player() -> void:
     capsule.shape = capsule_shape
     capsule.position.y = 0.88
     player.add_child(capsule)
-    player_visual = _instantiate_model("res://assets/casual_walker_lod0.glb", player, Vector3.ZERO, Vector3.ONE, "Hero - detailed rigged human")
+    player_visual = _instantiate_model("res://assets/hero_casual_man.glb", player, Vector3.ZERO, Vector3.ONE, "Hero - textured rigged human")
     if player_visual == null:
-        push_error("HERO MODEL FAILED TO LOAD: casual_walker_lod0.glb. Check the asset import step.")
+        push_error("HERO MODEL FAILED TO LOAD: hero_casual_man.glb. Check the asset download and import step.")
     else:
-        print("HERO MODEL LOADED: ", player_visual.get_class(), " / ", player_visual.name)
+        print("HERO MODEL LOADED: ", player_visual.get_class(), " / ", player_visual.name, " / textured CC BY 4.0 human")
     if player_visual != null:
-        _fit_model_to_height(player_visual, 1.82)
+        _fit_model_to_height(player_visual, 1.79)
         player_visual.rotation.y = PI
         player_animation = _find_animation_player(player_visual)
         _play_animation_if_available(player_animation, "idle")
