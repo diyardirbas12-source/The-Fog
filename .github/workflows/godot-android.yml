@@ -18,6 +18,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Download verified CC0 GLB assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p godot/assets
+          curl -fL --retry 3 --retry-delay 2 "https://tevy.dev/models/casual-walker/v1/lod1.glb" -o godot/assets/casual_walker_lod1.glb
+          curl -fL --retry 3 --retry-delay 2 "https://tevy.dev/models/village-house/v2/lod1.glb" -o godot/assets/village_house_lod1.glb
+          curl -fL --retry 3 --retry-delay 2 "https://tevy.dev/models/norway-spruce/v1/lod2.glb" -o godot/assets/norway_spruce_lod2.glb
+          curl -fL --retry 3 --retry-delay 2 "https://tevy.dev/models/spooky-tree/v1/lod2.glb" -o godot/assets/spooky_tree_lod2.glb
+          for asset in godot/assets/*.glb; do
+            test -s "$asset"
+            test "$(head -c 4 "$asset")" = "glTF"
+            echo "Verified GLB: $asset ($(du -h "$asset" | cut -f1))"
+          done
+          sha256sum godot/assets/*.glb | tee godot/assets/SHA256SUMS.txt
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
