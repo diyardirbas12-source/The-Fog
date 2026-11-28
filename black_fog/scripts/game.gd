@@ -3,7 +3,7 @@ extends Node3D
 # BLACK FOG Ω — playable Android survival-horror chapter
 const WALK_SPEED := 3.2
 const RUN_SPEED := 5.0
-const MAP_LIMIT := 86.0
+const MAP_LIMIT := 540.0
 const CLUE_TOTAL := 5
 
 var player: CharacterBody3D
@@ -52,6 +52,7 @@ var evidence_log: Array[String] = []
 var touch_buttons: Dictionary = {}
 var journal_overlay: ColorRect
 var journal_content: VBoxContainer
+var campaign_manager: Node
 
 const CLUES := [
     {"name":"بطاقة شرطة غرايفن","text":"الملف مختوم بتاريخ 2009. الضابط المكلّف: آدم كول. ملاحظة بخط أحمر: أُغلق التحقيق بعد اختفاء البلدة. في أسفل البطاقة بصمة دم لا تخص صاحبها."},
@@ -72,7 +73,11 @@ func _ready() -> void:
     _layout_touch_controls()
     get_viewport().size_changed.connect(_layout_touch_controls)
     _build_menus()
-    _set_message("غرايفن — 11:46 مساءً. ابحث عن مدخل مركز الشرطة.")
+    var campaign_script := preload("res://scripts/campaign_expansion.gd")
+    campaign_manager = campaign_script.new()
+    add_child(campaign_manager)
+    campaign_manager.setup(self)
+    _set_message("غرايفن — 11:46 مساءً. افحص الدليل الأول ثم ادخل مركز الشرطة.")
     get_tree().paused = true
 
 func _build_environment() -> void:
@@ -339,6 +344,25 @@ func _build_enemy() -> void:
         head.position=Vector3(0,2.2,0)
         head.material_override=_material(Color(0.012,0.014,0.017))
         enemy.add_child(head)
+    # Add elongated forearms and hooked claws to break the ordinary human silhouette.
+    for side in [-1.0,1.0]:
+        var arm := MeshInstance3D.new()
+        var arm_mesh := CapsuleMesh.new()
+        arm_mesh.radius=0.16
+        arm_mesh.height=1.55
+        arm.mesh=arm_mesh
+        arm.position=Vector3(side*0.52,1.05,-0.02)
+        arm.rotation_degrees.z=side*17.0
+        arm.material_override=_material(Color(0.018,0.02,0.025))
+        enemy.add_child(arm)
+        var claw := MeshInstance3D.new()
+        var claw_mesh := SphereMesh.new()
+        claw_mesh.radius=0.19
+        claw.mesh=claw_mesh
+        claw.position=Vector3(side*0.68,0.38,-0.03)
+        claw.scale=Vector3(0.8,1.3,0.7)
+        claw.material_override=_material(Color(0.008,0.01,0.014))
+        enemy.add_child(claw)
     enemy.visible=false
 
 func _darken_model(node: Node) -> void:
@@ -714,7 +738,7 @@ func _interact() -> void:
             _set_message("لديك كل الأدلة. اتجه إلى المستشفى عند الطرف الشرقي.")
         _update_stats()
         return
-    if clues_found==CLUE_TOTAL and player.global_position.distance_to(Vector3(38,0,35))<9.0:
+    if campaign_manager == null and clues_found==CLUE_TOTAL and player.global_position.distance_to(Vector3(38,0,35))<9.0:
         _finish_chapter()
 
 func _shoot() -> void:
@@ -752,27 +776,39 @@ func _update_enemy(delta: float) -> void:
     var offset := player.global_position-enemy.global_position
     offset.y=0
     var distance := offset.length()
-    if enemy_alert_timer>0.0:
-        enemy_alert_timer=maxf(0.0,enemy_alert_timer-delta)
-    if distance<18.0 and enemy_alert_timer<=0.0:
+    # Vision is blocked by solid level geometry; running and gunfire still create audible alerts.
+    var can_see_player := false
+    if distance < 22.0:
+        var ray := PhysicsRayQueryParameters3D.new()
+        ray.from=enemy.global_position+Vector3(0,1.35,0)
+        ray.to=player.global_position+Vector3(0,1.1,0)
+        ray.exclude=[enemy.get_rid()]
+        ray.collide_with_areas=false
+        var sight_hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+        can_see_player=sight_hit.is_empty() or sight_hit.get("collider")==player
+    if can_see_player:
         enemy_target_position=player.global_position
-        enemy_alert_timer=2.0
+        enemy_alert_timer=3.2
+    elif enemy_alert_timer>0.0:
+        enemy_alert_timer=maxf(0.0,enemy_alert_timer-delta)
     var target_offset := enemy_target_position-enemy.global_position
     target_offset.y=0.0
     if enemy_alert_timer>0.0 and target_offset.length()>1.4:
         var direction := target_offset.normalized()
-        enemy.velocity.x=direction.x*2.15
-        enemy.velocity.z=direction.z*2.15
+        var chase_speed := 3.55 if distance<8.0 else 2.35
+        enemy.velocity.x=direction.x*chase_speed
+        enemy.velocity.z=direction.z*chase_speed
         enemy.look_at(Vector3(enemy_target_position.x,enemy.global_position.y,enemy_target_position.z),Vector3.UP)
         enemy.velocity.y-=18.0*delta
         enemy.move_and_slide()
     else:
-        enemy.velocity.x=move_toward(enemy.velocity.x,0.0,5.0*delta)
-        enemy.velocity.z=move_toward(enemy.velocity.z,0.0,5.0*delta)
+        # The creature reaches the last heard position, then pauses to search.
+        enemy.velocity.x=move_toward(enemy.velocity.x,0.0,6.0*delta)
+        enemy.velocity.z=move_toward(enemy.velocity.z,0.0,6.0*delta)
     enemy_attack_clock=maxf(0.0,enemy_attack_clock-delta)
     if distance<1.7 and enemy_attack_clock<=0.0:
         player_health-=18.0
-        enemy_attack_clock=1.5
+        enemy_attack_clock=1.35
         _set_message("أمسك بك المخلوق! ابتعد واستخدم السلاح.")
         if player_health<=0.0:
             _game_over()
