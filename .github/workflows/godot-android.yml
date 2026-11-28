@@ -128,7 +128,14 @@ jobs:
             exit 1
           fi
           grep -q "HERO MODEL LOADED" godot-runtime-check.log
+          grep -q "MODEL GEOMETRY VERIFIED: res://assets/casual_walker_lod0.glb" godot-runtime-check.log
           test "$(grep -c "HOUSE MODEL LOADED" godot-runtime-check.log)" -ge 6
+          test "$(grep -c "TREE MODEL LOADED" godot-runtime-check.log)" -ge 20
+          grep -q "ASSET AUDIT: houses=6" godot-runtime-check.log
+          if grep -E "ASSET AUDIT FAILED|MODEL FILE MISSING|MODEL SCENE IMPORT FAILED|MODEL HAS NO VALID MESH GEOMETRY" godot-runtime-check.log; then
+            echo "Imported model geometry audit failed."
+            exit 1
+          fi
 
       - name: Generate temporary debug keystore
         run: |
