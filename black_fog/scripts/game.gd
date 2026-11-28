@@ -174,6 +174,7 @@ func _place_house(pos: Vector3, color: Color, index: int) -> void:
         if packed:
             var model := packed.instantiate() as Node3D
             if model:
+                _remove_empty_mesh_instances(model)
                 model.position = pos
                 model.scale = Vector3.ONE * 1.35
                 add_child(model)
@@ -208,6 +209,7 @@ func _make_tree(pos: Vector3, scale_value: float) -> void:
     if tree_scene:
         var tree := tree_scene.instantiate() as Node3D
         if tree:
+            _remove_empty_mesh_instances(tree)
             tree.position=pos
             tree.scale=Vector3.ONE*scale_value
             add_child(tree)
@@ -252,6 +254,16 @@ func _make_lamp(pos: Vector3) -> void:
     light.omni_range=8.0
     add_child(light)
 
+# Remove invalid empty mesh placeholders found in third-party GLB scenes.
+# This prevents Godot from querying surfaces on a null mesh resource.
+func _remove_empty_mesh_instances(node: Node) -> void:
+    for child in node.get_children():
+        if child is MeshInstance3D and (child as MeshInstance3D).mesh == null:
+            node.remove_child(child)
+            child.free()
+        else:
+            _remove_empty_mesh_instances(child)
+
 func _count_meshes(node: Node) -> int:
     var count := 0
     if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
@@ -278,6 +290,7 @@ func _build_player() -> void:
         if packed:
             hero=packed.instantiate() as Node3D
             if hero:
+                _remove_empty_mesh_instances(hero)
                 hero.scale=Vector3.ONE*0.01
                 hero.position.y=0.0
                 player.add_child(hero)
@@ -328,6 +341,7 @@ func _build_enemy() -> void:
         if packed:
             model=packed.instantiate() as Node3D
             if model:
+                _remove_empty_mesh_instances(model)
                 model.scale=Vector3.ONE*0.012
                 enemy.add_child(model)
                 _darken_model(model)
