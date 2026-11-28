@@ -843,8 +843,10 @@ func _build_enemy() -> void:
     monster.position = Vector3(-25, 0.15, -32)
     add_child(monster)
 
-    monster_visual = _instantiate_model("res://assets/casual_walker_lod1.glb", monster, Vector3.ZERO, Vector3.ONE, "Fog stalker - human silhouette")
+    # Reuse the verified human GLB downloaded by the Android workflow.
+    monster_visual = _instantiate_model("res://assets/casual_walker_lod0.glb", monster, Vector3.ZERO, Vector3.ONE, "Fog stalker - human silhouette")
     if monster_visual != null:
+        _fit_model_to_height(monster_visual, 2.05)
         monster_visual.rotation.y = PI
         var shadow_material := StandardMaterial3D.new()
         shadow_material.albedo_color = Color(0.012, 0.016, 0.022)
