@@ -1,0 +1,517 @@
+extends Node
+
+# BLACK FOG Ω — campaign expansion: explorable interiors, puzzles and branching finale.
+const ROOM_CENTERS := {
+    "police": Vector3(140, 0, 0),
+    "metro": Vector3(250, 0, 0),
+    "hospital": Vector3(360, 0, 0),
+    "helios": Vector3(470, 0, 0)
+}
+const ROOM_NAMES := {
+    "police": "مركز شرطة غرايفن",
+    "metro": "مترو غرايفن",
+    "hospital": "مستشفى سانت ماري",
+    "helios": "منشأة HELIOS"
+}
+const METRO_ORDER := ["A", "C", "B"]
+const HELIOS_ORDER := ["001", "014", "2009"]
+const ENDING_TEXT := {
+    "RESTORE": "أُعيد نمط الذاكرة إلى النظام. عادت الهويات إلى السجلات، لكن الأجساد الحية دفعت الثمن. يسمع آدم صوت إيميلي للمرة الأخيرة قبل أن يغمر الضوء المنشأة.",
+    "PURGE": "دمّر آدم نواة الذاكرة. انطفأت الأجساد المعاد تركيبها واختفت آثارها. لم يبقَ من غرايفن سوى ملفات محترقة وصمت ثقيل.",
+    "TRANSFER": "نُقل نمط إيميلي إلى مضيف جديد. استيقظت وهي تتذكر آدم، لكنها لم تعرف إن كانت هي إيميلي الأصلية أم نسخة أخرى.",
+    "SEPARATE": "فصل آدم الذاكرة عن النواة ومنعها من اختيار جسد. اختفت إيميلي، وبقي مصيرها مجهولاً. على الشاشة: MEMORY CORE ONLINE / PHASE TWO."
+}
+
+var game: Node
+var player: CharacterBody3D
+var interaction_button: Button
+var cinematic_overlay: ColorRect
+var cinematic_title: Label
+var cinematic_body: Label
+var ending_overlay: ColorRect
+var ending_body: Label
+var ending_buttons: Array[Button] = []
+var ending_restart: Button
+var nearest_interaction: Dictionary = {}
+var current_room := ""
+var return_position := Vector3.ZERO
+var enemy_was_active := false
+var police_done := false
+var metro_done := false
+var hospital_done := false
+var helios_done := false
+var metro_sequence: Array[String] = []
+var helios_sequence: Array[String] = []
+var room_lights: Array[OmniLight3D] = []
+var cinematic_count := 0
+
+func setup(owner_game: Node) -> void:
+    game = owner_game
+    player = game.get("player") as CharacterBody3D
+    process_mode = Node.PROCESS_MODE_ALWAYS
+    _build_all_interiors()
+    _build_interactions()
+    _build_ui()
+    print("CAMPAIGN AUDIT: police, metro, hospital and HELIOS interiors generated")
+
+func _process(_delta: float) -> void:
+    if not is_instance_valid(game) or not is_instance_valid(player):
+        return
+    if game.get("chapter_started") != true or get_tree().paused:
+        interaction_button.visible = false
+        return
+    nearest_interaction.clear()
+    var nearest_distance := 3.4
+    for item in get_meta("interactions", []):
+        var distance: float = player.global_position.distance_to(item.position)
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest_interaction = item
+    interaction_button.visible = not nearest_interaction.is_empty()
+    if interaction_button.visible:
+        interaction_button.text = "تفاعل — " + str(nearest_interaction.label)
+        var legacy_button := game.get("interact_button") as Button
+        if is_instance_valid(legacy_button):
+            legacy_button.visible = false
+
+func _build_all_interiors() -> void:
+    _build_room("police", 0)
+    _build_room("metro", 1)
+    _build_room("hospital", 2)
+    _build_room("helios", 3)
+
+func _build_room(room_id: String, style: int) -> void:
+    var center: Vector3 = ROOM_CENTERS[room_id]
+    var root := Node3D.new()
+    root.name = "Interior_" + room_id
+    root.position = center
+    add_child(root)
+    var floor_color := [Color(0.16,0.17,0.18),Color(0.09,0.11,0.13),Color(0.19,0.19,0.20),Color(0.055,0.075,0.09)][style]
+    var wall_color := [Color(0.22,0.23,0.24),Color(0.12,0.15,0.17),Color(0.28,0.27,0.25),Color(0.075,0.10,0.13)][style]
+    _solid_box(root, "Concrete floor", Vector3(0,-0.35,0), Vector3(40,0.7,32), floor_color)
+    _solid_box(root, "Back wall", Vector3(0,2.5,-16), Vector3(40,5,0.7), wall_color)
+    _solid_box(root, "Left wall", Vector3(-20,2.5,0), Vector3(0.7,5,32), wall_color)
+    _solid_box(root, "Right wall", Vector3(20,2.5,0), Vector3(0.7,5,32), wall_color)
+    _solid_box(root, "Front wall left", Vector3(-13,2.5,16), Vector3(14,5,0.7), wall_color)
+    _solid_box(root, "Front wall right", Vector3(13,2.5,16), Vector3(14,5,0.7), wall_color)
+    _solid_box(root, "Door lintel", Vector3(0,4.55,16), Vector3(12,0.9,0.7), wall_color)
+    _solid_box(root, "Ceiling beam", Vector3(0,5.25,0), Vector3(40,0.5,32), wall_color, false)
+    for x in [-12.0,0.0,12.0]:
+        _solid_box(root, "Ceiling support", Vector3(x,4.9,-1), Vector3(0.35,0.7,29), Color(0.07,0.08,0.09), false)
+    _room_sign(root, ROOM_NAMES[room_id])
+    var lamp := OmniLight3D.new()
+    lamp.position = Vector3(0,4.1,0)
+    lamp.light_energy = [0.85,0.55,0.72,0.95][style]
+    lamp.omni_range = 23.0
+    lamp.light_color = [Color(0.78,0.83,0.9),Color(0.55,0.68,0.78),Color(0.82,0.76,0.65),Color(0.25,0.72,0.9)][style]
+    root.add_child(lamp)
+    room_lights.append(lamp)
+    var secondary := OmniLight3D.new()
+    secondary.position = Vector3(-13,3.2,-9)
+    secondary.light_energy = 0.38
+    secondary.omni_range = 10.0
+    secondary.light_color = lamp.light_color
+    root.add_child(secondary)
+    _room_decor(root, style)
+    _make_marker(center + Vector3(0,0.1,14), "الخروج", Color(0.2,0.72,0.9))
+    match room_id:
+        "police":
+            _make_terminal(root, Vector3(0,0,-5), "سجل البلاغات", Color(0.75,0.25,0.12))
+        "metro":
+            _make_terminal(root, Vector3(-9,0,-5), "A", Color(0.85,0.5,0.12))
+            _make_terminal(root, Vector3(0,0,-7), "B", Color(0.85,0.5,0.12))
+            _make_terminal(root, Vector3(9,0,-5), "C", Color(0.85,0.5,0.12))
+            _solid_box(root, "Metro rails", Vector3(0,0.08,2), Vector3(8,0.16,25), Color(0.035,0.04,0.045), false)
+            for x in [-3.1,3.1]:
+                _solid_box(root, "Steel rail", Vector3(x,0.28,2), Vector3(0.16,0.28,25), Color(0.22,0.24,0.26), false)
+        "hospital":
+            for x in [-11.0,0.0,11.0]:
+                _solid_box(root, "Patient bed", Vector3(x,0.65,-1), Vector3(4.5,0.35,2.2), Color(0.48,0.51,0.52), false)
+                _solid_box(root, "Bed pillow", Vector3(x,0.92,-1.7), Vector3(1.1,0.22,1.3), Color(0.72,0.72,0.68), false)
+            _make_terminal(root, Vector3(0,0,-7), "أرشيف المرضى 014", Color(0.2,0.62,0.72))
+            _make_marker(center + Vector3(0,0,-12), "بوابة HELIOS", Color(0.15,0.85,0.95))
+        "helios":
+            for x in [-10.0,0.0,10.0]:
+                _solid_box(root, "Containment pod", Vector3(x,1.8,-1), Vector3(3.2,3.6,2.2), Color(0.10,0.19,0.23), false)
+                _solid_box(root, "Pod glass", Vector3(x,1.9,-2.16), Vector3(2.7,3.1,0.08), Color(0.08,0.38,0.46), false)
+            _make_terminal(root, Vector3(-10,0,-7), "001", Color(0.15,0.7,0.9))
+            _make_terminal(root, Vector3(0,0,-7), "014", Color(0.15,0.7,0.9))
+            _make_terminal(root, Vector3(10,0,-7), "2009", Color(0.15,0.7,0.9))
+            _make_terminal(root, Vector3(0,0,-12), "نواة الذاكرة", Color(0.8,0.12,0.18))
+
+func _room_decor(root: Node3D, style: int) -> void:
+    for x in [-16.0,16.0]:
+        _solid_box(root, "Pipe", Vector3(x,3.8,0), Vector3(0.24,0.24,27), Color(0.12,0.14,0.15), false)
+    for z in [-11.0,0.0,10.0]:
+        _solid_box(root, "Wall panel", Vector3(-19.55,2.4,z), Vector3(0.08,2.3,4.0), Color(0.035,0.045,0.055), false)
+    if style == 0:
+        for x in [-14.0,14.0]:
+            _solid_box(root, "Evidence cabinet", Vector3(x,1.4,-5), Vector3(2.0,2.8,5.0), Color(0.12,0.13,0.14), false)
+        _solid_box(root, "Reception desk", Vector3(0,0.8,4), Vector3(10,1.6,2.2), Color(0.18,0.13,0.10), false)
+    elif style == 1:
+        for z in [-10.0,0.0,10.0]:
+            _solid_box(root, "Metro pillar", Vector3(0,2.5,z), Vector3(1.2,5,1.2), Color(0.18,0.19,0.20), false)
+    elif style == 2:
+        for x in [-16.0,16.0]:
+            _solid_box(root, "Ward curtain rail", Vector3(x,3.2,0), Vector3(0.12,0.12,24), Color(0.52,0.53,0.51), false)
+    else:
+        for z in [-10.0,0.0,10.0]:
+            _solid_box(root, "Server rack", Vector3(-16,1.8,z), Vector3(2.5,3.6,2.8), Color(0.025,0.10,0.14), false)
+            _solid_box(root, "Server rack", Vector3(16,1.8,z), Vector3(2.5,3.6,2.8), Color(0.025,0.10,0.14), false)
+
+func _solid_box(parent: Node3D, title: String, pos: Vector3, dimensions: Vector3, tint: Color, collision := true) -> void:
+    var visual := MeshInstance3D.new()
+    visual.name = title
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    visual.mesh = mesh
+    visual.position = pos
+    var material := StandardMaterial3D.new()
+    material.albedo_color = tint
+    material.roughness = 0.88
+    visual.material_override = material
+    parent.add_child(visual)
+    if collision:
+        var body := StaticBody3D.new()
+        body.position = pos
+        var shape_node := CollisionShape3D.new()
+        var shape := BoxShape3D.new()
+        shape.size = dimensions
+        shape_node.shape = shape
+        body.add_child(shape_node)
+        parent.add_child(body)
+
+func _room_sign(parent: Node3D, label_text: String) -> void:
+    var sign := Label3D.new()
+    sign.text = label_text
+    sign.position = Vector3(0,4.2,-15.4)
+    sign.font_size = 34
+    sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    parent.add_child(sign)
+
+func _make_marker(position: Vector3, label_text: String, tint: Color) -> void:
+    var marker := MeshInstance3D.new()
+    var sphere := SphereMesh.new()
+    sphere.radius = 0.24
+    sphere.height = 0.48
+    marker.mesh = sphere
+    marker.position = position + Vector3(0,0.65,0)
+    var material := StandardMaterial3D.new()
+    material.albedo_color = tint
+    material.emission_enabled = true
+    material.emission = tint
+    material.emission_energy_multiplier = 1.8
+    marker.material_override = material
+    add_child(marker)
+    var light := OmniLight3D.new()
+    light.position = marker.position
+    light.light_color = tint
+    light.light_energy = 0.6
+    light.omni_range = 3.5
+    add_child(light)
+    var sign := Label3D.new()
+    sign.text = label_text
+    sign.position = position + Vector3(0,1.5,0)
+    sign.font_size = 24
+    sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    add_child(sign)
+
+func _make_terminal(parent: Node3D, position: Vector3, label_text: String, tint: Color) -> void:
+    _solid_box(parent, "Terminal pedestal", position + Vector3(0,0.65,0), Vector3(1.5,1.3,0.9), Color(0.035,0.045,0.055), false)
+    var screen := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = Vector3(1.15,0.7,0.08)
+    screen.mesh = mesh
+    screen.position = position + Vector3(0,1.45,-0.48)
+    var material := StandardMaterial3D.new()
+    material.albedo_color = tint
+    material.emission_enabled = true
+    material.emission = tint
+    material.emission_energy_multiplier = 1.1
+    screen.material_override = material
+    parent.add_child(screen)
+    var label := Label3D.new()
+    label.text = label_text
+    label.position = position + Vector3(0,2.1,-0.5)
+    label.font_size = 28
+    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    parent.add_child(label)
+
+func _build_interactions() -> void:
+    var items: Array[Dictionary] = []
+    items.append(_interaction(Vector3(-2,0,-30), "دخول مركز الشرطة", "enter_police"))
+    items.append(_interaction(Vector3(-48,0,28), "دخول المترو", "enter_metro"))
+    items.append(_interaction(Vector3(38,0,36), "دخول المستشفى", "enter_hospital"))
+    for room_id in ["police","metro","hospital","helios"]:
+        var center: Vector3 = ROOM_CENTERS[room_id]
+        items.append(_interaction(center + Vector3(0,0,14), "العودة إلى الخارج", "exit_" + room_id))
+    items.append(_interaction(ROOM_CENTERS["police"] + Vector3(0,0,-5), "فحص سجل الشرطة", "police_terminal"))
+    items.append(_interaction(ROOM_CENTERS["metro"] + Vector3(-9,0,-5), "مفتاح الطاقة A", "metro_A"))
+    items.append(_interaction(ROOM_CENTERS["metro"] + Vector3(0,0,-7), "مفتاح الطاقة B", "metro_B"))
+    items.append(_interaction(ROOM_CENTERS["metro"] + Vector3(9,0,-5), "مفتاح الطاقة C", "metro_C"))
+    items.append(_interaction(ROOM_CENTERS["hospital"] + Vector3(0,0,-7), "ملف المريضة 014", "hospital_archive"))
+    items.append(_interaction(ROOM_CENTERS["hospital"] + Vector3(0,0,-12), "الانتقال إلى HELIOS", "enter_helios"))
+    items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(-10,0,-7), "مرحل Subject 001", "relay_001"))
+    items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(0,0,-7), "مرحل Subject 014", "relay_014"))
+    items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(10,0,-7), "مرحل سنة 2009", "relay_2009"))
+    items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(0,0,-12), "نواة الذاكرة", "helios_core"))
+    set_meta("interactions", items)
+
+func _interaction(position: Vector3, label_text: String, action: String) -> Dictionary:
+    return {"position": position, "label": label_text, "action": action}
+
+func _build_ui() -> void:
+    var layer := CanvasLayer.new()
+    layer.layer = 15
+    layer.process_mode = Node.PROCESS_MODE_ALWAYS
+    add_child(layer)
+    interaction_button = Button.new()
+    interaction_button.anchor_left = 0.34
+    interaction_button.anchor_right = 0.66
+    interaction_button.anchor_top = 0.84
+    interaction_button.anchor_bottom = 0.94
+    interaction_button.text = "تفاعل"
+    interaction_button.add_theme_font_size_override("font_size", 20)
+    interaction_button.visible = false
+    interaction_button.pressed.connect(_activate_nearest)
+    layer.add_child(interaction_button)
+
+    cinematic_overlay = ColorRect.new()
+    cinematic_overlay.color = Color(0.005,0.008,0.014,0.96)
+    cinematic_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    cinematic_overlay.visible = false
+    layer.add_child(cinematic_overlay)
+    var cinematic_panel := PanelContainer.new()
+    cinematic_panel.anchor_left = 0.12
+    cinematic_panel.anchor_top = 0.2
+    cinematic_panel.anchor_right = 0.88
+    cinematic_panel.anchor_bottom = 0.8
+    cinematic_overlay.add_child(cinematic_panel)
+    var cinematic_column := VBoxContainer.new()
+    cinematic_column.add_theme_constant_override("separation", 20)
+    cinematic_panel.add_child(cinematic_column)
+    cinematic_title = Label.new()
+    cinematic_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    cinematic_title.add_theme_font_size_override("font_size", 34)
+    cinematic_column.add_child(cinematic_title)
+    cinematic_body = Label.new()
+    cinematic_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    cinematic_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    cinematic_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    cinematic_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    cinematic_body.add_theme_font_size_override("font_size", 22)
+    cinematic_column.add_child(cinematic_body)
+    var continue_button := Button.new()
+    continue_button.text = "متابعة"
+    continue_button.custom_minimum_size = Vector2(220,58)
+    continue_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    continue_button.pressed.connect(_close_cinematic)
+    cinematic_column.add_child(continue_button)
+
+    ending_overlay = ColorRect.new()
+    ending_overlay.color = Color(0.004,0.006,0.012,0.98)
+    ending_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    ending_overlay.visible = false
+    layer.add_child(ending_overlay)
+    var ending_panel := PanelContainer.new()
+    ending_panel.anchor_left = 0.08
+    ending_panel.anchor_top = 0.08
+    ending_panel.anchor_right = 0.92
+    ending_panel.anchor_bottom = 0.92
+    ending_overlay.add_child(ending_panel)
+    var ending_column := VBoxContainer.new()
+    ending_column.add_theme_constant_override("separation", 12)
+    ending_panel.add_child(ending_column)
+    var ending_title := Label.new()
+    ending_title.text = "نواة الذاكرة — القرار الأخير"
+    ending_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    ending_title.add_theme_font_size_override("font_size", 30)
+    ending_column.add_child(ending_title)
+    ending_body = Label.new()
+    ending_body.text = "أمامك أربعة خيارات. لكل خيار ثمن مختلف."
+    ending_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    ending_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    ending_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    ending_body.add_theme_font_size_override("font_size", 20)
+    ending_column.add_child(ending_body)
+    for choice in ["RESTORE","PURGE","TRANSFER","SEPARATE"]:
+        var choice_button := Button.new()
+        choice_button.text = {
+            "RESTORE":"استعادة الذاكرة — RESTORE",
+            "PURGE":"تطهير النواة — PURGE",
+            "TRANSFER":"نقل إيميلي — TRANSFER",
+            "SEPARATE":"فصل الذاكرة — SEPARATE (سري)"
+        }[choice]
+        choice_button.custom_minimum_size = Vector2(240,48)
+        choice_button.pressed.connect(_choose_ending.bind(choice))
+        ending_column.add_child(choice_button)
+        ending_buttons.append(choice_button)
+    ending_restart = Button.new()
+    ending_restart.text = "إعادة الفصل"
+    ending_restart.visible = false
+    ending_restart.pressed.connect(func(): game.call("_restart"))
+    ending_column.add_child(ending_restart)
+
+func _activate_nearest() -> void:
+    if nearest_interaction.is_empty() or not is_instance_valid(player):
+        return
+    var action: String = nearest_interaction.action
+    if not _is_available(action):
+        _message("هذا المسار مغلق. أكمل التحقيق السابق أولاً.")
+        return
+    match action:
+        "enter_police":
+            _enter_room("police", "وصل آدم إلى مركز الشرطة. الملفات على المكتب تحمل تاريخاً لاحقاً لاختفاء البلدة.")
+        "enter_metro":
+            _enter_room("metro", "المترو غارق في الظلام. يجب إعادة الطاقة بترتيب المفاتيح الصحيح: A ثم C ثم B.")
+        "enter_hospital":
+            _enter_room("hospital", "رائحة المطهر لا تخفي آثار التجارب. ابحث عن ملف المريضة 014.")
+        "enter_helios":
+            _enter_room("helios", "خلف الزجاج أجساد محفوظة. تعرض الشاشة: SUBJECT 001 — ADAM COLE.")
+        "exit_police","exit_metro","exit_hospital","exit_helios":
+            _exit_room()
+        "police_terminal":
+            police_done = true
+            _record_evidence("سجل مركز الشرطة", "بلاغ اختفاء غرايفن أُغلق قبل وصول آدم بسبعة عشر عاماً. توقيع الضابط: آدم كول.")
+            _objective("المهمة: انتقل إلى مدخل المترو غرب البلدة")
+            _show_cinematic("ملف مغلق", "يجد آدم توقيعه على تقرير اختفائه هو نفسه. في الهامش: لا تسمحوا للنسخة 001 بمغادرة البلدة.")
+        "metro_A","metro_B","metro_C":
+            _press_metro_switch(action.trim_prefix("metro_"))
+        "hospital_archive":
+            if int(game.get("clues_found")) < 3:
+                _message("الأرشيف محمي. اجمع ثلاثة أدلة على الأقل من البلدة.")
+            else:
+                hospital_done = true
+                _record_evidence("ملف المريضة 014", "إيميلي كول متصلة بنواة HELIOS. الملاحظة الأخيرة: لا تسمحوا لها بالتواصل مع Subject 001.")
+                _objective("المهمة: ادخل منشأة HELIOS عبر البوابة الداخلية")
+                _show_cinematic("المريضة 014", "الصوت في التسجيل هو صوت إيميلي، لكن الملف يصفها بأنها واجهة عصبية حية للنظام.")
+        "relay_001","relay_014","relay_2009":
+            _press_helios_relay(action.trim_prefix("relay_"))
+        "helios_core":
+            if helios_done:
+                _show_ending_choices()
+            else:
+                _message("النواة غير مستقرة. فعّل المرحلات بالترتيب الصحيح أولاً.")
+    nearest_interaction.clear()
+    interaction_button.visible = false
+
+func _is_available(action: String) -> bool:
+    match action:
+        "enter_police": return current_room == "" and int(game.get("clues_found")) >= 1
+        "enter_metro": return current_room == "" and police_done
+        "enter_hospital": return current_room == "" and metro_done
+        "enter_helios": return current_room == "hospital" and hospital_done
+        "exit_police": return current_room == "police"
+        "exit_metro": return current_room == "metro"
+        "exit_hospital": return current_room == "hospital"
+        "exit_helios": return current_room == "helios"
+        "police_terminal": return current_room == "police" and not police_done
+        "metro_A","metro_B","metro_C": return current_room == "metro" and not metro_done
+        "hospital_archive": return current_room == "hospital" and not hospital_done
+        "relay_001","relay_014","relay_2009": return current_room == "helios" and not helios_done
+        "helios_core": return current_room == "helios"
+    return false
+
+func _enter_room(room_id: String, scene_text: String) -> void:
+    return_position = player.global_position
+    current_room = room_id
+    enemy_was_active = bool(game.get("enemy_active"))
+    game.set("enemy_active", false)
+    var enemy_node := game.get("enemy") as Node3D
+    if is_instance_valid(enemy_node):
+        enemy_node.visible = false
+    player.global_position = ROOM_CENTERS[room_id] + Vector3(0,0.2,8)
+    player.velocity = Vector3.ZERO
+    _show_cinematic(ROOM_NAMES[room_id], scene_text)
+
+func _exit_room() -> void:
+    player.global_position = return_position
+    player.velocity = Vector3.ZERO
+    current_room = ""
+    if enemy_was_active:
+        game.set("enemy_active", true)
+        var enemy_node := game.get("enemy") as Node3D
+        if is_instance_valid(enemy_node):
+            enemy_node.visible = true
+            enemy_node.global_position = player.global_position + Vector3(-12,0,-8)
+    _message("عدت إلى شوارع غرايفن. الضباب يزداد كثافة.")
+    
+func _press_metro_switch(code: String) -> void:
+    var index := metro_sequence.size()
+    if code != METRO_ORDER[index]:
+        metro_sequence.clear()
+        _message("ترتيب غير صحيح. أُعيد ضبط لوحة الطاقة.")
+        return
+    metro_sequence.append(code)
+    _message("تم تفعيل المفتاح %s (%d/3)." % [code,metro_sequence.size()])
+    if metro_sequence.size() == METRO_ORDER.size():
+        metro_done = true
+        _record_evidence("تسجيل المترو", "إعادة الطاقة كشفت عن نفق خدمة يؤدي مباشرة إلى مستشفى سانت ماري.")
+        _objective("المهمة: ادخل مستشفى سانت ماري شرق البلدة")
+        _show_cinematic("عودة التيار", "تضيء أنوار النفق واحداً تلو الآخر. من مكبر الصوت يأتي صوت يقول: آدم، لا تصعد إلى الطابق السابع.")
+
+func _press_helios_relay(code: String) -> void:
+    var index := helios_sequence.size()
+    if code != HELIOS_ORDER[index]:
+        helios_sequence.clear()
+        _message("تسلسل الذاكرة مرفوض. أُعيد ضبط المرحلات.")
+        return
+    helios_sequence.append(code)
+    _message("تم تثبيت المرحل %s (%d/3)." % [code,helios_sequence.size()])
+    if helios_sequence.size() == HELIOS_ORDER.size():
+        helios_done = true
+        _record_evidence("بروتوكول النواة", "الترتيب 001 ثم 014 ثم 2009. النواة تنتظر قراراً من النمط المعاد تركيبه.")
+        _show_cinematic("النواة مستيقظة", "يظهر وجه إيميلي على الشاشات: آدم، لا تدعهم يختارون جسداً آخر. القرار لك هذه المرة.")
+
+func _record_evidence(title_text: String, detail: String) -> void:
+    var log: Array = game.get("evidence_log")
+    log.append(title_text + ": " + detail)
+    game.set("evidence_log", log)
+    _message(detail)
+
+func _objective(text_value: String) -> void:
+    var label := game.get("objective_label") as Label
+    if is_instance_valid(label):
+        label.text = text_value
+
+func _message(text_value: String) -> void:
+    game.call("_set_message", text_value)
+
+func _show_cinematic(title_text: String, body_text: String) -> void:
+    cinematic_count += 1
+    cinematic_title.text = title_text
+    cinematic_body.text = body_text
+    cinematic_overlay.visible = true
+    cinematic_overlay.modulate.a = 0.0
+    get_tree().paused = true
+    var tween := create_tween()
+    tween.tween_property(cinematic_overlay, "modulate:a", 1.0, 0.45)
+
+func _close_cinematic() -> void:
+    cinematic_overlay.visible = false
+    if ending_overlay.visible:
+        return
+    get_tree().paused = false
+
+func _show_ending_choices() -> void:
+    ending_overlay.visible = true
+    ending_body.text = "أمامك أربعة خيارات. لكل خيار ثمن مختلف. اختر مصير إيميلي وآدم وغرايفن."
+    for button in ending_buttons:
+        button.visible = true
+    ending_restart.visible = false
+    get_tree().paused = true
+
+func _choose_ending(code: String) -> void:
+    for button in ending_buttons:
+        button.visible = false
+    ending_body.text = ENDING_TEXT[code]
+    ending_restart.visible = true
+    var title_label := ending_overlay.get_child(0).get_child(0).get_child(0) as Label
+    if is_instance_valid(title_label):
+        title_label.text = "النهاية — " + code
+    if code == "SEPARATE":
+        ending_body.text += "\n\nMEMORY CORE ONLINE / PHASE TWO"
+    _record_evidence("النهاية المختارة", code + " — " + ENDING_TEXT[code])
+    _objective("اكتملت الحملة — النهاية: " + code)
+    ending_overlay.visible = true
+    get_tree().paused = true
