@@ -349,7 +349,8 @@ func _darken_model(node: Node) -> void:
         _darken_model(child)
 
 func _build_clues() -> void:
-    var positions := [Vector3(-5,0,-34),Vector3(12,0,-14),Vector3(-26,0,8),Vector3(40,0,26),Vector3(51.5,0,34)]
+    # Keep the first clue outside the police station collision shell so it is reachable.
+    var positions := [Vector3(-5,0,-29),Vector3(12,0,-14),Vector3(-26,0,8),Vector3(40,0,26),Vector3(51.5,0,34)]
     for i in range(CLUE_TOTAL):
         var root := Node3D.new()
         root.name="Evidence_"+str(i+1)
@@ -474,14 +475,20 @@ func _layout_touch_controls() -> void:
     var viewport_size := get_viewport().get_visible_rect().size
     var w := viewport_size.x
     var h := viewport_size.y
-    _place_touch_button("forward",Vector2(28,h-202),Vector2(66,62))
-    _place_touch_button("back",Vector2(28,h-74),Vector2(66,62))
-    _place_touch_button("left",Vector2(100,h-138),Vector2(66,62))
-    _place_touch_button("right",Vector2(172,h-138),Vector2(66,62))
-    _place_touch_button("run",Vector2(w-146,h-286),Vector2(126,58))
-    _place_touch_button("shoot",Vector2(w-146,h-218),Vector2(126,58))
-    _place_touch_button("flashlight",Vector2(w-146,h-150),Vector2(126,58))
-    _place_touch_button("interact",Vector2(w-292,h-78),Vector2(272,62))
+    # Scale the touch layout for compact phones and landscape orientation.
+    var control_scale := clampf(minf(w / 600.0, h / 760.0), 0.72, 1.0)
+    var button_size := Vector2(62,58) * control_scale
+    var side_size := Vector2(112,50) * control_scale
+    var bottom_gap := 12.0 * control_scale
+    _place_touch_button("forward",Vector2(16,h-3.0*button_size.y-2.0*bottom_gap),button_size)
+    _place_touch_button("back",Vector2(16,h-button_size.y-bottom_gap),button_size)
+    _place_touch_button("left",Vector2(16+button_size.x+8*control_scale,h-2.0*button_size.y-1.5*bottom_gap),button_size)
+    _place_touch_button("right",Vector2(16+2.0*(button_size.x+8*control_scale),h-2.0*button_size.y-1.5*bottom_gap),button_size)
+    _place_touch_button("run",Vector2(w-side_size.x-16,h-3.0*side_size.y-2.0*bottom_gap),side_size)
+    _place_touch_button("shoot",Vector2(w-side_size.x-16,h-2.0*side_size.y-bottom_gap),side_size)
+    _place_touch_button("flashlight",Vector2(w-side_size.x-16,h-side_size.y-bottom_gap),side_size)
+    var interact_size := Vector2(184,52) * control_scale
+    _place_touch_button("interact",Vector2(w-interact_size.x-16,h-interact_size.y-bottom_gap),interact_size)
 
 func _place_touch_button(action: String, pos: Vector2, dimensions: Vector2) -> void:
     if touch_buttons.has(action) and is_instance_valid(touch_buttons[action]):
