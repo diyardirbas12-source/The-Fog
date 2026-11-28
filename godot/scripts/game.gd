@@ -664,7 +664,7 @@ func _make_lamppost(pos: Vector3) -> void:
 func _build_player() -> void:
     player = CharacterBody3D.new()
     player.name = "Player"
-    player.position = Vector3(0, 0.2, 24)
+    player.position = Vector3(0, -0.10, 24)
     add_child(player)
     var capsule := CollisionShape3D.new()
     var capsule_shape := CapsuleShape3D.new()
@@ -673,6 +673,9 @@ func _build_player() -> void:
     capsule.shape = capsule_shape
     capsule.position.y = 0.88
     player.add_child(capsule)
+    player.floor_snap_length = 0.28
+    player.floor_stop_on_slope = true
+    player.floor_constant_speed = true
     player_visual = _instantiate_model("res://assets/hero_casual_man.glb", player, Vector3.ZERO, Vector3.ONE, "Hero - textured rigged human")
     if player_visual == null:
         push_error("HERO MODEL FAILED TO LOAD: hero_casual_man.glb. Check the asset download and import step.")
@@ -795,9 +798,53 @@ func _build_ui() -> void:
     avatar_frame.custom_minimum_size = Vector2(92, 92)
     avatar_frame.add_theme_stylebox_override("panel", _panel_style(Color(0.025, 0.03, 0.035, 0.94), Color(0.62, 0.49, 0.32, 0.95), 2))
     layer.add_child(avatar_frame)
+    # Render the actual in-game 3D hero in the HUD portrait. This guarantees
+    # the avatar and playable character are the same model, not two different faces.
+    var hero_viewport := SubViewport.new()
+    hero_viewport.name = "LiveHeroAvatarViewport"
+    hero_viewport.size = Vector2i(128, 128)
+    hero_viewport.transparent_bg = true
+    hero_viewport.own_world_3d = true
+    hero_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    avatar_frame.add_child(hero_viewport)
+
+    var avatar_world_env := WorldEnvironment.new()
+    var avatar_env := Environment.new()
+    avatar_env.background_mode = Environment.BG_COLOR
+    avatar_env.background_color = Color(0.025, 0.03, 0.035, 0.0)
+    avatar_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    avatar_env.ambient_light_color = Color(0.72, 0.76, 0.84)
+    avatar_env.ambient_light_energy = 0.85
+    avatar_world_env.environment = avatar_env
+    hero_viewport.add_child(avatar_world_env)
+
+    var avatar_stage := Node3D.new()
+    avatar_stage.name = "AvatarStage"
+    hero_viewport.add_child(avatar_stage)
+
+    if player_visual != null:
+        var avatar_hero := player_visual.duplicate() as Node3D
+        avatar_hero.name = "SameHeroAsWorldCharacter"
+        avatar_hero.position = Vector3.ZERO
+        avatar_stage.add_child(avatar_hero)
+        var avatar_animator := _find_animation_player(avatar_hero)
+        _play_animation_if_available(avatar_animator, "idle")
+
+    var avatar_key_light := DirectionalLight3D.new()
+    avatar_key_light.rotation_degrees = Vector3(-24, -18, 0)
+    avatar_key_light.light_color = Color(0.88, 0.91, 1.0)
+    avatar_key_light.light_energy = 1.15
+    avatar_stage.add_child(avatar_key_light)
+
+    var avatar_camera := Camera3D.new()
+    avatar_camera.position = Vector3(0, 1.38, 3.25)
+    avatar_camera.fov = 34.0
+    avatar_stage.add_child(avatar_camera)
+    avatar_camera.look_at(Vector3(0, 1.18, 0), Vector3.UP)
+
     var avatar_texture := TextureRect.new()
     avatar_texture.name = "HeroAvatarPortrait"
-    avatar_texture.texture = load("res://assets/hero_avatar.jpg") as Texture2D
+    avatar_texture.texture = hero_viewport.get_texture()
     avatar_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     avatar_texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
     avatar_texture.custom_minimum_size = Vector2(88, 88)
