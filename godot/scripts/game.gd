@@ -3,13 +3,26 @@ extends Node3D
 # The Fog Ω — visual upgrade, mobile-first third-person scene
 const WALK_SPEED := 3.4
 const LOOK_SENSITIVITY := 0.0035
-const WORLD_SIZE := 110.0
+const WORLD_SIZE := 180.0
 const RUN_SPEED := 5.4
 const CLUE_COUNT := 3
 
 var clue_nodes: Array[Node3D] = []
 var clue_titles: Array[String] = ["وشاحها الأحمر", "رسالة ممزقة", "صورتكما القديمة"]
 var clues_found := 0
+var collected_evidence: Array[String] = []
+var evidence_panel: PanelContainer
+var evidence_text: Label
+var combat_button: Button
+var defend_button: Button
+var dodge_button: Button
+var evidence_button: Button
+var is_defending := false
+var dodge_cooldown := 0.0
+var dodge_invulnerability := 0.0
+var monster_stun_timer := 0.0
+var monster_hits := 0
+var combat_feedback_clock := 0.0
 var nearby_clue: Node3D
 var monster: CharacterBody3D
 var monster_active := false
@@ -73,7 +86,7 @@ var patrol_index := 0
 var imported_tree_count := 0
 var imported_house_count := 0
 var imported_model_mesh_count := 0
-var patrol_points: Array[Vector3] = [Vector3(-25, 0.15, -32), Vector3(-35, 0.15, -12), Vector3(28, 0.15, -25), Vector3(34, 0.15, 20)]
+var patrol_points: Array[Vector3] = [Vector3(-25, 0.15, -32), Vector3(-35, 0.15, -12), Vector3(28, 0.15, -25), Vector3(34, 0.15, 20), Vector3(55, 0.15, -42), Vector3(-58, 0.15, 48), Vector3(62, 0.15, 54)]
 
 func _ready() -> void:
     _build_world()
@@ -106,7 +119,7 @@ func _build_world() -> void:
     env.tonemap_exposure = 1.2
     env.fog_enabled = true
     env.fog_light_color = Color(0.29, 0.34, 0.40)
-    env.fog_density = 0.0105
+    env.fog_density = 0.0075
     horror_environment = env
     env.fog_sky_affect = 0.86
     env.adjustment_enabled = true
@@ -121,13 +134,16 @@ func _build_world() -> void:
     moon.light_color = Color(0.62, 0.72, 0.92)
     moon.light_energy = 1.05
     moon.shadow_enabled = true
-    moon.directional_shadow_max_distance = 65.0
+    moon.directional_shadow_max_distance = 38.0
+    moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
     add_child(moon)
 
     _make_ground()
-    _make_road(Vector3(0, 0.015, 0), Vector3(7.0, 0.08, WORLD_SIZE), Color(0.105, 0.115, 0.12))
+    _make_road(Vector3(0, 0.015, 0), Vector3(6.0, 0.08, WORLD_SIZE), Color(0.105, 0.115, 0.12))
     _make_road(Vector3(0, 0.02, -17), Vector3(58, 0.09, 5.0), Color(0.12, 0.125, 0.125))
     _make_road(Vector3(-16, 0.02, 8), Vector3(4.0, 0.09, 36), Color(0.12, 0.125, 0.125))
+    _make_road(Vector3(42, 0.02, -17), Vector3(4.0, 0.09, 78), Color(0.10, 0.11, 0.115))
+    _make_road(Vector3(-43, 0.02, 27), Vector3(72, 0.09, 4.0), Color(0.10, 0.11, 0.115))
 
     _make_house(Vector3(-11, 0, -11), Vector3(8, 5.0, 8), Color(0.30, 0.27, 0.23), 0)
     _make_house(Vector3(12, 0, -20), Vector3(9, 5.6, 8), Color(0.25, 0.27, 0.28), 1)
@@ -135,11 +151,15 @@ func _build_world() -> void:
     _make_house(Vector3(13, 0, 15), Vector3(8, 4.8, 9), Color(0.25, 0.27, 0.25), 3)
     _make_house(Vector3(-30, 0, -31), Vector3(10, 5.3, 9), Color(0.27, 0.25, 0.22), 4)
     _make_house(Vector3(31, 0, 30), Vector3(9, 5.0, 10), Color(0.28, 0.25, 0.22), 5)
+    # Outer districts: a chapel, ranger cabin and isolated farmstead expand the walkable map.
+    _make_house(Vector3(55, 0, -42), Vector3(10, 5.5, 9), Color(0.24, 0.25, 0.27), 2)
+    _make_house(Vector3(-58, 0, 48), Vector3(11, 5.2, 10), Color(0.29, 0.24, 0.20), 1)
+    _make_house(Vector3(62, 0, 54), Vector3(9, 5.0, 9), Color(0.26, 0.27, 0.25), 0)
 
     # Denser woodland perimeter while preserving the village play space.
-    for i in range(66):
-        var x := float((i * 37) % 112) - 56.0
-        var z := float((i * 53) % 112) - 56.0
+    for i in range(118):
+        var x := float((i * 67) % 176) - 88.0
+        var z := float((i * 91) % 176) - 88.0
         var outside_center: bool = absf(x) > 22.0 or absf(z) > 28.0
         var away_from_roads: bool = absf(x) > 5.5 and absf(x + 16.0) > 3.5
         if outside_center and away_from_roads:
@@ -149,6 +169,8 @@ func _build_world() -> void:
     _make_lamppost(Vector3(5.0, 0, -25))
     _make_lamppost(Vector3(-5.0, 0, 13))
     _make_lamppost(Vector3(-18.0, 0, -17))
+    _make_lamppost(Vector3(42.0, 0, -22))
+    _make_lamppost(Vector3(-44.0, 0, 26))
     _populate_village_details()
     print("ASSET AUDIT: houses=", imported_house_count, " trees=", imported_tree_count, " mesh_instances=", imported_model_mesh_count)
     if imported_house_count < 6:
@@ -667,6 +689,21 @@ func _player_part(parent: Node3D, pos: Vector3, size: Vector3, color: Color, par
     mesh_instance.material_override = _mat(color)
     parent.add_child(mesh_instance)
     return mesh_instance
+func _make_action_button(parent: Node, caption: String, offset: Vector2, callback: Callable) -> Button:
+    var button := Button.new()
+    button.text = caption
+    button.anchor_left = 1.0
+    button.anchor_right = 1.0
+    button.anchor_top = 1.0
+    button.anchor_bottom = 1.0
+    button.position = offset
+    button.size = Vector2(94, 54)
+    button.custom_minimum_size = Vector2(94, 54)
+    button.add_theme_font_size_override("font_size", 17)
+    button.pressed.connect(callback)
+    parent.add_child(button)
+    return button
+
 func _build_ui() -> void:
     var layer := CanvasLayer.new()
     add_child(layer)
@@ -759,6 +796,41 @@ func _build_ui() -> void:
     run_button.button_down.connect(func(): is_running = true)
     run_button.button_up.connect(func(): is_running = false)
     layer.add_child(run_button)
+
+    combat_button = _make_action_button(layer, "ضربة", Vector2(-270, -118), _attack_enemy)
+    defend_button = _make_action_button(layer, "دفاع", Vector2(-270, -182), func(): is_defending = true)
+    defend_button.button_up.connect(func(): is_defending = false)
+    dodge_button = _make_action_button(layer, "مراوغة", Vector2(-374, -118), _dodge)
+    evidence_button = _make_action_button(layer, "الأدلة", Vector2(-374, -182), _toggle_evidence)
+
+    evidence_panel = PanelContainer.new()
+    evidence_panel.anchor_left = 0.5
+    evidence_panel.anchor_top = 0.5
+    evidence_panel.anchor_right = 0.5
+    evidence_panel.anchor_bottom = 0.5
+    evidence_panel.offset_left = -190
+    evidence_panel.offset_top = -150
+    evidence_panel.offset_right = 190
+    evidence_panel.offset_bottom = 150
+    evidence_panel.visible = false
+    evidence_panel.z_index = 30
+    layer.add_child(evidence_panel)
+    var evidence_column := VBoxContainer.new()
+    evidence_panel.add_child(evidence_column)
+    var evidence_heading := Label.new()
+    evidence_heading.text = "دفتر الأدلة"
+    evidence_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    evidence_heading.add_theme_font_size_override("font_size", 23)
+    evidence_column.add_child(evidence_heading)
+    evidence_text = Label.new()
+    evidence_text.text = "لم تجمع أي دليل بعد."
+    evidence_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    evidence_text.custom_minimum_size = Vector2(340, 180)
+    evidence_column.add_child(evidence_text)
+    var close_evidence := Button.new()
+    close_evidence.text = "إغلاق"
+    close_evidence.pressed.connect(_toggle_evidence)
+    evidence_column.add_child(close_evidence)
 
 func _build_story() -> void:
     # Place the first clue close to the spawn route; keep the other clues
@@ -931,6 +1003,8 @@ func _interact() -> void:
             clue_nodes[idx].queue_free()
             clue_nodes.remove_at(idx)
             clues_found += 1
+            collected_evidence.append(clue_titles[idx] + " — " + clue_revelations[idx])
+            _refresh_evidence_log()
             objective_label.text = "الأدلة: %d من %d" % [clues_found, CLUE_COUNT]
             _show_message(clue_revelations[idx])
             nearby_clue = null
@@ -954,6 +1028,53 @@ func _interact() -> void:
                 prompt_label.text = "وصلت إلى المنزل ذي الضوء عند نهاية الطريق"
     elif clues_found == CLUE_COUNT and player.global_position.distance_to(Vector3(13, 0, 15)) < 5.0:
         _finish_game()
+
+func _refresh_evidence_log() -> void:
+    if evidence_text == null:
+        return
+    if collected_evidence.is_empty():
+        evidence_text.text = "لم تجمع أي دليل بعد."
+    else:
+        evidence_text.text = "\n\n".join(collected_evidence)
+
+func _toggle_evidence() -> void:
+    if evidence_panel != null:
+        evidence_panel.visible = not evidence_panel.visible
+
+func _attack_enemy() -> void:
+    if game_finished or monster == null or not monster_active:
+        _show_message("لا يوجد شيء في متناولك لتضربه.")
+        return
+    if player.global_position.distance_to(monster.global_position) > 3.1:
+        _show_message("اقترب أكثر؛ الضربة لن تصل إلى هذا البعد.")
+        return
+    if stamina < 16.0:
+        _show_message("أنت مرهق. لا تملك طاقة كافية للضرب.")
+        return
+    stamina -= 16.0
+    monster_hits += 1
+    monster_last_known_position = player.global_position
+    if monster_hits >= 3:
+        monster_state = "stunned"
+        monster_stun_timer = 7.0
+        monster_hits = 0
+        _show_message("أصابته الضربات وأجبرته على التراجع مؤقتاً. اهرب الآن!")
+    else:
+        monster_state = "investigate"
+        monster_state_timer = 1.2
+        _show_message("أبعدته للحظة. الضربة التالية قد تمنحك فرصة للهروب.")
+
+func _dodge() -> void:
+    if dodge_cooldown > 0.0 or stamina < 12.0:
+        _show_message("لا تستطيع المراوغة الآن.")
+        return
+    stamina -= 12.0
+    dodge_cooldown = 1.8
+    dodge_invulnerability = 0.48
+    var away := -player.global_transform.basis.z
+    player.velocity.x = away.x * 7.2
+    player.velocity.z = away.z * 7.2
+    _show_message("اندفعت جانباً لتفادي الهجوم.")
 
 func _finish_game() -> void:
     game_finished = true
@@ -1012,6 +1133,13 @@ func _update_story(delta: float) -> void:
 func _update_enemy(delta: float) -> void:
     if not monster_active or game_finished:
         return
+    if monster_state == "stunned":
+        monster_stun_timer -= delta
+        monster.velocity = Vector3.ZERO
+        if monster_stun_timer <= 0.0:
+            monster_state = "search"
+            monster_state_timer = 5.0
+        return
     var to_player := player.global_position - monster.global_position
     to_player.y = 0.0
     var distance := to_player.length()
@@ -1067,13 +1195,23 @@ func _update_enemy(delta: float) -> void:
         _play_animation_if_available(monster_animation, "idle")
     monster.velocity.y = 0.0
     monster.move_and_slide()
-    if distance < 1.45:
-        monster_state = "search"
-        monster_state_timer = 5.0
-        monster.global_position = patrol_points[0]
-        _show_message("أمسك بك للحظة! اختبئ وابتعد عن مجال سمعه.")
+    if distance < 1.45 and dodge_invulnerability <= 0.0:
+        if is_defending and stamina >= 8.0:
+            stamina -= 8.0
+            monster_state = "search"
+            monster_state_timer = 3.0
+            monster.global_position += (monster.global_position - player.global_position).normalized() * 2.8
+            _show_message("صدَدْت الهجوم بنجاح، لكنك فقدت بعض القدرة.")
+        else:
+            monster_state = "search"
+            monster_state_timer = 5.0
+            monster.global_position = patrol_points[0]
+            stamina = maxf(0.0, stamina - 18.0)
+            _show_message("أمسك بك! تراجعت إلى الظلال وفقدت جزءاً من قدرتك.")
 
 func _update_survival(delta: float) -> void:
+    dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
+    dodge_invulnerability = maxf(0.0, dodge_invulnerability - delta)
     var moving := touch_move.length() > 0.1 or Input.get_action_strength("move_forward") > 0.1 or Input.get_action_strength("move_back") > 0.1 or Input.get_action_strength("move_left") > 0.1 or Input.get_action_strength("move_right") > 0.1
     if is_running and moving:
         stamina = maxf(0.0, stamina - 19.0 * delta)
@@ -1089,7 +1227,9 @@ func _update_survival(delta: float) -> void:
         flashlight.visible = false
         flashlight_on = false
     if stats_label != null:
-        stats_label.text = "القدرة: %d%%  •  شحن المصباح: %d%%  •  بطاريات: %d" % [int(stamina), int(flashlight_charge), collected_batteries]
+        stats_label.text = "القدرة: %d%%  •  المصباح: %d%%  •  بطاريات: %d" % [int(stamina), int(flashlight_charge), collected_batteries]
+    if defend_button != null and not defend_button.button_pressed:
+        is_defending = false
 
 func _toggle_flashlight() -> void:
     if flashlight_charge <= 0.0:
@@ -1196,7 +1336,7 @@ func _build_overlay_ui() -> void:
     add_child(layer)
 
     title_overlay = _make_full_overlay(layer)
-    _add_overlay_panel(title_overlay, "THE FOG Ω", "قرية محذوفة من الخرائط. ابحث عن مريم، لكن لا تصدّق كل صوت يناديك باسمها. الأدلة قد تكشف ما فعلته أنت.", "ابدأ اللعب", _start_game, "طريقة اللعب: تحرّك من اليسار، وحرّك الكاميرا بالسحب من اليمين. استخدم الركض والمصباح عند الحاجة.")
+    _add_overlay_panel(title_overlay, "THE FOG Ω", "عالم ضبابي مترابط يضم القرية والغابة والمزارع والبيوت المنسية. اجمع الأدلة، راقب المخلوق، واستخدم الصد والمراوغة عندما يقترب.", "ابدأ الاستكشاف", _start_game, "تحكم باليسار، وانظر بالسحب من اليمين. الأزرار الجديدة: ضربة، دفاع، مراوغة، ودفتر الأدلة.")
 
     pause_overlay = _make_full_overlay(layer)
     pause_overlay.visible = false
