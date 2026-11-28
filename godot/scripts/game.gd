@@ -330,10 +330,25 @@ func _add_collision_box(parent: Node3D, local_pos: Vector3, box_size: Vector3) -
     parent.add_child(shape_node)
 
 func _make_house(pos: Vector3, size: Vector3, wall_color: Color, variant: int) -> void:
-    var imported_house := _instantiate_model("res://assets/village_house_lod1.glb", self, pos, Vector3.ONE * 0.62, "Imported village house")
+    # Mix old European rural architecture: Nordic timber, red country cottage,
+    # and weathered stone cottages. All are real textured GLB assets.
+    var house_path := "res://assets/village_house_lod1.glb"
+    var house_scale := 0.62
+    var collision_size := Vector3(6.7, 7.2, 7.2)
+    if variant % 3 == 1:
+        house_path = "res://assets/red_cottage_lod1.glb"
+        house_scale = 0.82
+        collision_size = Vector3(7.9, 6.1, 7.2)
+    elif variant % 3 == 2:
+        house_path = "res://assets/stone_house_light.glb"
+        house_scale = 0.80
+        collision_size = Vector3(7.0, 5.5, 6.2)
+    var imported_house := _instantiate_model(house_path, self, pos, Vector3.ONE * house_scale, "Imported old European cottage")
     if imported_house != null:
-        _add_house_collision(pos, Vector3(6.7, 7.2, 7.2))
+        print("HOUSE MODEL LOADED: ", house_path)
+        _add_house_collision(pos, collision_size)
         return
+    push_warning("House asset unavailable; using procedural fallback: " + house_path)
     var wall := _weathered_material(wall_color, 2.8)
     var roof_mat := _weathered_material(Color(0.095, 0.105, 0.11), 9.0)
     var trim := _weathered_material(Color(0.13, 0.12, 0.105), 12.0)
@@ -466,7 +481,11 @@ func _build_player() -> void:
     capsule.shape = capsule_shape
     capsule.position.y = 0.88
     player.add_child(capsule)
-    player_visual = _instantiate_model("res://assets/casual_walker_lod1.glb", player, Vector3.ZERO, Vector3.ONE, "Hero - rigged human")
+    player_visual = _instantiate_model("res://assets/casual_walker_lod0.glb", player, Vector3.ZERO, Vector3.ONE, "Hero - detailed rigged human")
+    if player_visual == null:
+        push_error("HERO MODEL FAILED TO LOAD: casual_walker_lod0.glb. Check the asset import step.")
+    else:
+        print("HERO MODEL LOADED: ", player_visual.get_class(), " / ", player_visual.name)
     if player_visual != null:
         player_visual.rotation.y = PI
         player_animation = _find_animation_player(player_visual)
