@@ -4,6 +4,30 @@ extends Node3D
 const WALK_SPEED := 3.4
 const LOOK_SENSITIVITY := 0.0035
 const WORLD_SIZE := 110.0
+const RUN_SPEED := 5.4
+const CLUE_COUNT := 3
+
+var clue_nodes: Array[Node3D] = []
+var clue_titles: Array[String] = ["وشاحها الأحمر", "رسالة ممزقة", "صورتكما القديمة"]
+var clues_found := 0
+var nearby_clue: Node3D
+var monster: CharacterBody3D
+var monster_active := false
+var game_finished := false
+var is_running := false
+var objective_label: Label
+var prompt_label: Label
+var interaction_button: Button
+var run_button: Button
+var ending_panel: ColorRect
+var left_leg: MeshInstance3D
+var right_leg: MeshInstance3D
+var left_arm: MeshInstance3D
+var right_arm: MeshInstance3D
+var walk_clock := 0.0
+var event_is_interaction_requested := false
+var message_clock := 0.0
+var default_status := "THE FOG  •  ابحث عن أثرها"
 
 var player: CharacterBody3D
 var camera_pivot: Node3D
@@ -22,6 +46,8 @@ func _ready() -> void:
     _build_world()
     _build_player()
     _build_ui()
+    _build_story()
+    _build_enemy()
     if not OS.has_feature("mobile"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -39,13 +65,13 @@ func _build_world() -> void:
     sky.sky_material = sky_mat
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    env.ambient_light_energy = 0.95
+    env.ambient_light_energy = 1.15
     env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.tonemap_exposure = 1.2
     env.fog_enabled = true
     env.fog_light_color = Color(0.22, 0.27, 0.31)
-    env.fog_density = 0.0045
+    env.fog_density = 0.0038
     env.fog_sky_affect = 0.65
     world_env.environment = env
     add_child(world_env)
@@ -53,7 +79,7 @@ func _build_world() -> void:
     var moon := DirectionalLight3D.new()
     moon.rotation_degrees = Vector3(-42, -32, 0)
     moon.light_color = Color(0.62, 0.72, 0.92)
-    moon.light_energy = 1.05
+    moon.light_energy = 1.25
     moon.shadow_enabled = true
     moon.directional_shadow_max_distance = 65.0
     add_child(moon)
@@ -328,10 +354,10 @@ func _build_player() -> void:
     # Simple human-shaped placeholder rather than a single capsule silhouette.
     _player_part(player, Vector3(0, 1.12, 0), Vector3(0.62, 0.82, 0.34), Color(0.10, 0.13, 0.16), "Coat")
     _player_part(player, Vector3(0, 1.78, 0), Vector3(0.34, 0.36, 0.34), Color(0.56, 0.43, 0.32), "Head", true)
-    _player_part(player, Vector3(-0.39, 1.12, 0), Vector3(0.18, 0.75, 0.2), Color(0.09, 0.11, 0.13), "Left arm")
-    _player_part(player, Vector3(0.39, 1.12, 0), Vector3(0.18, 0.75, 0.2), Color(0.09, 0.11, 0.13), "Right arm")
-    _player_part(player, Vector3(-0.17, 0.42, 0), Vector3(0.22, 0.68, 0.25), Color(0.045, 0.05, 0.055), "Left leg")
-    _player_part(player, Vector3(0.17, 0.42, 0), Vector3(0.22, 0.68, 0.25), Color(0.045, 0.05, 0.055), "Right leg")
+    left_arm = _player_part(player, Vector3(-0.39, 1.12, 0), Vector3(0.18, 0.75, 0.2), Color(0.09, 0.11, 0.13), "Left arm")
+    right_arm = _player_part(player, Vector3(0.39, 1.12, 0), Vector3(0.18, 0.75, 0.2), Color(0.09, 0.11, 0.13), "Right arm")
+    left_leg = _player_part(player, Vector3(-0.17, 0.42, 0), Vector3(0.22, 0.68, 0.25), Color(0.045, 0.05, 0.055), "Left leg")
+    right_leg = _player_part(player, Vector3(0.17, 0.42, 0), Vector3(0.22, 0.68, 0.25), Color(0.045, 0.05, 0.055), "Right leg")
 
     camera_pivot = Node3D.new()
     camera_pivot.position.y = 1.55
@@ -352,7 +378,7 @@ func _build_player() -> void:
     flashlight.shadow_enabled = true
     camera.add_child(flashlight)
 
-func _player_part(parent: Node3D, pos: Vector3, size: Vector3, color: Color, part_name: String, sphere := false) -> void:
+func _player_part(parent: Node3D, pos: Vector3, size: Vector3, color: Color, part_name: String, sphere := false) -> MeshInstance3D:
     var mesh_instance := MeshInstance3D.new()
     mesh_instance.name = part_name
     if sphere:
@@ -367,6 +393,7 @@ func _player_part(parent: Node3D, pos: Vector3, size: Vector3, color: Color, par
     mesh_instance.position = pos
     mesh_instance.material_override = _mat(color)
     parent.add_child(mesh_instance)
+    return mesh_instance
 
 func _build_ui() -> void:
     var layer := CanvasLayer.new()
@@ -398,6 +425,212 @@ func _build_ui() -> void:
     light_button.pressed.connect(_toggle_flashlight)
     layer.add_child(light_button)
 
+    objective_label = Label.new()
+    objective_label.text = "الأدلة: 0 / 3"
+    objective_label.position = Vector2(26, 54)
+    objective_label.add_theme_font_size_override("font_size", 18)
+    objective_label.add_theme_color_override("font_color", Color(0.92, 0.84, 0.68))
+    layer.add_child(objective_label)
+
+    prompt_label = Label.new()
+    prompt_label.text = "استكشف القرية وابحث عن أي أثر"
+    prompt_label.anchor_left = 0.5
+    prompt_label.anchor_right = 0.5
+    prompt_label.anchor_top = 1.0
+    prompt_label.anchor_bottom = 1.0
+    prompt_label.position = Vector2(-210, -78)
+    prompt_label.size = Vector2(420, 32)
+    prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    prompt_label.add_theme_font_size_override("font_size", 17)
+    prompt_label.add_theme_color_override("font_color", Color(0.96, 0.91, 0.80))
+    layer.add_child(prompt_label)
+
+    interaction_button = Button.new()
+    interaction_button.text = "فحص"
+    interaction_button.anchor_left = 1.0
+    interaction_button.anchor_right = 1.0
+    interaction_button.anchor_top = 1.0
+    interaction_button.anchor_bottom = 1.0
+    interaction_button.position = Vector2(-132, -112)
+    interaction_button.size = Vector2(104, 62)
+    interaction_button.add_theme_font_size_override("font_size", 20)
+    interaction_button.visible = false
+    interaction_button.pressed.connect(_interact)
+    layer.add_child(interaction_button)
+
+    run_button = Button.new()
+    run_button.text = "ركض"
+    run_button.anchor_left = 1.0
+    run_button.anchor_right = 1.0
+    run_button.anchor_top = 1.0
+    run_button.anchor_bottom = 1.0
+    run_button.position = Vector2(-132, -190)
+    run_button.size = Vector2(104, 58)
+    run_button.add_theme_font_size_override("font_size", 18)
+    run_button.button_down.connect(func(): is_running = true)
+    run_button.button_up.connect(func(): is_running = false)
+    layer.add_child(run_button)
+
+func _build_story() -> void:
+    _create_clue(Vector3(-8.8, 0.0, -7.0), 0)
+    _create_clue(Vector3(15.0, 0.0, -17.0), 1)
+    _create_clue(Vector3(-12.0, 0.0, 11.0), 2)
+
+    var exit_marker := OmniLight3D.new()
+    exit_marker.name = "Final destination glow"
+    exit_marker.position = Vector3(12.0, 2.2, 15.0)
+    exit_marker.light_color = Color(0.78, 0.56, 0.34)
+    exit_marker.light_energy = 0.8
+    exit_marker.omni_range = 5.0
+    add_child(exit_marker)
+
+func _create_clue(pos: Vector3, index: int) -> void:
+    var root := Node3D.new()
+    root.name = "Story clue %d" % index
+    root.position = pos + Vector3(0, 0.12, 0)
+    add_child(root)
+
+    var glow := OmniLight3D.new()
+    glow.position.y = 0.8
+    glow.light_color = Color(0.72, 0.46, 0.24)
+    glow.light_energy = 0.55
+    glow.omni_range = 3.2
+    root.add_child(glow)
+
+    var item := MeshInstance3D.new()
+    if index == 0:
+        var scarf := BoxMesh.new()
+        scarf.size = Vector3(0.72, 0.06, 0.24)
+        item.mesh = scarf
+        item.rotation_degrees = Vector3(0, 0, 12)
+        item.material_override = _mat(Color(0.48, 0.035, 0.045))
+    elif index == 1:
+        var note := BoxMesh.new()
+        note.size = Vector3(0.42, 0.035, 0.32)
+        item.mesh = note
+        item.material_override = _mat(Color(0.72, 0.65, 0.48))
+    else:
+        var photo := BoxMesh.new()
+        photo.size = Vector3(0.38, 0.04, 0.48)
+        item.mesh = photo
+        item.material_override = _mat(Color(0.50, 0.46, 0.36))
+    item.position.y = 0.38
+    root.add_child(item)
+    clue_nodes.append(root)
+
+func _build_enemy() -> void:
+    monster = CharacterBody3D.new()
+    monster.name = "The thing in the fog"
+    monster.position = Vector3(-25, 0.15, -32)
+    add_child(monster)
+
+    var body := MeshInstance3D.new()
+    var torso := CapsuleMesh.new()
+    torso.radius = 0.43
+    torso.height = 2.25
+    body.mesh = torso
+    body.position.y = 1.15
+    body.material_override = _mat(Color(0.018, 0.022, 0.026))
+    monster.add_child(body)
+
+    var head := MeshInstance3D.new()
+    var skull := SphereMesh.new()
+    skull.radius = 0.34
+    skull.height = 0.68
+    head.mesh = skull
+    head.position = Vector3(0, 2.42, 0)
+    head.material_override = _mat(Color(0.012, 0.014, 0.018))
+    monster.add_child(head)
+
+    for side in [-1.0, 1.0]:
+        var eye := MeshInstance3D.new()
+        var eye_mesh := SphereMesh.new()
+        eye_mesh.radius = 0.055
+        eye_mesh.height = 0.11
+        eye.mesh = eye_mesh
+        eye.position = Vector3(side * 0.13, 2.45, -0.29)
+        var eye_mat := StandardMaterial3D.new()
+        eye_mat.albedo_color = Color(0.8, 0.035, 0.015)
+        eye_mat.emission_enabled = true
+        eye_mat.emission = Color(0.85, 0.025, 0.008)
+        eye_mat.emission_energy_multiplier = 1.6
+        eye.material_override = eye_mat
+        monster.add_child(eye)
+
+    monster.visible = false
+
+func _interact() -> void:
+    if game_finished:
+        return
+    if nearby_clue != null:
+        var idx := clue_nodes.find(nearby_clue)
+        if idx >= 0:
+            clue_nodes[idx].queue_free()
+            clue_nodes.remove_at(idx)
+            clues_found += 1
+            objective_label.text = "الأدلة: %d / %d" % [clues_found, CLUE_COUNT]
+            _show_message("وجدت %s. %s" % [clue_titles[idx], "هناك شيء يتحرك بين الأشجار..." if clues_found == 1 else "تابع البحث عن بقية الأدلة"])
+            nearby_clue = null
+            interaction_button.visible = false
+            if clues_found == 1:
+                monster_active = true
+                monster.visible = true
+            if clues_found == CLUE_COUNT:
+                prompt_label.text = "وصلت إلى المنزل ذي الضوء عند نهاية الطريق"
+    elif clues_found == CLUE_COUNT and player.global_position.distance_to(Vector3(12, 0, 15)) < 5.0:
+        _finish_game()
+
+func _finish_game() -> void:
+    game_finished = true
+    is_running = false
+    monster_active = false
+    prompt_label.text = "وجدتها... لكن القرية لم تكن خالية."
+    status_label.text = "THE FOG  •  انتهى الفصل الأول"
+    interaction_button.visible = false
+    run_button.visible = false
+
+func _show_message(message: String) -> void:
+    prompt_label.text = message
+    message_clock = 4.5
+
+func _update_story(delta: float) -> void:
+    if message_clock > 0.0:
+        message_clock -= delta
+    else:
+        if clues_found < CLUE_COUNT:
+            prompt_label.text = "ابحث عن الأدلة المتبقية في القرية"
+        else:
+            prompt_label.text = "عد إلى المنزل الذي يضيئه المصباح"
+    nearby_clue = null
+    var best_distance := 3.0
+    for clue in clue_nodes:
+        var d := player.global_position.distance_to(clue.global_position)
+        if d < best_distance:
+            best_distance = d
+            nearby_clue = clue
+    interaction_button.visible = nearby_clue != null or (clues_found == CLUE_COUNT and player.global_position.distance_to(Vector3(12, 0, 15)) < 5.0)
+    if interaction_button.visible:
+        interaction_button.text = "افحص" if nearby_clue != null else "ادخل"
+
+func _update_enemy(delta: float) -> void:
+    if not monster_active or game_finished:
+        return
+    var to_player := player.global_position - monster.global_position
+    to_player.y = 0
+    var distance := to_player.length()
+    if distance > 0.01:
+        var direction := to_player.normalized()
+        monster.look_at(Vector3(player.global_position.x, monster.global_position.y + 1.0, player.global_position.z), Vector3.UP)
+        var speed := 2.0 if clues_found < 2 else 2.7
+        monster.velocity.x = direction.x * speed
+        monster.velocity.z = direction.z * speed
+        monster.velocity.y = 0
+        monster.move_and_slide()
+    if distance < 1.55:
+        monster_active = false
+        monster.global_position = Vector3(-25, 0.15, -32)
+        _show_message("أفلتَّ منه... لا تتوقف عن الحركة!")
+
 func _toggle_flashlight() -> void:
     flashlight_on = not flashlight_on
     flashlight.visible = flashlight_on
@@ -405,6 +638,12 @@ func _toggle_flashlight() -> void:
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         _rotate_view(event.relative)
+    elif event is InputEventKey and event.pressed and event.keycode == KEY_E:
+        _interact()
+    elif event is InputEventKey and event.pressed and event.keycode == KEY_SHIFT:
+        is_running = true
+    elif event is InputEventKey and not event.pressed and event.keycode == KEY_SHIFT:
+        is_running = false
     elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     elif event is InputEventScreenTouch:
@@ -433,6 +672,10 @@ func _rotate_view(delta: Vector2) -> void:
     camera_pivot.rotation.x = pitch
 
 func _physics_process(delta: float) -> void:
+    if game_finished:
+        return
+    _update_story(delta)
+    _update_enemy(delta)
     var input_vector := Vector2.ZERO
     input_vector.x = Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
     input_vector.y = Input.get_action_strength("move_back") - Input.get_action_strength("move_forward")
@@ -441,10 +684,18 @@ func _physics_process(delta: float) -> void:
     input_vector = input_vector.limit_length(1.0)
     var direction := (player.transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
     if direction.length() > 0.01:
-        player.velocity.x = direction.x * WALK_SPEED
-        player.velocity.z = direction.z * WALK_SPEED
+        var active_speed := RUN_SPEED if is_running else WALK_SPEED
+        player.velocity.x = direction.x * active_speed
+        player.velocity.z = direction.z * active_speed
+        walk_clock += delta * (11.0 if is_running else 7.0)
+        left_leg.rotation.x = sin(walk_clock) * 0.48
+        right_leg.rotation.x = -sin(walk_clock) * 0.48
+        left_arm.rotation.x = -sin(walk_clock) * 0.34
+        right_arm.rotation.x = sin(walk_clock) * 0.34
     else:
         player.velocity.x = move_toward(player.velocity.x, 0, WALK_SPEED * 5 * delta)
         player.velocity.z = move_toward(player.velocity.z, 0, WALK_SPEED * 5 * delta)
     player.velocity.y -= 18.0 * delta
     player.move_and_slide()
+    if event_is_interaction_requested:
+        _interact()
