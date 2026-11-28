@@ -623,13 +623,13 @@ func _build_player() -> void:
     capsule.shape = capsule_shape
     capsule.position.y = 0.88
     player.add_child(capsule)
-    player_visual = _instantiate_model("res://assets/hero_casual_man.glb", player, Vector3.ZERO, Vector3.ONE, "Hero - textured rigged human")
+    player_visual = _instantiate_model("res://assets/hero_realistic_man.glb", player, Vector3.ZERO, Vector3.ONE, "Hero - textured rigged human")
     if player_visual == null:
-        push_error("HERO MODEL FAILED TO LOAD: hero_casual_man.glb. Check the asset download and import step.")
+        push_error("HERO MODEL FAILED TO LOAD: hero_realistic_man.glb. Check the asset download and import step.")
     else:
-        print("HERO MODEL LOADED: ", player_visual.get_class(), " / ", player_visual.name, " / textured CC BY 4.0 human")
+        print("HERO MODEL LOADED: ", player_visual.get_class(), " / ", player_visual.name, " / realistic PBR CC0 human")
     if player_visual != null:
-        _fit_model_to_height(player_visual, 1.79)
+        _fit_model_to_height(player_visual, 1.80)
         player_visual.rotation.y = PI
         player_animation = _find_animation_player(player_visual)
         _play_animation_if_available(player_animation, "idle")
