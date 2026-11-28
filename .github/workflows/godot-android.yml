@@ -48,10 +48,10 @@ jobs:
           links = []
           for match in re.finditer(r"""<a\b[^>]*href=["']([^"']+)["'][^>]*>(.*?)</a>""", source, re.I | re.S):
               href = html.unescape(match.group(1))
-              label = re.sub(r'\\s+', ' ', match.group(2))
-              links.append((urllib.parse.urljoin(page, href), re.sub(r'\\s+', ' ', label).strip()))
+              label = re.sub(r'\s+', ' ', match.group(2))
+              links.append((urllib.parse.urljoin(page, href), re.sub(r'\s+', ' ', label).strip()))
           candidates = [(u, t) for u, t in links if ".zip" in u.lower()]
-          direct = [html.unescape(u) for u in re.findall(r"""https?://[^"\\s<>]+\\.glb(?:\\?[^"\\s<>]*)?""", source, re.I)]
+          direct = [html.unescape(u) for u in re.findall(r"""https?://[^"\\s<>]+\.glb(?:\?[^"\\s<>]*)?""", source, re.I)]
           model = None
           for url in direct:
               if "casual" in url.lower() and "man" in url.lower():
