@@ -158,8 +158,24 @@ jobs:
           mkdir -p godot/build
           godot --headless --verbose --path godot --export-debug "Android" build/TheFog.apk
 
+      - name: Check release signing secrets
+        id: release_secrets
+        env:
+          GODOT_RELEASE_KEYSTORE_BASE64: ${{ secrets.GODOT_RELEASE_KEYSTORE_BASE64 }}
+          GODOT_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.GODOT_RELEASE_KEYSTORE_PASSWORD }}
+          GODOT_RELEASE_KEY_ALIAS: ${{ secrets.GODOT_RELEASE_KEY_ALIAS }}
+          GODOT_RELEASE_KEY_PASSWORD: ${{ secrets.GODOT_RELEASE_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          if [[ -n "$GODOT_RELEASE_KEYSTORE_BASE64" && -n "$GODOT_RELEASE_KEYSTORE_PASSWORD" && -n "$GODOT_RELEASE_KEY_ALIAS" && -n "$GODOT_RELEASE_KEY_PASSWORD" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets are not configured; skipping store AAB."
+          fi
+
       - name: Export signed Android App Bundle (release)
-        if: ${{ secrets.GODOT_RELEASE_KEYSTORE_BASE64 != '' && secrets.GODOT_RELEASE_KEYSTORE_PASSWORD != '' && secrets.GODOT_RELEASE_KEY_ALIAS != '' && secrets.GODOT_RELEASE_KEY_PASSWORD != '' }}
+        if: steps.release_secrets.outputs.ready == 'true'
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.GODOT_RELEASE_KEYSTORE_BASE64 }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.GODOT_RELEASE_KEYSTORE_PASSWORD }}
@@ -193,7 +209,7 @@ jobs:
           rm -f godot/release.keystore
 
       - name: Upload signed AAB
-        if: ${{ secrets.GODOT_RELEASE_KEYSTORE_BASE64 != '' && secrets.GODOT_RELEASE_KEYSTORE_PASSWORD != '' && secrets.GODOT_RELEASE_KEY_ALIAS != '' && secrets.GODOT_RELEASE_KEY_PASSWORD != '' }}
+        if: steps.release_secrets.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: The-Fog-Android-Release-AAB
