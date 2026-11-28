@@ -40,3 +40,11 @@
 
 ## Current implementation status and limitations
 The project now contains a playable exterior evidence loop plus a campaign progression path through four generated interiors, puzzle gates, narrative cards, and four ending selections. This is a substantial playable campaign framework, not yet the complete thirty-page game. The remaining chapters (Level Seven, reconstructed family home, nightmare corridors, Room 014 narrative set pieces, and Dr. Hall's full confrontation) still need dedicated level design and content. Enemy pathfinding is currently direct pursuit with line-of-sight and last-known-position logic; it is not navigation-mesh pathfinding and can still be obstructed by complex geometry. Final visual quality, frame rate, touch usability, and thermal behavior must be checked on physical Android devices. The CI artifact is a QA/debug APK, not a Play Store-signed release.
+
+## Environmental realism layer
+
+- Local rain particles are emitted around the player to keep the weather effect bounded and mobile-friendly.
+- Roadside puddles, scattered debris and steel drums add environmental storytelling to the exterior.
+- Each major interior receives floor wear, exposed ceiling conduits and fluorescent practical fixtures.
+- Interior fixtures flicker subtly without enabling additional dynamic shadow maps, limiting the performance cost on Android.
+- These effects are procedural placeholders for authored PBR materials and bespoke environmental art; they do not claim photogrammetric realism.
