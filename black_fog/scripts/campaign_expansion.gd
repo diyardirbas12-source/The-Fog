@@ -44,6 +44,9 @@ var metro_sequence: Array[String] = []
 var helios_sequence: Array[String] = []
 var room_lights: Array[OmniLight3D] = []
 var cinematic_count := 0
+var cinematic_camera: Camera3D
+var camera_position_before := Vector3.ZERO
+var camera_rotation_before := Vector3.ZERO
 
 func setup(owner_game: Node) -> void:
     game = owner_game
@@ -280,7 +283,7 @@ func _build_ui() -> void:
     layer.add_child(interaction_button)
 
     cinematic_overlay = ColorRect.new()
-    cinematic_overlay.color = Color(0.005,0.008,0.014,0.96)
+    cinematic_overlay.color = Color(0.005,0.008,0.014,0.82)
     cinematic_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     cinematic_overlay.visible = false
     layer.add_child(cinematic_overlay)
@@ -370,7 +373,7 @@ func _activate_nearest() -> void:
         "enter_hospital":
             _enter_room("hospital", "رائحة المطهر لا تخفي آثار التجارب. ابحث عن ملف المريضة 014.")
         "enter_helios":
-            _enter_room("helios", "خلف الزجاج أجساد محفوظة. تعرض الشاشة: SUBJECT 001 — ADAM COLE.")
+            _enter_room("helios", "خلف الزجاج أجساد محفوظة. تعرض الشاشة: SUBJECT 001 — ADAM COLE. وعلى لوحة التحكم ترتيب المرحلات: 001 ثم 014 ثم 2009.")
         "exit_police","exit_metro","exit_hospital","exit_helios":
             _exit_room()
         "police_terminal":
@@ -488,9 +491,24 @@ func _show_cinematic(title_text: String, body_text: String) -> void:
     get_tree().paused = true
     var tween := create_tween()
     tween.tween_property(cinematic_overlay, "modulate:a", 1.0, 0.45)
+    # Brief in-engine camera push-in on the room's key object during story beats.
+    cinematic_camera = game.get("camera") as Camera3D
+    if is_instance_valid(cinematic_camera) and current_room != "":
+        camera_position_before = cinematic_camera.position
+        camera_rotation_before = cinematic_camera.rotation
+        var center: Vector3 = ROOM_CENTERS[current_room]
+        var shot_position := center + Vector3(0,2.4,2.2)
+        var focus_position := center + Vector3(0,1.4,-6.0)
+        var shot_transform := Transform3D(Basis.IDENTITY, shot_position).looking_at(focus_position, Vector3.UP)
+        tween.parallel().tween_property(cinematic_camera, "global_position", shot_position, 0.65)
+        tween.parallel().tween_property(cinematic_camera, "global_rotation", shot_transform.basis.get_euler(), 0.65)
 
 func _close_cinematic() -> void:
     cinematic_overlay.visible = false
+    if is_instance_valid(cinematic_camera):
+        var restore := create_tween()
+        restore.tween_property(cinematic_camera, "position", camera_position_before, 0.35)
+        restore.parallel().tween_property(cinematic_camera, "rotation", camera_rotation_before, 0.35)
     if ending_overlay.visible:
         return
     get_tree().paused = false
