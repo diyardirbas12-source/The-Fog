@@ -9,8 +9,14 @@ Godot 4.3 · Android ARM64 · Landscape · Third-person psychological horror
 - Basic procedural walk cycle for the player placeholder.
 - Three collectible story clues with proximity interaction.
 - A simple pursuer activated after the first clue.
+- Main menu, pause/resume, restart, and chapter-ending screens.
+- Procedurally generated low-volume ambient drone.
+- House doorway collision layout and reachable clue/ending locations.
 - Short chapter objective and ending trigger.
 - Android landscape export preset and GitHub Actions APK build.
+
+## Build status and limitations
+The CI pipeline validates GDScript parsing, launches the main scene headlessly, and exports a debug-signed ARM64 APK. This does not replace testing on a physical Android device; touch behavior, frame rate, heat, audio playback, and installation must still be checked on target hardware.
 
 ## Important scope and limitations
 This is a playable prototype/vertical slice, not a finished commercial game. Characters and buildings are still procedural low-poly geometry; there are no imported professional character models, motion-captured animations, voice acting, authored soundtrack, cinematic cutscenes, save slots, localization menu, or device-specific performance certification yet. The pursuer is a simple prototype AI, not a complete stealth/navigation system.
