@@ -49,6 +49,9 @@ var imported_tree_count := 0
 var imported_model_mesh_count := 0
 var chapter_started := false
 var evidence_log: Array[String] = []
+var touch_buttons: Dictionary = {}
+var journal_overlay: ColorRect
+var journal_content: VBoxContainer
 
 const CLUES := [
     {"name":"بطاقة شرطة غرايفن","text":"الملف مختوم بتاريخ 2009. الضابط المكلّف: آدم كول. ملاحظة بخط أحمر: أُغلق التحقيق بعد اختفاء البلدة. في أسفل البطاقة بصمة دم لا تخص صاحبها."},
@@ -65,6 +68,9 @@ func _ready() -> void:
     _build_enemy()
     _build_clues()
     _build_hud()
+    _build_journal_overlay()
+    _layout_touch_controls()
+    get_viewport().size_changed.connect(_layout_touch_controls)
     _build_menus()
     _set_message("غرايفن — 11:46 مساءً. ابحث عن مدخل مركز الشرطة.")
     get_tree().paused = true
@@ -403,8 +409,8 @@ func _build_hud() -> void:
     message_label=Label.new()
     message_label.anchor_left=0.18
     message_label.anchor_right=0.82
-    message_label.anchor_top=0.78
-    message_label.anchor_bottom=0.96
+    message_label.anchor_top=0.69
+    message_label.anchor_bottom=0.82
     message_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     message_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
     message_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -423,6 +429,66 @@ func _build_hud() -> void:
     _make_button(layer,"دفتر الأدلة",Vector2(24,104),Vector2(180,54),"journal")
     _update_stats()
 
+func _build_journal_overlay() -> void:
+    var layer := CanvasLayer.new()
+    layer.layer=12
+    layer.process_mode=Node.PROCESS_MODE_ALWAYS
+    add_child(layer)
+    journal_overlay=ColorRect.new()
+    journal_overlay.color=Color(0.004,0.007,0.012,0.94)
+    journal_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    journal_overlay.visible=false
+    journal_overlay.mouse_filter=Control.MOUSE_FILTER_STOP
+    layer.add_child(journal_overlay)
+    var panel := PanelContainer.new()
+    panel.anchor_left=0.08
+    panel.anchor_top=0.08
+    panel.anchor_right=0.92
+    panel.anchor_bottom=0.92
+    journal_overlay.add_child(panel)
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation",12)
+    panel.add_child(column)
+    var heading := Label.new()
+    heading.text="دفتر الأدلة — غرايفن"
+    heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size",28)
+    column.add_child(heading)
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+    scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    column.add_child(scroll)
+    journal_content=VBoxContainer.new()
+    journal_content.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    journal_content.add_theme_constant_override("separation",16)
+    scroll.add_child(journal_content)
+    var close := Button.new()
+    close.text="إغلاق الدفتر"
+    close.custom_minimum_size=Vector2(0,54)
+    close.pressed.connect(_close_journal)
+    column.add_child(close)
+
+func _layout_touch_controls() -> void:
+    if touch_buttons.is_empty():
+        return
+    var viewport_size := get_viewport().get_visible_rect().size
+    var w := viewport_size.x
+    var h := viewport_size.y
+    _place_touch_button("forward",Vector2(28,h-202),Vector2(66,62))
+    _place_touch_button("back",Vector2(28,h-74),Vector2(66,62))
+    _place_touch_button("left",Vector2(100,h-138),Vector2(66,62))
+    _place_touch_button("right",Vector2(172,h-138),Vector2(66,62))
+    _place_touch_button("run",Vector2(w-146,h-286),Vector2(126,58))
+    _place_touch_button("shoot",Vector2(w-146,h-218),Vector2(126,58))
+    _place_touch_button("flashlight",Vector2(w-146,h-150),Vector2(126,58))
+    _place_touch_button("interact",Vector2(w-292,h-78),Vector2(272,62))
+
+func _place_touch_button(action: String, pos: Vector2, dimensions: Vector2) -> void:
+    if touch_buttons.has(action) and is_instance_valid(touch_buttons[action]):
+        var button: Button=touch_buttons[action]
+        button.position=pos
+        button.size=dimensions
+
 func _make_button(parent: Node, caption: String, pos: Vector2, dimensions: Vector2, action: String) -> Button:
     var button := Button.new()
     button.text=caption
@@ -431,6 +497,7 @@ func _make_button(parent: Node, caption: String, pos: Vector2, dimensions: Vecto
     button.add_theme_font_size_override("font_size",19)
     button.modulate=Color(0.88,0.91,0.94,0.9)
     parent.add_child(button)
+    touch_buttons[action]=button
     if action in ["forward","back","left","right","run"]:
         button.button_down.connect(func(): touch_actions[action]=true)
         button.button_up.connect(func(): touch_actions[action]=false)
@@ -704,10 +771,31 @@ func _update_enemy(delta: float) -> void:
             _game_over()
 
 func _show_journal() -> void:
+    for child in journal_content.get_children():
+        child.queue_free()
     if evidence_log.is_empty():
-        _set_message("دفتر الأدلة فارغ. افحص الأشياء المضيئة في الشوارع.")
+        var empty_label := Label.new()
+        empty_label.text="لا توجد أدلة مسجلة بعد. افحص العلامات الحمراء المضيئة في أنحاء غرايفن."
+        empty_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+        empty_label.add_theme_font_size_override("font_size",20)
+        journal_content.add_child(empty_label)
     else:
-        _set_message("دفتر الأدلة:\n"+"\n\n".join(evidence_log))
+        for i in range(evidence_log.size()):
+            var entry := Label.new()
+            entry.text="%02d — %s" % [i+1,evidence_log[i]]
+            entry.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+            entry.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+            entry.add_theme_font_size_override("font_size",20)
+            journal_content.add_child(entry)
+            if i<evidence_log.size()-1:
+                journal_content.add_child(HSeparator.new())
+    journal_overlay.visible=true
+    get_tree().paused=true
+
+func _close_journal() -> void:
+    journal_overlay.visible=false
+    if chapter_started and not is_game_over:
+        get_tree().paused=false
 
 func _game_over() -> void:
     is_game_over=true
