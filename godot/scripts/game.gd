@@ -28,6 +28,15 @@ var walk_clock := 0.0
 var event_is_interaction_requested := false
 var message_clock := 0.0
 var default_status := "THE FOG  •  ابحث عن أثرها"
+var horror_environment: Environment
+var moon_light: DirectionalLight3D
+var horror_clock := 0.0
+var camera_bob_clock := 0.0
+var clue_revelations: Array[String] = [
+    "الوشاح ما زال دافئاً... وعلى طرفه رائحة دخان. تتذكر مريم وهي تقول: إذا سمعت صوتي في الضباب، فلا تتبعني.",
+    "الرسالة مكتوبة بخط يدك، ومؤرخة بتاريخ الغد: «لم تختفِ مريم. أنت الذي أغلقت الباب وتركتها في الداخل». أسفلها عنوان المستشفى القديم.",
+    "في الصورة تقف مريم أمام المنزل، لكن انعكاس النافذة يُظهر أنك تقف وحدك. وعلى ظهر الصورة جملة: «هذه ليست المرة الأولى التي تعود فيها»."
+]
 
 var player: CharacterBody3D
 var camera_pivot: Node3D
@@ -97,7 +106,8 @@ func _build_world() -> void:
     env.tonemap_exposure = 1.2
     env.fog_enabled = true
     env.fog_light_color = Color(0.29, 0.34, 0.40)
-    env.fog_density = 0.0085
+    env.fog_density = 0.0105
+    horror_environment = env
     env.fog_sky_affect = 0.86
     env.adjustment_enabled = true
     env.adjustment_contrast = 1.12
@@ -105,7 +115,8 @@ func _build_world() -> void:
     world_env.environment = env
     add_child(world_env)
 
-    var moon := DirectionalLight3D.new()
+    moon_light = DirectionalLight3D.new()
+    var moon := moon_light
     moon.rotation_degrees = Vector3(-42, -32, 0)
     moon.light_color = Color(0.62, 0.72, 0.92)
     moon.light_energy = 1.05
@@ -907,12 +918,24 @@ func _interact() -> void:
             clue_nodes.remove_at(idx)
             clues_found += 1
             objective_label.text = "الأدلة: %d من %d" % [clues_found, CLUE_COUNT]
-            _show_message("وجدت %s. %s" % [clue_titles[idx], "هناك شيء يتحرك بين الأشجار..." if clues_found == 1 else "تابع البحث عن بقية الأدلة"])
+            _show_message(clue_revelations[idx])
             nearby_clue = null
             interaction_button.visible = false
             if clues_found == 1:
                 monster_active = true
                 monster.visible = true
+                monster_state = "investigate"
+                monster_state_timer = 7.0
+                monster_last_known_position = player.global_position
+                _show_message(clue_revelations[idx] + "\n\nمن بعيد، تسمع ثلاث طرقات على باب لا تراه.")
+            elif clues_found == 2:
+                monster_state = "search"
+                monster_state_timer = 9.0
+                _show_message(clue_revelations[idx] + "\n\nانطفأت مصابيح القرية واحداً تلو الآخر.")
+            else:
+                monster_state = "chase"
+                monster_last_known_position = player.global_position
+                _show_message(clue_revelations[idx] + "\n\nالآن تتذكر الطريق إلى المستشفى... وتتذكر أنك لم تكن وحدك في السيارة.")
             if clues_found == CLUE_COUNT:
                 prompt_label.text = "وصلت إلى المنزل ذي الضوء عند نهاية الطريق"
     elif clues_found == CLUE_COUNT and player.global_position.distance_to(Vector3(13, 0, 15)) < 5.0:
@@ -940,7 +963,7 @@ func _update_story(delta: float) -> void:
         if clues_found < CLUE_COUNT:
             prompt_label.text = "ابحث عن الأدلة المتبقية في القرية"
         else:
-            prompt_label.text = "عد إلى المنزل الذي يضيئه المصباح"
+            prompt_label.text = "عد إلى المنزل وافتح الباب الذي تعرفه... رغم أنك لم تزره من قبل"
     nearby_clue = null
     nearby_pickup = null
     var pickup_distance := 4.0
@@ -978,7 +1001,7 @@ func _update_enemy(delta: float) -> void:
     var to_player := player.global_position - monster.global_position
     to_player.y = 0.0
     var distance := to_player.length()
-    var hearing_range := 19.0 if is_running else 8.0
+    var hearing_range := 22.0 if is_running else 7.0
     if distance < hearing_range or distance < 11.5:
         monster_last_known_position = player.global_position
         if distance < 8.5 or is_running:
@@ -1097,6 +1120,27 @@ func _rotate_view(delta: Vector2) -> void:
     pitch = clamp(pitch - delta.y * LOOK_SENSITIVITY, -0.62, 0.22)
     camera_pivot.rotation.x = pitch
 
+func _process(delta: float) -> void:
+    horror_clock += delta
+    if horror_environment != null:
+        var pressure := 0.0
+        if monster_active and is_instance_valid(monster):
+            pressure = clampf(1.0 - player.global_position.distance_to(monster.global_position) / 34.0, 0.0, 1.0)
+        var pulse := 0.5 + 0.5 * sin(horror_clock * (0.42 + pressure * 1.4))
+        horror_environment.fog_density = 0.008 + pressure * 0.009 + pulse * 0.0018
+    if moon_light != null and monster_active:
+        var flicker := 0.92 + 0.08 * sin(horror_clock * 8.7) * sin(horror_clock * 2.3)
+        moon_light.light_energy = 1.05 * flicker
+    if player_visual != null and player != null:
+        var moving_speed := Vector2(player.velocity.x, player.velocity.z).length()
+        var target_lean := clampf(-player.velocity.x * 0.025, -0.10, 0.10)
+        player_visual.rotation.z = lerpf(player_visual.rotation.z, target_lean, delta * 4.0)
+        if moving_speed > 0.35:
+            camera_bob_clock += delta * (10.0 if is_running else 7.0)
+            camera_pivot.position.y = lerpf(camera_pivot.position.y, 1.52 + sin(camera_bob_clock) * (0.025 if is_running else 0.014), delta * 8.0)
+        else:
+            camera_pivot.position.y = lerpf(camera_pivot.position.y, 1.52, delta * 5.0)
+
 func _physics_process(delta: float) -> void:
     if game_finished:
         return
@@ -1112,8 +1156,9 @@ func _physics_process(delta: float) -> void:
     var direction := (player.transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
     if direction.length() > 0.01:
         var active_speed := RUN_SPEED if is_running else WALK_SPEED
-        player.velocity.x = direction.x * active_speed
-        player.velocity.z = direction.z * active_speed
+        var acceleration := 8.0 if is_running else 5.2
+        player.velocity.x = move_toward(player.velocity.x, direction.x * active_speed, acceleration * delta)
+        player.velocity.z = move_toward(player.velocity.z, direction.z * active_speed, acceleration * delta)
         walk_clock += delta * (11.0 if is_running else 7.0)
         _play_animation_if_available(player_animation, "walk")
         if player_animation == null and left_leg != null:
@@ -1137,7 +1182,7 @@ func _build_overlay_ui() -> void:
     add_child(layer)
 
     title_overlay = _make_full_overlay(layer)
-    _add_overlay_panel(title_overlay, "THE FOG Ω", "قرية ابتلعها الضباب. ابحث عن آثار حبيبتك، واجمع الأدلة الثلاثة، ثم اتبع الضوء.", "ابدأ اللعب", _start_game, "طريقة اللعب: تحرّك من اليسار، وحرّك الكاميرا بالسحب من اليمين. استخدم الركض والمصباح عند الحاجة.")
+    _add_overlay_panel(title_overlay, "THE FOG Ω", "قرية محذوفة من الخرائط. ابحث عن مريم، لكن لا تصدّق كل صوت يناديك باسمها. الأدلة قد تكشف ما فعلته أنت.", "ابدأ اللعب", _start_game, "طريقة اللعب: تحرّك من اليسار، وحرّك الكاميرا بالسحب من اليمين. استخدم الركض والمصباح عند الحاجة.")
 
     pause_overlay = _make_full_overlay(layer)
     pause_overlay.visible = false
@@ -1145,7 +1190,7 @@ func _build_overlay_ui() -> void:
 
     ending_overlay = _make_full_overlay(layer)
     ending_overlay.visible = false
-    _add_overlay_panel(ending_overlay, "نهاية الفصل الأول", "عثرت على آخر أثر. لكن الصوت القادم من خلف الباب يوحي بأن القصة لم تنتهِ.", "إعادة اللعب", _restart_game, "THE FOG Ω  •  الفصل الأول")
+    _add_overlay_panel(ending_overlay, "نهاية الفصل الأول", "تفتح الباب فتجد غرفة المستشفى القديمة كما كانت ليلة الحادث. مريم تجلس في الداخل، لكن صوتها يأتي من خلفك: «هذه المرة، اختر أن تتذكر». هل ستواجه الحقيقة أم تعود إلى الضباب؟", "إعادة اللعب", _restart_game, "THE FOG Ω  •  الفصل الأول")
 
 func _make_full_overlay(parent: Node) -> ColorRect:
     var overlay := ColorRect.new()
