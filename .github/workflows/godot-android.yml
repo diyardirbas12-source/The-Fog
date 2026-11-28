@@ -1,0 +1,37 @@
+name: Build The Fog Godot Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Godot
+        run: godot --version
+
+      - name: Build Android APK
+        working-directory: godot
+        run: |
+          mkdir -p build
+          godot --headless --verbose --path . --export-release "Android" build/TheFog.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Fog-Android-APK
+          path: godot/build/TheFog.apk
+          if-no-files-found: error
+          retention-days: 14
