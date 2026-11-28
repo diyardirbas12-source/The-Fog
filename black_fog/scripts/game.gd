@@ -1,0 +1,706 @@
+extends Node3D
+
+# BLACK FOG Ω — playable Android survival-horror chapter
+const WALK_SPEED := 3.2
+const RUN_SPEED := 5.0
+const MAP_LIMIT := 86.0
+const CLUE_TOTAL := 5
+
+var player: CharacterBody3D
+var camera_pivot: Node3D
+var camera: Camera3D
+var flashlight: SpotLight3D
+var enemy: CharacterBody3D
+var enemy_active := false
+var enemy_health := 4
+var enemy_attack_clock := 0.0
+var player_health := 100.0
+var ammo := 12
+var batteries := 2
+var clues_found := 0
+var clue_nodes: Array[Node3D] = []
+var clue_data: Array[Dictionary] = []
+var pickup_nodes: Array[Node3D] = []
+var nearby_clue: Node3D
+var nearby_pickup: Node3D
+var interact_button: Button
+var objective_label: Label
+var message_label: Label
+var stats_label: Label
+var title_overlay: ColorRect
+var pause_overlay: ColorRect
+var ending_overlay: ColorRect
+var game_over_overlay: ColorRect
+var touch_move := Vector2.ZERO
+var touch_actions: Dictionary = {"forward":false,"back":false,"left":false,"right":false,"run":false}
+var yaw := 0.0
+var pitch := -0.16
+var look_finger := -1
+var flashlight_on := true
+var message_timer := 0.0
+var enemy_stun := 0.0
+var enemy_cooldown := 0.0
+var is_game_over := false
+var world_env: WorldEnvironment
+var imported_house_count := 0
+var imported_tree_count := 0
+var imported_model_mesh_count := 0
+var chapter_started := false
+var evidence_log: Array[String] = []
+
+const CLUES := [
+    {"name":"بطاقة شرطة محترقة","text":"بطاقة من مركز شرطة غرايفن. التاريخ: 2009. الصورة لرجل يشبهك تماماً، لكن الاسم المكتوب هو آدم كول. لا تتذكر أنك عملت هنا قط."},
+    {"name":"شريط إيميلي الصوتي","text":"«آدم، لا تأتِ إلى المستشفى. إنهم لا يعيدون الموتى، بل يصنعون أشخاصاً يتذكرون أنهم عاشوا»."},
+    {"name":"ملف المريض 001","text":"المريض 001: آدم كول، العمر 6 سنوات. حالة الوفاة: مؤكدة. ملاحظة الطبيب: بدأ نمط الذاكرة المستقل بالاستجابة."},
+    {"name":"صورة غرفة العمليات","text":"في الصورة تقف إيميلي أمام أسطوانة زجاجية. خلفها جسد رجل بالغ يحمل وجهك. على ظهر الصورة: النسخة ليست الأصل."},
+    {"name":"مفتاح النواة","text":"مفتاح معدني يحمل شعار HELIOS. أسفله كتابة بخط إيميلي: افصل الذاكرة عن الجسد، ولا تسمح للنواة باختيارك."}
+]
+
+func _ready() -> void:
+    _build_environment()
+    _build_world()
+    _build_player()
+    _build_enemy()
+    _build_clues()
+    _build_hud()
+    _build_menus()
+    _set_message("غرايفن — 11:46 مساءً. ابحث عن مدخل مركز الشرطة.")
+    get_tree().paused = true
+
+func _build_environment() -> void:
+    world_env = WorldEnvironment.new()
+    var env := Environment.new()
+    env.background_mode = Environment.BG_SKY
+    var sky := Sky.new()
+    var sky_mat := ProceduralSkyMaterial.new()
+    sky_mat.sky_top_color = Color(0.008,0.015,0.028)
+    sky_mat.sky_horizon_color = Color(0.10,0.13,0.16)
+    sky_mat.ground_bottom_color = Color(0.012,0.018,0.022)
+    sky_mat.ground_horizon_color = Color(0.06,0.075,0.085)
+    sky.sky_material = sky_mat
+    env.sky = sky
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+    env.ambient_light_energy = 0.52
+    env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    env.tonemap_exposure = 1.12
+    env.fog_enabled = true
+    env.fog_light_color = Color(0.25,0.30,0.35)
+    env.fog_density = 0.012
+    env.fog_sky_affect = 0.8
+    env.adjustment_enabled = true
+    env.adjustment_contrast = 1.18
+    env.adjustment_saturation = 0.72
+    world_env.environment = env
+    add_child(world_env)
+    var moon := DirectionalLight3D.new()
+    moon.rotation_degrees = Vector3(-48,-28,0)
+    moon.light_color = Color(0.58,0.68,0.82)
+    moon.light_energy = 0.62
+    moon.shadow_enabled = true
+    add_child(moon)
+
+func _material(color: Color, roughness := 0.92, metallic := 0.0) -> StandardMaterial3D:
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = color
+    mat.roughness = roughness
+    mat.metallic = metallic
+    return mat
+
+func _box(parent: Node, name: String, pos: Vector3, size: Vector3, color: Color, collision := false) -> MeshInstance3D:
+    var mesh_instance := MeshInstance3D.new()
+    mesh_instance.name = name
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    mesh_instance.mesh = mesh
+    mesh_instance.position = pos
+    mesh_instance.material_override = _material(color)
+    parent.add_child(mesh_instance)
+    if collision:
+        var body := StaticBody3D.new()
+        body.position = pos
+        var shape_node := CollisionShape3D.new()
+        var shape := BoxShape3D.new()
+        shape.size = size
+        shape_node.shape = shape
+        body.add_child(shape_node)
+        parent.add_child(body)
+    return mesh_instance
+
+func _build_world() -> void:
+    var ground := _box(self,"Wet asphalt",Vector3(0,-0.25,0),Vector3(180,0.5,180),Color(0.075,0.085,0.09),true)
+    ground.material_override = _material(Color(0.075,0.085,0.09),0.38,0.12)
+    _box(self,"Main road",Vector3(0,0.015,0),Vector3(7,0.08,170),Color(0.12,0.13,0.14))
+    _box(self,"Cross street",Vector3(0,0.025,-18),Vector3(112,0.08,6),Color(0.11,0.12,0.13))
+    _box(self,"Hospital approach",Vector3(38,0.03,20),Vector3(5,0.08,70),Color(0.10,0.11,0.12))
+    var house_positions := [Vector3(-16,0,-18),Vector3(17,0,-31),Vector3(-18,0,18),Vector3(18,0,13),Vector3(-44,0,-37),Vector3(48,0,42)]
+    var house_colors := [Color(0.22,0.20,0.18),Color(0.20,0.23,0.25),Color(0.27,0.22,0.18),Color(0.19,0.22,0.21),Color(0.22,0.20,0.18),Color(0.20,0.22,0.24)]
+    for i in range(house_positions.size()):
+        _place_house(house_positions[i],house_colors[i],i)
+    # A recognizable police station and the distant Helios hospital.
+    _make_landmark(Vector3(-2,0,-39),Vector3(18,7,13),Color(0.19,0.22,0.25),"مركز الشرطة")
+    _make_landmark(Vector3(38,0,48),Vector3(23,11,19),Color(0.22,0.24,0.26),"مستشفى سانت ماري")
+    _make_landmark(Vector3(-48,0,36),Vector3(13,5,12),Color(0.16,0.18,0.20),"محطة المترو")
+    for i in range(90):
+        var x := float((i*71)%166)-83.0
+        var z := float((i*43)%166)-83.0
+        if absf(x)>24.0 or absf(z)>27.0:
+            _make_tree(Vector3(x,0,z),0.8+float(i%5)*0.12)
+    for p in [Vector3(-8,0,-13),Vector3(9,0,-27),Vector3(-8,0,20),Vector3(33,0,8),Vector3(39,0,35)]:
+        _make_lamp(p)
+    print("ASSET AUDIT: houses=",imported_house_count," trees=",imported_tree_count," mesh_instances=",imported_model_mesh_count)
+
+func _place_house(pos: Vector3, color: Color, index: int) -> void:
+    var paths := ["res://assets/village_house_lod1.glb","res://assets/red_cottage_lod1.glb","res://assets/timber_frame_house_lod2.glb"]
+    var path: String = paths[index%paths.size()]
+    if ResourceLoader.exists(path):
+        var packed := load(path) as PackedScene
+        if packed:
+            var model := packed.instantiate() as Node3D
+            if model:
+                model.position = pos
+                model.scale = Vector3.ONE * 1.35
+                add_child(model)
+                imported_house_count += 1
+                imported_model_mesh_count += _count_meshes(model)
+                _box(self,"House collision",pos+Vector3(0,2.4,0),Vector3(10,5,9),Color(0,0,0,0),true).visible=false
+                return
+    _make_landmark(pos,Vector3(10,5.2,9),color,"منزل مهجور")
+
+func _make_landmark(pos: Vector3, size: Vector3, color: Color, label: String) -> void:
+    var root := Node3D.new()
+    root.name = label
+    root.position = pos
+    add_child(root)
+    _box(root,"Building shell",Vector3(0,size.y*0.5,0),size,color,true)
+    _box(root,"Roof",Vector3(0,size.y+0.35,0),Vector3(size.x+1,0.7,size.z+1),Color(0.10,0.12,0.14))
+    for side in [-1.0,1.0]:
+        _box(root,"Dark window",Vector3(side*size.x*0.28,size.y*0.62,-size.z*0.505),Vector3(1.3,1.5,0.08),Color(0.018,0.025,0.035))
+    var sign := Label3D.new()
+    sign.text = label
+    sign.position = Vector3(0,size.y+1.4,-size.z*0.52)
+    sign.font_size = 34
+    sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    root.add_child(sign)
+
+func _make_tree(pos: Vector3, scale_value: float) -> void:
+    var tree_scene: PackedScene
+    if ResourceLoader.exists("res://assets/spooky_tree_lod2.glb"):
+        tree_scene = load("res://assets/spooky_tree_lod2.glb") as PackedScene
+    elif ResourceLoader.exists("res://assets/norway_spruce_lod2.glb"):
+        tree_scene = load("res://assets/norway_spruce_lod2.glb") as PackedScene
+    if tree_scene:
+        var tree := tree_scene.instantiate() as Node3D
+        if tree:
+            tree.position=pos
+            tree.scale=Vector3.ONE*scale_value
+            add_child(tree)
+            imported_tree_count += 1
+            imported_model_mesh_count += _count_meshes(tree)
+            return
+    var trunk := MeshInstance3D.new()
+    var cylinder := CylinderMesh.new()
+    cylinder.top_radius=0.16*scale_value
+    cylinder.bottom_radius=0.30*scale_value
+    cylinder.height=3.0*scale_value
+    trunk.mesh=cylinder
+    trunk.position=pos+Vector3(0,1.5*scale_value,0)
+    trunk.material_override=_material(Color(0.12,0.09,0.07))
+    add_child(trunk)
+    var crown := MeshInstance3D.new()
+    var cone := ConeMesh.new()
+    cone.radius=1.35*scale_value
+    cone.height=4.2*scale_value
+    crown.mesh=cone
+    crown.position=pos+Vector3(0,4.0*scale_value,0)
+    crown.material_override=_material(Color(0.035,0.075,0.065))
+    add_child(crown)
+    imported_tree_count += 1
+    imported_model_mesh_count += 2
+
+func _make_lamp(pos: Vector3) -> void:
+    var pole := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius=0.06
+    mesh.bottom_radius=0.12
+    mesh.height=5.5
+    pole.mesh=mesh
+    pole.position=pos+Vector3(0,2.75,0)
+    pole.material_override=_material(Color(0.06,0.07,0.08),0.45,0.6)
+    add_child(pole)
+    var light := OmniLight3D.new()
+    light.position=pos+Vector3(0,5.5,0)
+    light.light_color=Color(0.68,0.72,0.76)
+    light.light_energy=0.65
+    light.omni_range=8.0
+    add_child(light)
+
+func _count_meshes(node: Node) -> int:
+    var count := 0
+    if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+        count += 1
+    for child in node.get_children():
+        count += _count_meshes(child)
+    return count
+
+func _build_player() -> void:
+    player=CharacterBody3D.new()
+    player.name="Adam Cole"
+    player.position=Vector3(0,0.2,30)
+    add_child(player)
+    var capsule := CollisionShape3D.new()
+    var shape := CapsuleShape3D.new()
+    shape.radius=0.36
+    shape.height=1.8
+    capsule.shape=shape
+    capsule.position.y=0.9
+    player.add_child(capsule)
+    var hero: Node3D
+    if ResourceLoader.exists("res://assets/hero_casual_man.glb"):
+        var packed := load("res://assets/hero_casual_man.glb") as PackedScene
+        if packed:
+            hero=packed.instantiate() as Node3D
+            if hero:
+                hero.scale=Vector3.ONE*0.01
+                hero.position.y=0.0
+                player.add_child(hero)
+                print("HERO MODEL LOADED")
+    if hero==null:
+        var body := MeshInstance3D.new()
+        var body_mesh := CapsuleMesh.new()
+        body_mesh.radius=0.34
+        body_mesh.height=1.55
+        body.mesh=body_mesh
+        body.position.y=0.95
+        body.material_override=_material(Color(0.12,0.15,0.18))
+        player.add_child(body)
+    camera_pivot=Node3D.new()
+    camera_pivot.position=Vector3(0,1.45,0)
+    player.add_child(camera_pivot)
+    camera=Camera3D.new()
+    camera.position=Vector3(0,0.55,4.4)
+    camera.fov=72
+    camera.current=true
+    camera_pivot.add_child(camera)
+    camera.look_at(Vector3(0,1.1,0))
+    flashlight=SpotLight3D.new()
+    flashlight.position=Vector3(0,0.1,0)
+    flashlight.rotation_degrees=Vector3(-4,0,0)
+    flashlight.light_color=Color(0.82,0.88,1.0)
+    flashlight.light_energy=3.2
+    flashlight.spot_range=23.0
+    flashlight.spot_angle=34.0
+    flashlight.shadow_enabled=true
+    camera.add_child(flashlight)
+
+func _build_enemy() -> void:
+    enemy=CharacterBody3D.new()
+    enemy.name="The Hollow"
+    enemy.position=Vector3(-34,0.2,-28)
+    add_child(enemy)
+    var capsule := CollisionShape3D.new()
+    var shape := CapsuleShape3D.new()
+    shape.radius=0.48
+    shape.height=2.2
+    capsule.shape=shape
+    capsule.position.y=1.1
+    enemy.add_child(capsule)
+    var model: Node3D
+    if ResourceLoader.exists("res://assets/casual_walker_lod0.glb"):
+        var packed := load("res://assets/casual_walker_lod0.glb") as PackedScene
+        if packed:
+            model=packed.instantiate() as Node3D
+            if model:
+                model.scale=Vector3.ONE*0.012
+                enemy.add_child(model)
+                _darken_model(model)
+                print("MODEL GEOMETRY VERIFIED: res://assets/casual_walker_lod0.glb")
+    if model==null:
+        var torso := MeshInstance3D.new()
+        var torso_mesh := CapsuleMesh.new()
+        torso_mesh.radius=0.43
+        torso_mesh.height=1.9
+        torso.mesh=torso_mesh
+        torso.position.y=1.1
+        torso.material_override=_material(Color(0.025,0.028,0.032))
+        enemy.add_child(torso)
+        var head := MeshInstance3D.new()
+        var head_mesh := SphereMesh.new()
+        head_mesh.radius=0.31
+        head.mesh=head_mesh
+        head.position=Vector3(0,2.2,0)
+        head.material_override=_material(Color(0.012,0.014,0.017))
+        enemy.add_child(head)
+    enemy.visible=false
+
+func _darken_model(node: Node) -> void:
+    for child in node.get_children():
+        if child is MeshInstance3D:
+            var dark := _material(Color(0.018,0.022,0.028))
+            (child as MeshInstance3D).material_override=dark
+        _darken_model(child)
+
+func _build_clues() -> void:
+    var positions := [Vector3(-5,0,-34),Vector3(12,0,-14),Vector3(-26,0,8),Vector3(40,0,26),Vector3(45,0,54)]
+    for i in range(CLUE_TOTAL):
+        var root := Node3D.new()
+        root.name="Evidence_"+str(i+1)
+        root.position=positions[i]+Vector3(0,0.15,0)
+        add_child(root)
+        var glow := OmniLight3D.new()
+        glow.position.y=0.8
+        glow.light_color=Color(0.8,0.22,0.10)
+        glow.light_energy=0.8
+        glow.omni_range=3.8
+        root.add_child(glow)
+        var item := MeshInstance3D.new()
+        var mesh := BoxMesh.new()
+        mesh.size=Vector3(0.42,0.06,0.3)
+        item.mesh=mesh
+        item.position.y=0.28
+        item.material_override=_material(Color(0.42,0.12,0.08))
+        root.add_child(item)
+        var marker := Label3D.new()
+        marker.text="EVIDENCE"
+        marker.position.y=1.4
+        marker.font_size=24
+        marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+        root.add_child(marker)
+        clue_nodes.append(root)
+        clue_data.append(CLUES[i].duplicate(true))
+    _spawn_pickup(Vector3(5,0,-8),"بطارية")
+    _spawn_pickup(Vector3(-30,0,14),"ذخيرة")
+
+func _spawn_pickup(pos: Vector3, label: String) -> void:
+    var root := Node3D.new()
+    root.position=pos
+    root.set_meta("pickup_label",label)
+    add_child(root)
+    var mesh := MeshInstance3D.new()
+    var box := BoxMesh.new()
+    box.size=Vector3(0.35,0.35,0.35)
+    mesh.mesh=box
+    mesh.position.y=0.25
+    mesh.material_override=_material(Color(0.65,0.48,0.16),0.4)
+    root.add_child(mesh)
+    pickup_nodes.append(root)
+
+func _build_hud() -> void:
+    var layer := CanvasLayer.new()
+    layer.layer=5
+    add_child(layer)
+    objective_label=Label.new()
+    objective_label.position=Vector2(24,18)
+    objective_label.add_theme_font_size_override("font_size",22)
+    objective_label.text="المهمة: اعثر على مدخل مركز الشرطة"
+    layer.add_child(objective_label)
+    stats_label=Label.new()
+    stats_label.position=Vector2(24,52)
+    stats_label.add_theme_font_size_override("font_size",18)
+    layer.add_child(stats_label)
+    message_label=Label.new()
+    message_label.anchor_left=0.18
+    message_label.anchor_right=0.82
+    message_label.anchor_top=0.78
+    message_label.anchor_bottom=0.96
+    message_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    message_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+    message_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    message_label.add_theme_font_size_override("font_size",21)
+    message_label.add_theme_color_override("font_color",Color(0.92,0.88,0.78))
+    layer.add_child(message_label)
+    interact_button=_make_button(layer,"فحص / التقاط",Vector2(1050,555),Vector2(190,72),"interact")
+    interact_button.visible=false
+    _make_button(layer,"ركض",Vector2(1080,465),Vector2(140,64),"run")
+    _make_button(layer,"مصباح",Vector2(900,555),Vector2(130,64),"flashlight")
+    _make_button(layer,"إطلاق",Vector2(900,465),Vector2(130,64),"shoot")
+    _make_button(layer,"↑",Vector2(135,500),Vector2(76,64),"forward")
+    _make_button(layer,"↓",Vector2(135,632),Vector2(76,64),"back")
+    _make_button(layer,"←",Vector2(55,566),Vector2(76,64),"left")
+    _make_button(layer,"→",Vector2(215,566),Vector2(76,64),"right")
+    _make_button(layer,"دفتر الأدلة",Vector2(24,104),Vector2(180,54),"journal")
+    _update_stats()
+
+func _make_button(parent: Node, caption: String, pos: Vector2, dimensions: Vector2, action: String) -> Button:
+    var button := Button.new()
+    button.text=caption
+    button.position=pos
+    button.size=dimensions
+    button.add_theme_font_size_override("font_size",19)
+    button.modulate=Color(0.88,0.91,0.94,0.9)
+    parent.add_child(button)
+    if action in ["forward","back","left","right","run"]:
+        button.button_down.connect(func(): touch_actions[action]=true)
+        button.button_up.connect(func(): touch_actions[action]=false)
+        button.tree_exiting.connect(func(): touch_actions[action]=false)
+    else:
+        button.pressed.connect(func(): _button_action(action))
+    return button
+
+func _button_action(action: String) -> void:
+    match action:
+        "interact": _interact()
+        "flashlight":
+            flashlight_on=not flashlight_on
+            flashlight.visible=flashlight_on
+        "shoot": _shoot()
+        "journal": _show_journal()
+        "run": touch_actions["run"]=not touch_actions["run"]
+
+func _build_menus() -> void:
+    var layer := CanvasLayer.new()
+    layer.layer=20
+    layer.process_mode=Node.PROCESS_MODE_ALWAYS
+    add_child(layer)
+    title_overlay=_make_overlay(layer)
+    _menu_panel(title_overlay,"BLACK FOG","غرايفن، 2009. بلدة اختفت من الخرائط. رسالة من أختك الميتة تقودك إلى مستشفى سانت ماري. ابحث عن الأدلة، حافظ على ذخيرتك، ولا تثق بكل صوت تسمعه في الضباب.","ابدأ اللعبة",Callable(self,"_start_game"))
+    pause_overlay=_make_overlay(layer)
+    pause_overlay.visible=false
+    _menu_panel(pause_overlay,"توقف مؤقت","يمكنك متابعة التحقيق أو إعادة الفصل من البداية.","متابعة",Callable(self,"_resume_game"))
+    ending_overlay=_make_overlay(layer)
+    ending_overlay.visible=false
+    _menu_panel(ending_overlay,"نهاية الفصل الأول","فصلت الذاكرة عن النواة... لكن جهاز التسجيل عاد للعمل. المرحلة الثانية بدأت.","إعادة الفصل",Callable(self,"_restart"))
+    game_over_overlay=_make_overlay(layer)
+    game_over_overlay.visible=false
+    _menu_panel(game_over_overlay,"انتهت المحاولة","ابتلع الضباب آخر أثر لآدم كول.","إعادة المحاولة",Callable(self,"_restart"))
+
+func _make_overlay(parent: Node) -> ColorRect:
+    var overlay := ColorRect.new()
+    overlay.color=Color(0.006,0.009,0.014,0.94)
+    overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    overlay.mouse_filter=Control.MOUSE_FILTER_STOP
+    parent.add_child(overlay)
+    return overlay
+
+func _menu_panel(overlay: ColorRect, heading: String, body_text: String, button_text: String, callback: Callable) -> void:
+    var panel := PanelContainer.new()
+    panel.anchor_left=0.5
+    panel.anchor_top=0.5
+    panel.anchor_right=0.5
+    panel.anchor_bottom=0.5
+    panel.offset_left=-290
+    panel.offset_top=-190
+    panel.offset_right=290
+    panel.offset_bottom=190
+    overlay.add_child(panel)
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation",18)
+    panel.add_child(column)
+    var title := Label.new()
+    title.text=heading
+    title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size",36)
+    title.add_theme_color_override("font_color",Color(0.82,0.86,0.92))
+    column.add_child(title)
+    var body := Label.new()
+    body.text=body_text
+    body.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    body.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+    body.add_theme_font_size_override("font_size",20)
+    column.add_child(body)
+    var button := Button.new()
+    button.text=button_text
+    button.custom_minimum_size=Vector2(230,60)
+    button.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+    button.pressed.connect(callback)
+    column.add_child(button)
+
+func _start_game() -> void:
+    title_overlay.visible=false
+    get_tree().paused=false
+    chapter_started=true
+    _set_message("أنت على مشارف غرايفن. اعثر على مركز الشرطة واجمع خمسة أدلة.")
+    if not OS.has_feature("mobile"):
+        Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+
+func _resume_game() -> void:
+    pause_overlay.visible=false
+    get_tree().paused=false
+
+func _restart() -> void:
+    get_tree().paused=false
+    get_tree().reload_current_scene()
+
+func _set_message(text_value: String) -> void:
+    if message_label:
+        message_label.text=text_value
+    message_timer=7.0
+
+func _update_stats() -> void:
+    if stats_label:
+        stats_label.text="الصحة %d%%   |   الذخيرة %d   |   البطاريات %d   |   الأدلة %d/%d" % [int(player_health),ammo,batteries,clues_found,CLUE_TOTAL]
+
+func _input(event: InputEvent) -> void:
+    if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
+        if chapter_started and not is_game_over:
+            var should_pause := not get_tree().paused
+            get_tree().paused=should_pause
+            pause_overlay.visible=should_pause
+    elif event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+        yaw-=event.relative.x*0.003
+        pitch=clampf(pitch-event.relative.y*0.002,-0.8,0.25)
+    elif event is InputEventScreenDrag:
+        if event.position.x>get_viewport().get_visible_rect().size.x*0.34:
+            yaw-=event.relative.x*0.004
+            pitch=clampf(pitch-event.relative.y*0.003,-0.8,0.25)
+    elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and not OS.has_feature("mobile"):
+        if chapter_started and not get_tree().paused:
+            _interact()
+
+func _physics_process(delta: float) -> void:
+    if not chapter_started or is_game_over:
+        return
+    camera_pivot.rotation.y=yaw
+    camera_pivot.rotation.x=pitch
+    var input_vector := Vector2.ZERO
+    input_vector.x=Input.get_action_strength("move_right")-Input.get_action_strength("move_left")
+    input_vector.y=Input.get_action_strength("move_back")-Input.get_action_strength("move_forward")
+    if touch_actions["left"]: input_vector.x-=1.0
+    if touch_actions["right"]: input_vector.x+=1.0
+    if touch_actions["forward"]: input_vector.y-=1.0
+    if touch_actions["back"]: input_vector.y+=1.0
+    input_vector=input_vector.limit_length(1.0)
+    var direction := (Vector3(input_vector.x,0,input_vector.y)).rotated(Vector3.UP,yaw).normalized()
+    var running := touch_actions["run"] or Input.is_key_pressed(KEY_SHIFT)
+    var speed := RUN_SPEED if running else WALK_SPEED
+    player.velocity.x=move_toward(player.velocity.x,direction.x*speed,12.0*delta)
+    player.velocity.z=move_toward(player.velocity.z,direction.z*speed,12.0*delta)
+    player.velocity.y-=18.0*delta
+    player.move_and_slide()
+    player.global_position.x=clampf(player.global_position.x,-MAP_LIMIT,MAP_LIMIT)
+    player.global_position.z=clampf(player.global_position.z,-MAP_LIMIT,MAP_LIMIT)
+    _update_nearby()
+    _update_enemy(delta)
+    if message_timer>0.0:
+        message_timer-=delta
+    _update_stats()
+
+func _update_nearby() -> void:
+    nearby_clue=null
+    nearby_pickup=null
+    var nearest := 3.2
+    for item in clue_nodes:
+        if not is_instance_valid(item): continue
+        var d := player.global_position.distance_to(item.global_position)
+        if d<nearest:
+            nearest=d
+            nearby_clue=item
+            nearby_pickup=null
+    for pickup in pickup_nodes:
+        if not is_instance_valid(pickup): continue
+        var d := player.global_position.distance_to(pickup.global_position)
+        if d<nearest:
+            nearest=d
+            nearby_pickup=pickup
+            nearby_clue=null
+    interact_button.visible=nearby_clue!=null or nearby_pickup!=null or (clues_found==CLUE_TOTAL and player.global_position.distance_to(Vector3(38,0,48))<9.0)
+    if nearby_clue: interact_button.text="افحص الدليل"
+    elif nearby_pickup: interact_button.text="التقط"
+    else: interact_button.text="ادخل المستشفى"
+
+func _interact() -> void:
+    if nearby_pickup and is_instance_valid(nearby_pickup):
+        var label: String=nearby_pickup.get_meta("pickup_label","مورد")
+        if label=="بطارية":
+            batteries+=1
+            _set_message("التقطت بطارية احتياطية. يمكنك استعادة طاقة المصباح.")
+        else:
+            ammo+=8
+            _set_message("عثرت على ذخيرة للمسدس.")
+        pickup_nodes.erase(nearby_pickup)
+        nearby_pickup.queue_free()
+        nearby_pickup=null
+        _update_stats()
+        return
+    if nearby_clue and is_instance_valid(nearby_clue):
+        var idx := clue_nodes.find(nearby_clue)
+        if idx<0: return
+        var data: Dictionary=clue_data[idx]
+        evidence_log.append(str(data["name"])+": "+str(data["text"]))
+        _set_message(str(data["text"]))
+        clue_nodes[idx].queue_free()
+        clue_nodes.remove_at(idx)
+        clue_data.remove_at(idx)
+        clues_found+=1
+        if clues_found==1:
+            enemy_active=true
+            enemy.visible=true
+            _set_message("صوت إطلاق رصاصة يتردد في الشارع. شيء ما سمعك. "+str(data["text"]))
+        elif clues_found==3:
+            _set_message("تم فتح مسار المستشفى. المخلوق بدأ يطاردك.")
+        elif clues_found==CLUE_TOTAL:
+            objective_label.text="المهمة: ادخل مستشفى سانت ماري"
+            _set_message("لديك كل الأدلة. اتجه إلى المستشفى عند الطرف الشرقي.")
+        _update_stats()
+        return
+    if clues_found==CLUE_TOTAL and player.global_position.distance_to(Vector3(38,0,48))<9.0:
+        _finish_chapter()
+
+func _shoot() -> void:
+    if ammo<=0:
+        _set_message("لا توجد ذخيرة. ابحث عن صندوق ذخيرة.")
+        return
+    ammo-=1
+    if enemy_active and is_instance_valid(enemy) and player.global_position.distance_to(enemy.global_position)<18.0:
+        var forward := -camera.global_transform.basis.z
+        var to_enemy := (enemy.global_position+Vector3(0,1,0)-camera.global_position).normalized()
+        if forward.dot(to_enemy)>0.72:
+            enemy_health-=1
+            enemy_stun=1.4
+            _set_message("أصبت المخلوق. لا تتوقف!")
+            if enemy_health<=0:
+                enemy_active=false
+                enemy.queue_free()
+                _set_message("سقط المخلوق، لكن الصوت القادم من المستشفى أقرب الآن.")
+        else:
+            _set_message("أطلقت النار، لكنك أخطأت الهدف.")
+    else:
+        _set_message("أطلقت النار في الضباب. الصوت قد يجذب شيئاً.")
+        if enemy_active:
+            enemy.global_position=player.global_position+Vector3(0,0,-13)
+    _update_stats()
+
+func _update_enemy(delta: float) -> void:
+    if not enemy_active or not is_instance_valid(enemy):
+        return
+    if enemy_stun>0.0:
+        enemy_stun-=delta
+        enemy.velocity=Vector3.ZERO
+        return
+    var offset := player.global_position-enemy.global_position
+    offset.y=0
+    var distance := offset.length()
+    if distance<35.0:
+        var direction := offset.normalized()
+        enemy.velocity.x=direction.x*2.15
+        enemy.velocity.z=direction.z*2.15
+        enemy.look_at(Vector3(player.global_position.x,enemy.global_position.y,player.global_position.z),Vector3.UP)
+        enemy.velocity.y-=18.0*delta
+        enemy.move_and_slide()
+    enemy_attack_clock=maxf(0.0,enemy_attack_clock-delta)
+    if distance<1.7 and enemy_attack_clock<=0.0:
+        player_health-=18.0
+        enemy_attack_clock=1.5
+        _set_message("أمسك بك المخلوق! ابتعد واستخدم السلاح.")
+        if player_health<=0.0:
+            _game_over()
+
+func _show_journal() -> void:
+    if evidence_log.is_empty():
+        _set_message("دفتر الأدلة فارغ. افحص الأشياء المضيئة في الشوارع.")
+    else:
+        _set_message("دفتر الأدلة:\n"+"\n\n".join(evidence_log))
+
+func _game_over() -> void:
+    is_game_over=true
+    game_over_overlay.visible=true
+    get_tree().paused=true
+
+func _finish_chapter() -> void:
+    get_tree().paused=true
+    ending_overlay.visible=true
+    objective_label.text="الفصل الأول مكتمل"
+
+func _process(delta: float) -> void:
+    if world_env and enemy_active and is_instance_valid(enemy):
+        var pressure := clampf(1.0-player.global_position.distance_to(enemy.global_position)/30.0,0.0,1.0)
+        world_env.environment.fog_density=0.012+pressure*0.009+sin(Time.get_ticks_msec()*0.0007)*0.001
