@@ -29,14 +29,14 @@
 - TRANSFER: move Emily's pattern into a new host.
 - SEPARATE (secret ending): disconnect memory from the core without allowing it to choose a body. Adam chooses SEPARATE in the canon route. Emily's location remains unknown; the final display reads MEMORY CORE ONLINE / PHASE TWO.
 
-## Gameplay pillars
-1. Exploration with a third-person over-the-shoulder camera and flashlight.
-2. Evidence collection and a readable case journal; clues must change the player's understanding, not just increment a counter.
-3. Limited ammunition, healing and battery resources.
-4. Enemies that investigate sound and last-known player position; running and gunfire create risk.
-5. Environmental puzzles using power routing, keycards, symbols, and evidence.
-6. Psychological transitions: fog density, lighting, soundscape, and geometry shift as Adam approaches recovered memories.
-7. Mobile-first touch controls, pause menu, adjustable sensitivity, and scalable HUD.
+## Implemented in the current campaign expansion
+- Four traversable interior spaces are generated as separate explorable locations: Graven Police Station, the abandoned metro, St. Mary Hospital, and the HELIOS facility.
+- Interior geometry includes collision-enabled floors and walls, door openings, room-specific props, lighting, signs, hospital beds, metro rails, server racks, and containment pods. These interiors are procedural Godot geometry, not finished photogrammetry or bespoke architectural art.
+- The police records terminal unlocks the metro. The metro power puzzle requires the sequence A → C → B. The hospital archive requires at least three collected town clues. HELIOS relays require 001 → 014 → 2009 before the memory core can be used.
+- Narrative transition cards use a fade and pause/resume interaction. They are in-engine story cards, not full motion-captured cinematic sequences.
+- The finale presents four separate choices: RESTORE, PURGE, TRANSFER, and SEPARATE. The selected outcome is written to the evidence journal.
+- Enemy awareness now uses a physics ray for line-of-sight, pursues a visible player, and investigates the last known position after losing sight. Running and gunfire can still raise its alert state.
+- The creature has a more distorted silhouette with elongated arms and claw-like hands; this is procedural geometry and does not yet include a complete skeletal animation set.
 
-## Current implementation status
-The Android project currently implements the first playable Graven approach / evidence loop as a vertical slice. The full thirty-page campaign, all locations, enemy roster, puzzles, cinematics, branching endings, and physical-device performance certification remain future implementation milestones. Do not describe the current build as the complete game.
+## Current implementation status and limitations
+The project now contains a playable exterior evidence loop plus a campaign progression path through four generated interiors, puzzle gates, narrative cards, and four ending selections. This is a substantial playable campaign framework, not yet the complete thirty-page game. The remaining chapters (Level Seven, reconstructed family home, nightmare corridors, Room 014 narrative set pieces, and Dr. Hall's full confrontation) still need dedicated level design and content. Enemy pathfinding is currently direct pursuit with line-of-sight and last-known-position logic; it is not navigation-mesh pathfinding and can still be obstructed by complex geometry. Final visual quality, frame rate, touch usability, and thermal behavior must be checked on physical Android devices. The CI artifact is a QA/debug APK, not a Play Store-signed release.
