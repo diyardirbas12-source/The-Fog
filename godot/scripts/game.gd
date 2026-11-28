@@ -129,8 +129,8 @@ func _build_world() -> void:
     for i in range(66):
         var x := float((i * 37) % 112) - 56.0
         var z := float((i * 53) % 112) - 56.0
-        var outside_center := abs(x) > 22.0 or abs(z) > 28.0
-        var away_from_roads := abs(x) > 5.5 and abs(x + 16.0) > 3.5
+        var outside_center: bool = absf(x) > 22.0 or absf(z) > 28.0
+        var away_from_roads: bool = absf(x) > 5.5 and absf(x + 16.0) > 3.5
         if outside_center and away_from_roads:
             _make_tree(Vector3(x, 0, z), 0.82 + float(i % 6) * 0.11)
 
