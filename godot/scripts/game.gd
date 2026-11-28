@@ -1230,8 +1230,6 @@ func _update_survival(delta: float) -> void:
         flashlight_on = false
     if stats_label != null:
         stats_label.text = "القدرة: %d%%  •  المصباح: %d%%  •  بطاريات: %d" % [int(stamina), int(flashlight_charge), collected_batteries]
-    if defend_button != null and not defend_button.button_pressed:
-        is_defending = false
 
 func _toggle_flashlight() -> void:
     if flashlight_charge <= 0.0:
