@@ -36,33 +36,17 @@ jobs:
           done
           sha256sum godot/assets/*.glb | tee godot/assets/SHA256SUMS.txt
 
-      - name: Download and verify realistic PBR human hero (CC0)
+      - name: Download and verify detailed rigged human hero (CC0 base)
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p godot/assets
-          # Grab3D's Man Base Mesh is a realistic, textured human with a rigged
-          # variant and walk/run clips, published under CC0 1.0.
-          urls=(
-            "https://grab3d.com/dl/man-base-character/man-base-character.rig.glb"
-            "https://grab3d.com/dl/man-base-character/man-base-character-rigged.glb"
-          )
-          downloaded=0
-          for url in "${urls[@]}"; do
-            if curl -fL --retry 2 --retry-delay 2 "$url" -o godot/assets/hero_realistic_man.glb; then
-              if test -s godot/assets/hero_realistic_man.glb && test "$(head -c 4 godot/assets/hero_realistic_man.glb)" = "glTF" && test "$(stat -c%s godot/assets/hero_realistic_man.glb)" -gt 1000000; then
-                downloaded=1
-                echo "Verified realistic rigged human from $url"
-                break
-              fi
-            fi
-          done
-          if test "$downloaded" -ne 1; then
-            echo "Could not retrieve the verified rigged CC0 human model."
-            exit 1
-          fi
-          sha256sum godot/assets/hero_realistic_man.glb | tee godot/assets/HERO_SHA256.txt
-          echo "Verified realistic human GLB: $(du -h godot/assets/hero_realistic_man.glb | cut -f1)"
+          curl -fL --retry 3 --retry-delay 2 "https://raw.githubusercontent.com/UranusMinh/char-viewer/main/models/CHAR-02.glb" -o godot/assets/hero_casual_man.glb
+          test -s godot/assets/hero_casual_man.glb
+          test "$(head -c 4 godot/assets/hero_casual_man.glb)" = "glTF"
+          test "$(stat -c%s godot/assets/hero_casual_man.glb)" -gt 1000000
+          sha256sum godot/assets/hero_casual_man.glb | tee godot/assets/HERO_SHA256.txt
+          echo "Verified detailed rigged human GLB: $(du -h godot/assets/hero_casual_man.glb | cut -f1)"
 
       - name: Set up Node.js for GLB compatibility conversion
         uses: actions/setup-node@v4
