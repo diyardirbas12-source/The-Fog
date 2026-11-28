@@ -421,7 +421,6 @@ func _enhance_hero_materials(root: Node) -> void:
                         var material := (source as StandardMaterial3D).duplicate() as StandardMaterial3D
                         material.roughness = clampf(material.roughness, 0.62, 0.92)
                         material.metallic = minf(material.metallic, 0.08)
-                        material.specular = 0.32
                         mesh_instance.set_surface_override_material(surface, material)
         _enhance_hero_materials(child)
 
@@ -823,12 +822,27 @@ func _build_ui() -> void:
     hero_viewport.add_child(avatar_stage)
 
     if player_visual != null:
-        var avatar_hero := player_visual.duplicate() as Node3D
-        avatar_hero.name = "SameHeroAsWorldCharacter"
-        avatar_hero.position = Vector3.ZERO
-        avatar_stage.add_child(avatar_hero)
-        var avatar_animator := _find_animation_player(avatar_hero)
-        _play_animation_if_available(avatar_animator, "idle")
+        # Instantiate the same imported GLB source independently. Duplicating
+        # an already-live animated scene can invalidate its internal child cache
+        # in Godot; a fresh PackedScene instance preserves the identical hero
+        # mesh, textures, rig and animations without cloning live nodes.
+        var hero_packed := load("res://assets/hero_casual_man.glb") as PackedScene
+        if hero_packed != null:
+            var avatar_hero := hero_packed.instantiate() as Node3D
+            if avatar_hero != null:
+                avatar_hero.name = "SameHeroSourceAsPlayableCharacter"
+                _remove_empty_mesh_instances(avatar_hero)
+                _fit_model_to_height(avatar_hero, 1.80)
+                avatar_hero.rotation.y = PI
+                _enhance_hero_materials(avatar_hero)
+                _add_hero_field_gear(avatar_hero)
+                avatar_stage.add_child(avatar_hero)
+                var avatar_animator := _find_animation_player(avatar_hero)
+                _play_animation_if_available(avatar_animator, "idle")
+            else:
+                push_warning("Hero avatar scene root is not Node3D; using portrait fallback.")
+        else:
+            push_warning("Hero avatar GLB could not be loaded; using portrait fallback.")
 
     var avatar_key_light := DirectionalLight3D.new()
     avatar_key_light.rotation_degrees = Vector3(-24, -18, 0)
@@ -845,6 +859,8 @@ func _build_ui() -> void:
     var avatar_texture := TextureRect.new()
     avatar_texture.name = "HeroAvatarPortrait"
     avatar_texture.texture = hero_viewport.get_texture()
+    if avatar_texture.texture == null:
+        avatar_texture.texture = load("res://assets/hero_avatar.jpg") as Texture2D
     avatar_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     avatar_texture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
     avatar_texture.custom_minimum_size = Vector2(88, 88)
