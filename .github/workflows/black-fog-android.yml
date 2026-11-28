@@ -1,0 +1,129 @@
+name: Build BLACK FOG Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [black-fog-story]
+    paths:
+      - "black_fog/**"
+      - ".github/workflows/black-fog-android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download environment and character models
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p black_fog/assets
+          curl -fL --retry 3 "https://tevy.dev/models/casual-walker/v1/lod0.glb" -o black_fog/assets/casual_walker_lod0.glb
+          curl -fL --retry 3 "https://tevy.dev/models/village-house/v2/lod1.glb" -o black_fog/assets/village_house_lod1.glb
+          curl -fL --retry 3 "https://tevy.dev/models/red-cottage/v2/lod1.glb" -o black_fog/assets/red_cottage_lod1.glb
+          curl -fL --retry 3 "https://tevy.dev/models/timber-frame-house/v1/lod2.glb" -o black_fog/assets/timber_frame_house_lod2.glb
+          curl -fL --retry 3 "https://tevy.dev/models/norway-spruce/v1/lod2.glb" -o black_fog/assets/norway_spruce_lod2.glb
+          curl -fL --retry 3 "https://tevy.dev/models/spooky-tree/v1/lod2.glb" -o black_fog/assets/spooky_tree_lod2.glb
+          curl -fL --retry 3 "https://raw.githubusercontent.com/UranusMinh/char-viewer/main/models/CHAR-02.glb" -o black_fog/assets/hero_casual_man.glb
+          for asset in black_fog/assets/*.glb; do
+            test -s "$asset"
+            test "$(head -c 4 "$asset")" = "glTF"
+            echo "Verified GLB: $asset ($(du -h "$asset" | cut -f1))"
+          done
+          sha256sum black_fog/assets/*.glb > black_fog/assets/SHA256SUMS.txt
+
+      - name: Convert compressed GLB assets for Godot
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer
+          cat > /tmp/convert-glb.mjs <<'EOF'
+          import { NodeIO } from '@gltf-transform/core';
+          import { EXTMeshoptCompression, KHRONOS_EXTENSIONS } from '@gltf-transform/extensions';
+          import { dequantize } from '@gltf-transform/functions';
+          import { MeshoptDecoder } from 'meshoptimizer';
+          const input=process.argv[2], output=process.argv[3];
+          await MeshoptDecoder.ready;
+          const io=new NodeIO().registerExtensions([...KHRONOS_EXTENSIONS,EXTMeshoptCompression]).registerDependencies({'meshopt.decoder':MeshoptDecoder});
+          const doc=await io.read(input);
+          await doc.transform(dequantize());
+          for (const ext of doc.getRoot().listExtensionsUsed()) if (ext.extensionName==='EXT_meshopt_compression') ext.dispose();
+          await io.write(output,doc);
+          EOF
+          for asset in black_fog/assets/*.glb; do
+            node /tmp/convert-glb.mjs "$asset" "$asset.converted"
+            mv "$asset.converted" "$asset"
+            if grep -aEq 'EXT_meshopt_compression|KHR_mesh_quantization' "$asset"; then
+              echo "Unsupported glTF extension in $asset"; exit 1
+            fi
+          done
+
+      - name: Set up Java and Android SDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
+          yes | sdkmanager --licenses
+
+      - name: Set up Godot 4.3 and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Configure Android paths
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+      - name: Import, parse and launch test
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --version
+          godot --headless --editor --path black_fog --quit 2>&1 | tee black-fog-import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource|Error importing" black-fog-import.log; then exit 1; fi
+          godot --headless --path black_fog --quit-after 5 2>&1 | tee black-fog-runtime.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource|HERO MODEL FAILED" black-fog-runtime.log; then exit 1; fi
+          grep -q "HERO MODEL LOADED" black-fog-runtime.log
+          grep -q "MODEL GEOMETRY VERIFIED" black-fog-runtime.log
+          grep -Eq "ASSET AUDIT: houses=([6-9]|[1-9][0-9]+)" black-fog-runtime.log
+          grep -Eq "trees=([2-9][0-9]|[1-9][0-9]{2,})" black-fog-runtime.log
+
+      - name: Create temporary debug keystore
+        run: |
+          keytool -genkeypair -v -keystore black_fog/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+
+      - name: Export Android APK
+        run: |
+          mkdir -p black_fog/build
+          godot --headless --verbose --path black_fog --export-debug "Android" black_fog/build/BlackFog.apk
+          test -s black_fog/build/BlackFog.apk
+          ls -lh black_fog/build/BlackFog.apk
+
+      - name: Upload BLACK FOG APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLACK-FOG-Android-APK
+          path: black_fog/build/BlackFog.apk
+          if-no-files-found: error
+          retention-days: 30
