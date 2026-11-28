@@ -39,13 +39,13 @@ func _build_world() -> void:
     sky.sky_material = sky_mat
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    env.ambient_light_energy = 0.72
+    env.ambient_light_energy = 0.95
     env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-    env.tonemap_exposure = 1.05
+    env.tonemap_exposure = 1.2
     env.fog_enabled = true
     env.fog_light_color = Color(0.22, 0.27, 0.31)
-    env.fog_density = 0.009
+    env.fog_density = 0.0045
     env.fog_sky_affect = 0.65
     world_env.environment = env
     add_child(world_env)
@@ -53,7 +53,7 @@ func _build_world() -> void:
     var moon := DirectionalLight3D.new()
     moon.rotation_degrees = Vector3(-42, -32, 0)
     moon.light_color = Color(0.62, 0.72, 0.92)
-    moon.light_energy = 0.72
+    moon.light_energy = 1.05
     moon.shadow_enabled = true
     moon.directional_shadow_max_distance = 65.0
     add_child(moon)
@@ -80,6 +80,7 @@ func _build_world() -> void:
     _make_lamppost(Vector3(5.0, 0, -25))
     _make_lamppost(Vector3(-5.0, 0, 13))
     _make_lamppost(Vector3(-18.0, 0, -17))
+    _populate_village_details()
 
 func _make_ground() -> void:
     var ground := MeshInstance3D.new()
@@ -148,11 +149,88 @@ func _make_box(label: String, pos: Vector3, size: Vector3, material: Material, c
     return instance
 
 func _make_road(pos: Vector3, size: Vector3, color: Color) -> void:
-    _make_box("Worn village road", pos, size, _mat(color), false)
+    _make_box("Worn village road", pos, size, _weathered_material(color, 5.0), false)
+
+func _weathered_material(base: Color, scale: float) -> ShaderMaterial:
+    var shader := Shader.new()
+    shader.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform vec4 base_color : source_color = vec4(0.3, 0.3, 0.3, 1.0);
+uniform float detail_scale = 4.0;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+    vec2 i = floor(p); vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void fragment() {
+    float n = noise(UV * detail_scale) * 0.55 + noise(UV * detail_scale * 7.0) * 0.3 + noise(UV * detail_scale * 23.0) * 0.15;
+    float stains = smoothstep(0.48, 0.82, noise(UV * detail_scale * 2.0 + vec2(8.1, 2.7)));
+    vec3 color = base_color.rgb * (0.72 + n * 0.5);
+    color *= 1.0 - stains * 0.16;
+    ALBEDO = color;
+    ROUGHNESS = 0.92;
+}
+"""
+    var mat := ShaderMaterial.new()
+    mat.shader = shader
+    mat.set_shader_parameter("base_color", base)
+    mat.set_shader_parameter("detail_scale", scale)
+    return mat
+
+func _populate_village_details() -> void:
+    # Broken stone edging, fences, utility poles and scattered debris give the
+    # village a lived-in scale instead of a collection of empty primitive blocks.
+    var stone := _weathered_material(Color(0.22, 0.22, 0.20), 8.0)
+    var wood := _weathered_material(Color(0.16, 0.105, 0.065), 11.0)
+    var metal := _mat(Color(0.075, 0.085, 0.09), 0.52, 0.65)
+
+    for i in range(18):
+        var x := -24.0 + float(i) * 2.8
+        if i % 3 != 1:
+            _make_box("Broken roadside stone", Vector3(x, 0.22, -4.8), Vector3(2.2, 0.42, 0.5), stone)
+            _make_box("Broken roadside stone", Vector3(x, 0.18, 4.8), Vector3(1.7, 0.34, 0.42), stone)
+
+    # Timber fence beside the last house.
+    for i in range(13):
+        var x := 17.0 + float(i) * 0.85
+        _make_box("Fence post", Vector3(x, 0.72, 20.0), Vector3(0.14, 1.45, 0.14), wood)
+    _make_box("Fence rail", Vector3(22.1, 0.55, 20.0), Vector3(10.8, 0.12, 0.12), wood)
+    _make_box("Fence rail", Vector3(22.1, 1.05, 20.0), Vector3(10.8, 0.12, 0.12), wood)
+
+    # Utility poles and sagging-looking cable segments.
+    for p in [Vector3(-22, 0, -2), Vector3(22, 0, -2), Vector3(22, 0, 26)]:
+        var pole := MeshInstance3D.new()
+        var pm := CylinderMesh.new()
+        pm.top_radius = 0.10
+        pm.bottom_radius = 0.16
+        pm.height = 7.0
+        pole.mesh = pm
+        pole.position = p + Vector3(0, 3.5, 0)
+        pole.material_override = wood
+        add_child(pole)
+        _make_box("Utility crossbar", p + Vector3(0, 6.7, 0), Vector3(1.25, 0.12, 0.12), metal)
+
+    # Rusted drums and discarded crates near the alley.
+    for i in range(4):
+        var drum := MeshInstance3D.new()
+        var dm := CylinderMesh.new()
+        dm.top_radius = 0.34
+        dm.bottom_radius = 0.34
+        dm.height = 0.85
+        drum.mesh = dm
+        drum.position = Vector3(-7.0 + float(i) * 1.1, 0.43, -5.8)
+        drum.rotation_degrees.y = float(i) * 17.0
+        drum.material_override = _weathered_material(Color(0.22, 0.12, 0.075), 14.0)
+        add_child(drum)
+    _make_box("Abandoned wooden crate", Vector3(7.5, 0.38, -7.0), Vector3(0.85, 0.76, 0.85), wood)
+    _make_box("Abandoned wooden crate", Vector3(8.35, 0.28, -7.3), Vector3(0.62, 0.56, 0.62), wood)
 
 func _make_house(pos: Vector3, size: Vector3, wall_color: Color, variant: int) -> void:
-    var wall := _mat(wall_color)
-    var roof_mat := _mat(Color(0.095, 0.105, 0.11))
+    var wall := _weathered_material(wall_color, 2.8)
+    var roof_mat := _weathered_material(Color(0.095, 0.105, 0.11), 9.0)
     var trim := _mat(Color(0.13, 0.12, 0.105))
     var front_z := pos.z + size.z * 0.5
     _make_box("House wall", pos + Vector3(0, size.y * 0.5, 0), size, wall, true)
@@ -190,14 +268,15 @@ func _make_tree(pos: Vector3, scale_factor: float) -> void:
     trunk.position = pos + Vector3(0, 1.8 * scale_factor, 0)
     trunk.material_override = _mat(Color(0.105, 0.075, 0.055))
     add_child(trunk)
-    for j in range(3):
+    for j in range(9):
         var crown := MeshInstance3D.new()
         var foliage := SphereMesh.new()
-        foliage.radius = (1.15 + float(j % 2) * 0.25) * scale_factor
-        foliage.height = 2.4 * scale_factor
+        foliage.radius = (0.72 + float(j % 3) * 0.16) * scale_factor
+        foliage.height = 1.65 * scale_factor
         crown.mesh = foliage
-        crown.position = pos + Vector3((float(j) - 1.0) * 0.72 * scale_factor, (3.35 + float(j % 2) * 0.48) * scale_factor, 0)
-        crown.material_override = _mat(Color(0.055 + float(j) * 0.008, 0.095, 0.075))
+        var angle := float(j) * 0.72
+        crown.position = pos + Vector3(cos(angle) * 0.8 * scale_factor, (3.0 + float(j % 4) * 0.42) * scale_factor, sin(angle) * 0.65 * scale_factor)
+        crown.material_override = _mat(Color(0.045 + float(j % 3) * 0.012, 0.075 + float(j % 2) * 0.018, 0.055))
         add_child(crown)
 
 func _make_lamppost(pos: Vector3) -> void:
