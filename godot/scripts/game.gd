@@ -50,6 +50,18 @@ var player_visual: Node3D
 var player_animation: AnimationPlayer
 var monster_visual: Node3D
 var monster_animation: AnimationPlayer
+var stamina := 100.0
+var flashlight_charge := 100.0
+var collected_batteries := 0
+var stats_label: Label
+var pickup_nodes: Array[Node3D] = []
+var pickup_types: Array[String] = []
+var nearby_pickup: Node3D
+var monster_state := "dormant"
+var monster_state_timer := 0.0
+var monster_last_known_position := Vector3.ZERO
+var patrol_index := 0
+var patrol_points: Array[Vector3] = [Vector3(-25, 0.15, -32), Vector3(-35, 0.15, -12), Vector3(28, 0.15, -25), Vector3(34, 0.15, 20)]
 
 func _ready() -> void:
     _build_world()
@@ -588,6 +600,12 @@ func _build_ui() -> void:
     objective_label.add_theme_font_size_override("font_size", 18)
     objective_label.add_theme_color_override("font_color", Color(0.92, 0.84, 0.68))
     layer.add_child(objective_label)
+    stats_label = Label.new()
+    stats_label.text = "القدرة: 100%  •  شحن المصباح: 100%"
+    stats_label.position = Vector2(26, 82)
+    stats_label.add_theme_font_size_override("font_size", 15)
+    stats_label.add_theme_color_override("font_color", Color(0.68, 0.78, 0.82))
+    layer.add_child(stats_label)
 
     prompt_label = Label.new()
     prompt_label.text = "استكشف القرية وابحث عن أي أثر"
@@ -632,6 +650,9 @@ func _build_story() -> void:
     _create_clue(Vector3(0.0, 0.0, -12.0), 0)
     _create_clue(Vector3(20.0, 0.0, -8.0), 1)
     _create_clue(Vector3(-23.0, 0.0, 22.0), 2)
+    _create_pickup(Vector3(-7.0, 0.0, -13.5), "battery")
+    _create_pickup(Vector3(18.0, 0.0, -3.0), "stimulant")
+    _create_pickup(Vector3(-26.0, 0.0, 17.0), "battery")
 
     var exit_marker := OmniLight3D.new()
     exit_marker.name = "Final destination glow"
@@ -675,6 +696,29 @@ func _create_clue(pos: Vector3, index: int) -> void:
     root.add_child(item)
     clue_nodes.append(root)
 
+func _create_pickup(pos: Vector3, kind: String) -> void:
+    var root := Node3D.new()
+    root.name = "Supply_" + kind
+    root.position = pos + Vector3(0, 0.18, 0)
+    add_child(root)
+    var item := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.16
+    mesh.bottom_radius = 0.16
+    mesh.height = 0.34
+    item.mesh = mesh
+    item.position.y = 0.35
+    item.material_override = _mat(Color(0.78, 0.62, 0.22) if kind == "battery" else Color(0.18, 0.52, 0.34), 0.38, 0.25)
+    root.add_child(item)
+    var glow := OmniLight3D.new()
+    glow.position.y = 0.45
+    glow.light_color = Color(0.95, 0.72, 0.28) if kind == "battery" else Color(0.25, 0.85, 0.48)
+    glow.light_energy = 0.32
+    glow.omni_range = 1.8
+    root.add_child(glow)
+    pickup_nodes.append(root)
+    pickup_types.append(kind)
+
 func _build_enemy() -> void:
     monster = CharacterBody3D.new()
     monster.name = "The thing in the fog"
@@ -714,6 +758,23 @@ func _build_enemy() -> void:
 func _interact() -> void:
     if game_finished:
         return
+    if nearby_pickup != null:
+        var pickup_index := pickup_nodes.find(nearby_pickup)
+        if pickup_index >= 0:
+            var kind := pickup_types[pickup_index]
+            if kind == "battery":
+                flashlight_charge = minf(100.0, flashlight_charge + 45.0)
+                collected_batteries += 1
+                _show_message("عثرت على بطارية. شحن المصباح ارتفع.")
+            else:
+                stamina = minf(100.0, stamina + 55.0)
+                _show_message("استخدمت منشطاً طبياً. استعادت قدرتك على الركض.")
+            pickup_nodes[pickup_index].queue_free()
+            pickup_nodes.remove_at(pickup_index)
+            pickup_types.remove_at(pickup_index)
+            nearby_pickup = null
+            interaction_button.visible = false
+            return
     if nearby_clue != null:
         var idx := clue_nodes.find(nearby_clue)
         if idx >= 0:
@@ -756,45 +817,113 @@ func _update_story(delta: float) -> void:
         else:
             prompt_label.text = "عد إلى المنزل الذي يضيئه المصباح"
     nearby_clue = null
+    nearby_pickup = null
     var best_distance := 3.0
+    for pickup in pickup_nodes:
+        var pickup_distance := player.global_position.distance_to(pickup.global_position)
+        if pickup_distance < best_distance:
+            best_distance = pickup_distance
+            nearby_pickup = pickup
     for clue in clue_nodes:
         var d := player.global_position.distance_to(clue.global_position)
         if d < best_distance:
             best_distance = d
             nearby_clue = clue
-    interaction_button.visible = nearby_clue != null or (clues_found == CLUE_COUNT and player.global_position.distance_to(Vector3(21, 0, 15)) < 5.0)
+    interaction_button.visible = nearby_clue != null or nearby_pickup != null or (clues_found == CLUE_COUNT and player.global_position.distance_to(Vector3(21, 0, 15)) < 5.0)
     if interaction_button.visible:
-        interaction_button.text = "افحص" if nearby_clue != null else "ادخل"
+        if nearby_pickup != null:
+            interaction_button.text = "التقط"
+        elif nearby_clue != null:
+            interaction_button.text = "افحص"
+        else:
+            interaction_button.text = "ادخل"
 
 func _update_enemy(delta: float) -> void:
     if not monster_active or game_finished:
         return
     var to_player := player.global_position - monster.global_position
-    to_player.y = 0
+    to_player.y = 0.0
     var distance := to_player.length()
-    if distance > 0.01:
-        var direction := to_player.normalized()
-        monster.look_at(Vector3(player.global_position.x, monster.global_position.y + 1.0, player.global_position.z), Vector3.UP)
-        var speed := 2.0 if clues_found < 2 else 2.7
+    var hearing_range := 19.0 if is_running else 8.0
+    if distance < hearing_range or distance < 11.5:
+        monster_last_known_position = player.global_position
+        if distance < 8.5 or is_running:
+            monster_state = "chase"
+        elif monster_state != "chase":
+            monster_state = "investigate"
+            monster_state_timer = 4.0
+    var target := monster.global_position
+    var speed := 1.45
+    match monster_state:
+        "dormant":
+            monster_state = "patrol"
+        "patrol":
+            target = patrol_points[patrol_index]
+            speed = 1.15
+            if monster.global_position.distance_to(target) < 2.0:
+                patrol_index = (patrol_index + 1) % patrol_points.size()
+        "investigate":
+            target = monster_last_known_position
+            speed = 2.0
+            monster_state_timer -= delta
+            if monster_state_timer <= 0.0 or monster.global_position.distance_to(target) < 2.0:
+                monster_state = "search"
+                monster_state_timer = 5.0
+        "chase":
+            target = player.global_position
+            speed = 2.55 if clues_found < 2 else 3.0
+            if distance > 23.0:
+                monster_state = "search"
+                monster_state_timer = 6.0
+                monster_last_known_position = player.global_position
+        "search":
+            target = monster_last_known_position
+            speed = 1.65
+            monster_state_timer -= delta
+            if monster_state_timer <= 0.0:
+                monster_state = "patrol"
+    var direction := target - monster.global_position
+    direction.y = 0.0
+    if direction.length() > 0.35:
+        direction = direction.normalized()
+        monster.look_at(Vector3(target.x, monster.global_position.y + 1.0, target.z), Vector3.UP)
         monster.velocity.x = direction.x * speed
         monster.velocity.z = direction.z * speed
-        monster.velocity.y = 0
         _play_animation_if_available(monster_animation, "walk")
-        monster.move_and_slide()
-    if distance >= 1.55:
+    else:
+        monster.velocity.x = move_toward(monster.velocity.x, 0.0, 4.0 * delta)
+        monster.velocity.z = move_toward(monster.velocity.z, 0.0, 4.0 * delta)
         _play_animation_if_available(monster_animation, "idle")
-    if distance < 1.55:
-        monster_active = false
-        monster.global_position = Vector3(-25, 0.15, -32)
-        monster_recover_timer = 4.0
-        _show_message("أمسك بك للحظة... ابتعد قبل أن يعود!")
-    if not monster_active and monster_recover_timer > 0.0:
-        monster_recover_timer -= delta
-        if monster_recover_timer <= 0.0:
-            monster_active = true
-            monster.visible = true
+    monster.velocity.y = 0.0
+    monster.move_and_slide()
+    if distance < 1.45:
+        monster_state = "search"
+        monster_state_timer = 5.0
+        monster.global_position = patrol_points[0]
+        _show_message("أمسك بك للحظة! اختبئ وابتعد عن مجال سمعه.")
+
+func _update_survival(delta: float) -> void:
+    var moving := touch_move.length() > 0.1 or Input.get_action_strength("move_forward") > 0.1 or Input.get_action_strength("move_back") > 0.1 or Input.get_action_strength("move_left") > 0.1 or Input.get_action_strength("move_right") > 0.1
+    if is_running and moving:
+        stamina = maxf(0.0, stamina - 19.0 * delta)
+        if stamina <= 0.0:
+            is_running = false
+    else:
+        stamina = minf(100.0, stamina + 11.0 * delta)
+    if flashlight_on and flashlight_charge > 0.0:
+        flashlight_charge = maxf(0.0, flashlight_charge - 0.42 * delta)
+        flashlight.visible = flashlight_charge > 0.0
+        flashlight.light_energy = 3.8 * (0.35 + 0.65 * flashlight_charge / 100.0)
+    elif flashlight_charge <= 0.0:
+        flashlight.visible = false
+        flashlight_on = false
+    if stats_label != null:
+        stats_label.text = "القدرة: %d%%  •  شحن المصباح: %d%%  •  بطاريات: %d" % [int(stamina), int(flashlight_charge), collected_batteries]
 
 func _toggle_flashlight() -> void:
+    if flashlight_charge <= 0.0:
+        _show_message("بطارية المصباح فارغة. ابحث عن بطارية جديدة.")
+        return
     flashlight_on = not flashlight_on
     flashlight.visible = flashlight_on
 
@@ -838,6 +967,7 @@ func _physics_process(delta: float) -> void:
     if game_finished:
         return
     _update_story(delta)
+    _update_survival(delta)
     _update_enemy(delta)
     var input_vector := Vector2.ZERO
     input_vector.x = Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
