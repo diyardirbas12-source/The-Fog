@@ -86,8 +86,8 @@ func _build_room(room_id: String, style: int) -> void:
     root.name = "Interior_" + room_id
     root.position = center
     add_child(root)
-    var floor_color := [Color(0.16,0.17,0.18),Color(0.09,0.11,0.13),Color(0.19,0.19,0.20),Color(0.055,0.075,0.09)][style]
-    var wall_color := [Color(0.22,0.23,0.24),Color(0.12,0.15,0.17),Color(0.28,0.27,0.25),Color(0.075,0.10,0.13)][style]
+    var floor_color: Color = [Color(0.16,0.17,0.18),Color(0.09,0.11,0.13),Color(0.19,0.19,0.20),Color(0.055,0.075,0.09)][style]
+    var wall_color: Color = [Color(0.22,0.23,0.24),Color(0.12,0.15,0.17),Color(0.28,0.27,0.25),Color(0.075,0.10,0.13)][style]
     _solid_box(root, "Concrete floor", Vector3(0,-0.35,0), Vector3(40,0.7,32), floor_color)
     _solid_box(root, "Back wall", Vector3(0,2.5,-16), Vector3(40,5,0.7), wall_color)
     _solid_box(root, "Left wall", Vector3(-20,2.5,0), Vector3(0.7,5,32), wall_color)
@@ -239,9 +239,12 @@ func _make_terminal(parent: Node3D, position: Vector3, label_text: String, tint:
 
 func _build_interactions() -> void:
     var items: Array[Dictionary] = []
-    items.append(_interaction(Vector3(-2,0,-30), "دخول مركز الشرطة", "enter_police"))
-    items.append(_interaction(Vector3(-48,0,28), "دخول المترو", "enter_metro"))
+    items.append(_interaction(Vector3(-2,0,-25), "دخول مركز الشرطة", "enter_police"))
+    _make_marker(Vector3(-2,0,-25), "POLICE", Color(0.75,0.25,0.12))
+    items.append(_interaction(Vector3(-48,0,25), "دخول المترو", "enter_metro"))
+    _make_marker(Vector3(-48,0,25), "METRO", Color(0.75,0.55,0.18))
     items.append(_interaction(Vector3(38,0,36), "دخول المستشفى", "enter_hospital"))
+    _make_marker(Vector3(38,0,36), "ST. MARY", Color(0.2,0.62,0.72))
     for room_id in ["police","metro","hospital","helios"]:
         var center: Vector3 = ROOM_CENTERS[room_id]
         items.append(_interaction(center + Vector3(0,0,14), "العودة إلى الخارج", "exit_" + room_id))
@@ -268,8 +271,8 @@ func _build_ui() -> void:
     interaction_button = Button.new()
     interaction_button.anchor_left = 0.34
     interaction_button.anchor_right = 0.66
-    interaction_button.anchor_top = 0.84
-    interaction_button.anchor_bottom = 0.94
+    interaction_button.anchor_top = 0.13
+    interaction_button.anchor_bottom = 0.23
     interaction_button.text = "تفاعل"
     interaction_button.add_theme_font_size_override("font_size", 20)
     interaction_button.visible = false
@@ -466,7 +469,6 @@ func _press_helios_relay(code: String) -> void:
 func _record_evidence(title_text: String, detail: String) -> void:
     var log: Array = game.get("evidence_log")
     log.append(title_text + ": " + detail)
-    game.set("evidence_log", log)
     _message(detail)
 
 func _objective(text_value: String) -> void:
