@@ -184,18 +184,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          trap 'rm -f godot/release.keystore' EXIT
           echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > godot/release.keystore
           test -s godot/release.keystore
           python3 - <<'PY'
           from pathlib import Path
           path = Path("godot/export_presets.cfg")
           data = path.read_text()
+          import json, os
           replacements = {
               'gradle_build/use_gradle_build=false': 'gradle_build/use_gradle_build=true',
               'gradle_build/export_format=0': 'gradle_build/export_format=1',
               'keystore/release=""': 'keystore/release="res://release.keystore"',
-              'keystore/release_user=""': 'keystore/release_user="' + __import__("os").environ["RELEASE_KEY_ALIAS"] + '"',
-              'keystore/release_password=""': 'keystore/release_password="' + __import__("os").environ["RELEASE_KEY_PASSWORD"] + '"',
+              'keystore/release_user=""': 'keystore/release_user=' + json.dumps(os.environ["RELEASE_KEY_ALIAS"]),
+              'keystore/release_password=""': 'keystore/release_password=' + json.dumps(os.environ["RELEASE_KEY_PASSWORD"]),
           }
           for old, new in replacements.items():
               if old not in data:
@@ -205,8 +207,7 @@ jobs:
           PY
           mkdir -p godot/build
           godot --headless --path godot --export-release "Android" build/TheFog.aab
-          test -s build/TheFog.aab
-          rm -f godot/release.keystore
+          test -s godot/build/TheFog.aab
 
       - name: Upload signed AAB
         if: steps.release_secrets.outputs.ready == 'true'
