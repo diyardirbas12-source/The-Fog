@@ -158,6 +158,49 @@ jobs:
           mkdir -p godot/build
           godot --headless --verbose --path godot --export-debug "Android" build/TheFog.apk
 
+      - name: Export signed Android App Bundle (release)
+        if: ${{ secrets.GODOT_RELEASE_KEYSTORE_BASE64 != '' && secrets.GODOT_RELEASE_KEYSTORE_PASSWORD != '' && secrets.GODOT_RELEASE_KEY_ALIAS != '' && secrets.GODOT_RELEASE_KEY_PASSWORD != '' }}
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.GODOT_RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.GODOT_RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.GODOT_RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.GODOT_RELEASE_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > godot/release.keystore
+          test -s godot/release.keystore
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("godot/export_presets.cfg")
+          data = path.read_text()
+          replacements = {
+              'gradle_build/use_gradle_build=false': 'gradle_build/use_gradle_build=true',
+              'gradle_build/export_format=0': 'gradle_build/export_format=1',
+              'keystore/release=""': 'keystore/release="res://release.keystore"',
+              'keystore/release_user=""': 'keystore/release_user="' + __import__("os").environ["RELEASE_KEY_ALIAS"] + '"',
+              'keystore/release_password=""': 'keystore/release_password="' + __import__("os").environ["RELEASE_KEY_PASSWORD"] + '"',
+          }
+          for old, new in replacements.items():
+              if old not in data:
+                  raise SystemExit("Missing expected export setting: " + old)
+              data = data.replace(old, new, 1)
+          path.write_text(data)
+          PY
+          mkdir -p godot/build
+          godot --headless --path godot --export-release "Android" build/TheFog.aab
+          test -s build/TheFog.aab
+          rm -f godot/release.keystore
+
+      - name: Upload signed AAB
+        if: ${{ secrets.GODOT_RELEASE_KEYSTORE_BASE64 != '' && secrets.GODOT_RELEASE_KEYSTORE_PASSWORD != '' && secrets.GODOT_RELEASE_KEY_ALIAS != '' && secrets.GODOT_RELEASE_KEY_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: The-Fog-Android-Release-AAB
+          path: godot/build/TheFog.aab
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
