@@ -4,11 +4,16 @@ A separate Godot 4.3 project based on the original story "الضباب الأس�
 
 ## Target
 - Android ARM64, landscape, Godot 4.3 / GL Compatibility.
-- Third-person exploration, flashlight, sprint, evidence collection, enemy pursuit, mobile controls and Arabic story text.
-- The CI workflow downloads the rigged human and environment GLB assets and validates them before exporting a debug APK.
+- Third-person exploration, flashlight, sprint, evidence journal, limited ammunition, mobile controls and Arabic story text.
+- Campaign route: Graven exterior → Police Station → abandoned Metro → St. Mary Hospital → HELIOS facility.
+- Puzzle gates: police records, metro switch sequence A-C-B, patient archive evidence check, and HELIOS relay sequence 001-014-2009.
+- Four finale choices: RESTORE, PURGE, TRANSFER, and SEPARATE.
+- Enemy awareness includes line-of-sight checks and investigation of the last known player position.
 
 ## Build
-Run the GitHub Actions workflow **Build BLACK FOG Android APK**. The APK is a QA/debug build, not a Play Store release.
+Run the GitHub Actions workflow **Build BLACK FOG Android APK**. It downloads the character/environment GLB assets, imports and runs the project headlessly, validates campaign code markers, exports a debug APK, and uploads it as an artifact.
 
-## Important
-The 1 GB figure is a maximum allowance, not a target to fill. The first playable build uses optimized assets and procedural environment details. Final visual quality, frame rate, touch usability, and thermal behavior must still be checked on a physical Android device.
+## Visual and QA status
+Interior rooms are currently procedural geometry with collision, props, lights, signs and room-specific layouts. The narrative transitions are in-engine fade cards rather than fully animated cinematics. Enemy navigation is direct pursuit rather than a navigation-mesh system. The complete remaining story chapters and physical-device performance certification are not yet finished.
+
+The APK produced by CI is an installable QA/debug build, not a Play Store release. Check frame rate, thermal behavior, controls and visual quality on a physical Android device before distribution.
