@@ -72,7 +72,7 @@ func _process(_delta: float) -> void:
             nearest_interaction = item
     interaction_button.visible = not nearest_interaction.is_empty()
     if interaction_button.visible:
-        interaction_button.text = "تفاعل — " + str(nearest_interaction.label)
+        interaction_button.text = "تفاعل"
         var legacy_button := game.get("interact_button") as Button
         if is_instance_valid(legacy_button):
             legacy_button.visible = false
