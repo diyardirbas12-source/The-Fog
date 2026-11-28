@@ -56,8 +56,7 @@ func _ready() -> void:
     _build_overlay_ui()
     _start_ambient_audio()
     get_tree().paused = true
-    if not OS.has_feature("mobile"):
-        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _build_world() -> void:
     var world_env := WorldEnvironment.new()
@@ -835,6 +834,8 @@ func _add_overlay_panel(overlay: ColorRect, heading: String, description: String
 func _start_game() -> void:
     title_overlay.visible = false
     get_tree().paused = false
+    if not OS.has_feature("mobile"):
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _toggle_pause() -> void:
     if game_finished or title_overlay.visible:
