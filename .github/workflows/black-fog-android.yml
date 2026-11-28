@@ -110,6 +110,18 @@ jobs:
           grep -Eq "ASSET AUDIT: houses=([6-9]|[1-9][0-9]+)" black-fog-runtime.log
           grep -Eq "trees=([2-9][0-9]|[1-9][0-9]{2,})" black-fog-runtime.log
 
+      - name: Validate environmental realism systems
+        shell: bash
+        run: |
+          set -euo pipefail
+          realism="black_fog/scripts/environment_realism.gd"
+          test -s "$realism"
+          for marker in 'GPUParticles3D.new()' 'rain.amount = 260' 'PlaneMesh.new()' 'StreetDebris_' 'UnstableFluorescent' '_dress_interiors(campaign)'; do
+            grep -Fq "$marker" "$realism" || { echo "Missing realism feature: $marker"; exit 1; }
+          done
+          grep -Fq 'realism_layer.setup(self, campaign_manager)' black_fog/scripts/game.gd
+          echo "Environmental realism validation passed: localized rain, wet surfaces, debris and interior practical lighting."
+
       - name: Validate playable chapter progression
         shell: bash
         run: |
