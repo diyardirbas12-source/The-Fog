@@ -630,7 +630,9 @@ func _interact() -> void:
         if clues_found==1:
             enemy_active=true
             enemy.visible=true
-            _set_message("صوت إطلاق رصاصة يتردد في الشارع. شيء ما سمعك. "+str(data["text"]))
+            enemy_target_position=player.global_position
+            enemy_alert_timer=6.0
+            _set_message("صوت خطوات ثقيلة يقترب من بين السيارات. شيء ما سمعك. "+str(data["text"]))
         elif clues_found==3:
             _set_message("تم فتح مسار المستشفى. المخلوق بدأ يطاردك.")
         elif clues_found==CLUE_TOTAL:
