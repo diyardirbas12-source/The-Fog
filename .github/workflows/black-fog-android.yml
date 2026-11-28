@@ -117,7 +117,7 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p black_fog/build
-          godot --headless --verbose --path black_fog --export-debug "Android" black_fog/build/BlackFog.apk
+          godot --headless --verbose --path black_fog --export-debug "Android" "$GITHUB_WORKSPACE/black_fog/build/BlackFog.apk"
           test -s black_fog/build/BlackFog.apk
           ls -lh black_fog/build/BlackFog.apk
 
