@@ -408,6 +408,56 @@ func _fit_model_to_height(model: Node3D, target_height: float) -> void:
     model.position += Vector3(-combined.get_center().x, -combined.position.y, -combined.get_center().z) * factor
     print("MODEL FIT VERIFIED: ", model.name, " height=", snappedf(combined.size.y * factor, 0.01))
 
+func _enhance_hero_materials(root: Node) -> void:
+    # Preserve the artist's albedo/normal textures while making cloth and skin
+    # respond more naturally to the village's low-key lighting.
+    for child in root.get_children():
+        if child is MeshInstance3D:
+            var mesh_instance := child as MeshInstance3D
+            if mesh_instance.mesh != null:
+                for surface in range(mesh_instance.mesh.get_surface_count()):
+                    var source := mesh_instance.get_active_material(surface)
+                    if source is StandardMaterial3D:
+                        var material := (source as StandardMaterial3D).duplicate() as StandardMaterial3D
+                        material.roughness = clampf(material.roughness, 0.62, 0.92)
+                        material.metallic = minf(material.metallic, 0.08)
+                        material.specular = 0.32
+                        mesh_instance.set_surface_override_material(surface, material)
+        _enhance_hero_materials(child)
+
+func _add_hero_field_gear(root: Node3D) -> void:
+    # Subtle survival gear helps the protagonist read as a person exploring
+    # abandoned buildings, without replacing the imported body or its rig.
+    var pack := MeshInstance3D.new()
+    pack.name = "Worn field backpack"
+    var pack_mesh := BoxMesh.new()
+    pack_mesh.size = Vector3(0.34, 0.46, 0.17)
+    pack.mesh = pack_mesh
+    pack.position = Vector3(0.0, 1.13, 0.19)
+    var pack_material := _mat(Color(0.075, 0.065, 0.047), 0.96)
+    pack.material_override = pack_material
+    root.add_child(pack)
+
+    for side in [-1.0, 1.0]:
+        var strap := MeshInstance3D.new()
+        strap.name = "Backpack shoulder strap"
+        var strap_mesh := BoxMesh.new()
+        strap_mesh.size = Vector3(0.075, 0.48, 0.055)
+        strap.mesh = strap_mesh
+        strap.position = Vector3(side * 0.19, 1.35, 0.035)
+        strap.rotation.z = side * -0.16
+        strap.material_override = pack_material
+        root.add_child(strap)
+
+    var pouch := MeshInstance3D.new()
+    pouch.name = "Utility evidence pouch"
+    var pouch_mesh := BoxMesh.new()
+    pouch_mesh.size = Vector3(0.20, 0.15, 0.10)
+    pouch.mesh = pouch_mesh
+    pouch.position = Vector3(0.23, 0.79, -0.015)
+    pouch.material_override = _mat(Color(0.12, 0.095, 0.06), 0.9)
+    root.add_child(pouch)
+
 func _find_animation_player(node: Node) -> AnimationPlayer:
     if node is AnimationPlayer:
         return node as AnimationPlayer
@@ -623,15 +673,17 @@ func _build_player() -> void:
     capsule.shape = capsule_shape
     capsule.position.y = 0.88
     player.add_child(capsule)
-    player_visual = _instantiate_model("res://assets/hero_realistic_man.glb", player, Vector3.ZERO, Vector3.ONE, "Hero - textured rigged human")
+    player_visual = _instantiate_model("res://assets/hero_casual_man.glb", player, Vector3.ZERO, Vector3.ONE, "Hero - textured rigged human")
     if player_visual == null:
-        push_error("HERO MODEL FAILED TO LOAD: hero_realistic_man.glb. Check the asset download and import step.")
+        push_error("HERO MODEL FAILED TO LOAD: hero_casual_man.glb. Check the asset download and import step.")
     else:
-        print("HERO MODEL LOADED: ", player_visual.get_class(), " / ", player_visual.name, " / realistic PBR CC0 human")
+        print("HERO MODEL LOADED: ", player_visual.get_class(), " / ", player_visual.name, " / textured rigged human")
     if player_visual != null:
         _fit_model_to_height(player_visual, 1.80)
         player_visual.rotation.y = PI
         player_animation = _find_animation_player(player_visual)
+        _enhance_hero_materials(player_visual)
+        _add_hero_field_gear(player_visual)
         _play_animation_if_available(player_animation, "idle")
     else:
         # Detailed low-poly fallback with human proportions and readable face.
