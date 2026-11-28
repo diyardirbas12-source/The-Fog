@@ -23,8 +23,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p godot/assets
-          curl -fL --retry 3 --retry-delay 2 "https://tevy.dev/models/casual-walker/v1/lod1.glb" -o godot/assets/casual_walker_lod1.glb
+          curl -fL --retry 3 --retry-delay 2 "https://tevy.dev/models/casual-walker/v1/lod0.glb" -o godot/assets/casual_walker_lod0.glb
           curl -fL --retry 3 --retry-delay 2 "https://tevy.dev/models/village-house/v2/lod1.glb" -o godot/assets/village_house_lod1.glb
+          curl -fL --retry 3 --retry-delay 2 "https://tevy.dev/models/red-cottage/v2/lod1.glb" -o godot/assets/red_cottage_lod1.glb
+          curl -fL --retry 3 --retry-delay 2 "https://tevy.dev/models/timber-frame-house/v1/lod2.glb" -o godot/assets/timber_frame_house_lod2.glb
           curl -fL --retry 3 --retry-delay 2 "https://tevy.dev/models/norway-spruce/v1/lod2.glb" -o godot/assets/norway_spruce_lod2.glb
           curl -fL --retry 3 --retry-delay 2 "https://tevy.dev/models/spooky-tree/v1/lod2.glb" -o godot/assets/spooky_tree_lod2.glb
           for asset in godot/assets/*.glb; do
