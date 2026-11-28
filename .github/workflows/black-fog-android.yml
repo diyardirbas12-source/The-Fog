@@ -104,7 +104,10 @@ jobs:
           godot --headless --editor --path black_fog --quit 2>&1 | tee black-fog-import.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource|Error importing" black-fog-import.log; then exit 1; fi
           godot --headless --path black_fog --quit-after 5 2>&1 | tee black-fog-runtime.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource|HERO MODEL FAILED" black-fog-runtime.log; then exit 1; fi
+          if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource|HERO MODEL FAILED|ERROR:" black-fog-runtime.log; then
+            echo "Godot runtime emitted an engine/script error."
+            exit 1
+          fi
           grep -q "HERO MODEL LOADED" black-fog-runtime.log
           grep -q "MODEL GEOMETRY VERIFIED" black-fog-runtime.log
           grep -Eq "ASSET AUDIT: houses=([6-9]|[1-9][0-9]+)" black-fog-runtime.log
