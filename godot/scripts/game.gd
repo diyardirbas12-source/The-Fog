@@ -282,7 +282,7 @@ func _make_house(pos: Vector3, size: Vector3, wall_color: Color, variant: int) -
     var front_width := (size.x - door_w) * 0.5
     _make_box("Front wall left", Vector3(pos.x - (door_w + front_width) * 0.5, size.y * 0.5, front_z), Vector3(front_width, size.y, wall_t), wall, true)
     _make_box("Front wall right", Vector3(pos.x + (door_w + front_width) * 0.5, size.y * 0.5, front_z), Vector3(front_width, size.y, wall_t), wall, true)
-    _make_box("Front wall above door", Vector3(pos.x, size.y - 0.35, front_z), Vector3(door_w, 0.7, wall_t), wall, true)
+    _make_box("Front wall above door", Vector3(pos.x, size.y - 1.42, front_z), Vector3(door_w, 2.84, wall_t), wall, true)
 
     # Roof planes, ridge cap and exposed timber fascia.
     var roof_left := _make_box("Sloped roof left", pos + Vector3(-size.x * 0.25, size.y + 0.72, 0), Vector3(size.x * 0.78, 0.24, size.z + 0.9), roof_mat)
@@ -525,7 +525,7 @@ func _build_story() -> void:
 
     var exit_marker := OmniLight3D.new()
     exit_marker.name = "Final destination glow"
-    exit_marker.position = Vector3(21.0, 2.2, 15.0)
+    exit_marker.position = Vector3(13.0, 2.2, 15.0)
     exit_marker.light_color = Color(0.78, 0.56, 0.34)
     exit_marker.light_energy = 0.8
     exit_marker.omni_range = 5.0
@@ -624,7 +624,7 @@ func _interact() -> void:
                 monster.visible = true
             if clues_found == CLUE_COUNT:
                 prompt_label.text = "وصلت إلى المنزل ذي الضوء عند نهاية الطريق"
-    elif clues_found == CLUE_COUNT and player.global_position.distance_to(Vector3(21, 0, 15)) < 5.0:
+    elif clues_found == CLUE_COUNT and player.global_position.distance_to(Vector3(13, 0, 15)) < 5.0:
         _finish_game()
 
 func _finish_game() -> void:
