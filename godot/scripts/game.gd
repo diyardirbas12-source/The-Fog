@@ -88,14 +88,14 @@ func _build_world() -> void:
     sky.sky_material = sky_mat
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    env.ambient_light_energy = 1.15
+    env.ambient_light_energy = 0.82
     env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.tonemap_exposure = 1.2
     env.fog_enabled = true
-    env.fog_light_color = Color(0.22, 0.27, 0.31)
-    env.fog_density = 0.0052
-    env.fog_sky_affect = 0.72
+    env.fog_light_color = Color(0.29, 0.34, 0.40)
+    env.fog_density = 0.0085
+    env.fog_sky_affect = 0.86
     env.adjustment_enabled = true
     env.adjustment_contrast = 1.12
     env.adjustment_saturation = 0.82
@@ -105,7 +105,7 @@ func _build_world() -> void:
     var moon := DirectionalLight3D.new()
     moon.rotation_degrees = Vector3(-42, -32, 0)
     moon.light_color = Color(0.62, 0.72, 0.92)
-    moon.light_energy = 1.25
+    moon.light_energy = 1.05
     moon.shadow_enabled = true
     moon.directional_shadow_max_distance = 65.0
     add_child(moon)
@@ -503,24 +503,45 @@ func _build_player() -> void:
         player_animation = _find_animation_player(player_visual)
         _play_animation_if_available(player_animation, "idle")
     else:
-        var coat := _player_part(player, Vector3(0, 1.12, 0), Vector3(0.62, 0.92, 0.38), Color(0.055, 0.075, 0.09), "Weathered coat")
-        coat.scale = Vector3(1.0, 1.0, 0.88)
-        var head := _player_part(player, Vector3(0, 1.83, 0), Vector3(0.34, 0.40, 0.34), Color(0.38, 0.29, 0.23), "Head", true)
-        head.scale = Vector3(0.88, 1.12, 0.9)
-        _player_part(player, Vector3(0, 2.02, 0.015), Vector3(0.37, 0.22, 0.37), Color(0.025, 0.032, 0.04), "Hood", true)
-        left_arm = _player_part(player, Vector3(-0.39, 1.16, 0), Vector3(0.19, 0.78, 0.20), Color(0.045, 0.06, 0.075), "Left sleeve")
-        right_arm = _player_part(player, Vector3(0.39, 1.16, 0), Vector3(0.19, 0.78, 0.20), Color(0.045, 0.06, 0.075), "Right sleeve")
-        left_leg = _player_part(player, Vector3(-0.17, 0.43, 0), Vector3(0.23, 0.72, 0.24), Color(0.035, 0.04, 0.045), "Left leg")
-        right_leg = _player_part(player, Vector3(0.17, 0.43, 0), Vector3(0.23, 0.72, 0.24), Color(0.035, 0.04, 0.045), "Right leg")
-        _player_part(player, Vector3(-0.17, 0.12, -0.035), Vector3(0.25, 0.20, 0.38), Color(0.025, 0.028, 0.03), "Left boot")
-        _player_part(player, Vector3(0.17, 0.12, -0.035), Vector3(0.25, 0.20, 0.38), Color(0.025, 0.028, 0.03), "Right boot")
+        # Detailed low-poly fallback with human proportions and readable face.
+        # This is used only if the rigged GLB cannot be imported at runtime.
+        var coat_mat := _mat(Color(0.045, 0.065, 0.082), 0.94)
+        var trouser_mat := _mat(Color(0.025, 0.032, 0.041), 0.98)
+        var skin_mat := _mat(Color(0.42, 0.30, 0.23), 0.88)
+        var leather_mat := _mat(Color(0.075, 0.043, 0.028), 0.82)
+        var coat := _player_part(player, Vector3(0, 1.12, 0), Vector3(0.48, 0.92, 0.31), Color(0.045, 0.065, 0.082), "Long weathered coat")
+        coat.material_override = coat_mat
+        _player_part(player, Vector3(0, 0.69, 0), Vector3(0.40, 0.18, 0.29), Color(0.035, 0.045, 0.055), "Coat hem")
+        var neck := _player_part(player, Vector3(0, 1.66, 0), Vector3(0.16, 0.20, 0.16), Color(0.42, 0.30, 0.23), "Neck", true)
+        neck.material_override = skin_mat
+        var head := _player_part(player, Vector3(0, 1.84, 0), Vector3(0.27, 0.34, 0.25), Color(0.42, 0.30, 0.23), "Human head", true)
+        head.material_override = skin_mat
+        _player_part(player, Vector3(0, 2.00, 0.035), Vector3(0.29, 0.16, 0.27), Color(0.025, 0.022, 0.020), "Short dark hair", true)
+        _player_part(player, Vector3(0, 1.88, 0.132), Vector3(0.055, 0.07, 0.055), Color(0.36, 0.24, 0.18), "Nose", true)
+        var eye_mat := _mat(Color(0.018, 0.022, 0.026), 0.35)
+        _player_part(player, Vector3(-0.085, 1.91, 0.118), Vector3(0.035, 0.025, 0.018), Color(0.018, 0.022, 0.026), "Left eye", true).material_override = eye_mat
+        _player_part(player, Vector3(0.085, 1.91, 0.118), Vector3(0.035, 0.025, 0.018), Color(0.018, 0.022, 0.026), "Right eye", true).material_override = eye_mat
+        _player_part(player, Vector3(0, 1.78, 0.125), Vector3(0.11, 0.018, 0.018), Color(0.12, 0.055, 0.045), "Mouth")
+        left_arm = _player_part(player, Vector3(-0.31, 1.15, 0), Vector3(0.15, 0.69, 0.16), Color(0.045, 0.065, 0.082), "Left coat sleeve")
+        right_arm = _player_part(player, Vector3(0.31, 1.15, 0), Vector3(0.15, 0.69, 0.16), Color(0.045, 0.065, 0.082), "Right coat sleeve")
+        _player_part(player, Vector3(-0.31, 0.77, 0.01), Vector3(0.12, 0.13, 0.12), Color(0.42, 0.30, 0.23), "Left hand", true).material_override = skin_mat
+        _player_part(player, Vector3(0.31, 0.77, 0.01), Vector3(0.12, 0.13, 0.12), Color(0.42, 0.30, 0.23), "Right hand", true).material_override = skin_mat
+        _player_part(player, Vector3(0, 1.08, -0.17), Vector3(0.28, 0.46, 0.13), Color(0.09, 0.065, 0.045), "Travel backpack").material_override = leather_mat
+        _player_part(player, Vector3(0, 1.36, -0.17), Vector3(0.31, 0.07, 0.14), Color(0.13, 0.085, 0.05), "Backpack flap").material_override = leather_mat
+        _player_part(player, Vector3(0, 0.72, 0), Vector3(0.43, 0.09, 0.30), Color(0.12, 0.085, 0.045), "Leather belt").material_override = leather_mat
+        left_leg = _player_part(player, Vector3(-0.13, 0.39, 0), Vector3(0.17, 0.62, 0.18), Color(0.025, 0.032, 0.041), "Left trouser leg")
+        right_leg = _player_part(player, Vector3(0.13, 0.39, 0), Vector3(0.17, 0.62, 0.18), Color(0.025, 0.032, 0.041), "Right trouser leg")
+        left_leg.material_override = trouser_mat
+        right_leg.material_override = trouser_mat
+        _player_part(player, Vector3(-0.13, 0.10, -0.035), Vector3(0.20, 0.17, 0.31), Color(0.025, 0.022, 0.018), "Left leather boot")
+        _player_part(player, Vector3(0.13, 0.10, -0.035), Vector3(0.20, 0.17, 0.31), Color(0.025, 0.022, 0.018), "Right leather boot")
     camera_pivot = Node3D.new()
     camera_pivot.position.y = 1.55
     player.add_child(camera_pivot)
     camera = Camera3D.new()
-    camera.position = Vector3(0, 0.55, 5.6)
+    camera.position = Vector3(0, 0.62, 5.0)
     camera.current = true
-    camera.fov = 68
+    camera.fov = 64
     camera_pivot.add_child(camera)
     camera.look_at(Vector3(0, 0.65, 0), Vector3.UP)
     flashlight = SpotLight3D.new()
