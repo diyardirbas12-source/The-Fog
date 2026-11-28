@@ -118,6 +118,18 @@ jobs:
           grep -Fq 'player.global_position.distance_to(Vector3(38,0,35))<9.0' black_fog/scripts/game.gd
           echo "Chapter progression checks passed: final evidence and hospital entrance are reachable."
 
+      - name: Validate campaign locations, puzzles and endings
+        shell: bash
+        run: |
+          set -euo pipefail
+          campaign="black_fog/scripts/campaign_expansion.gd"
+          test -s "$campaign"
+          for marker in 'Interior_police' 'Interior_metro' 'Interior_hospital' 'Interior_helios' 'METRO_ORDER' 'HELIOS_ORDER' 'RESTORE' 'PURGE' 'TRANSFER' 'SEPARATE' 'PhysicsRayQueryParameters3D'; do
+            grep -Fq "$marker" "$campaign" || { echo "Missing campaign feature: $marker"; exit 1; }
+          done
+          grep -Fq 'campaign_manager.setup(self)' black_fog/scripts/game.gd
+          echo "Campaign validation passed: four interiors, puzzle gates, four endings and perception logic are present."
+
       - name: Create temporary debug keystore
         run: |
           keytool -genkeypair -v -keystore black_fog/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
