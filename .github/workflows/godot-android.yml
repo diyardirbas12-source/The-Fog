@@ -36,6 +36,49 @@ jobs:
           done
           sha256sum godot/assets/*.glb | tee godot/assets/SHA256SUMS.txt
 
+      - name: Set up Node.js for GLB compatibility conversion
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Convert compressed GLB assets to Godot-compatible files
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer
+          mkdir -p scripts
+          cat > scripts/convert-glb.mjs <<'EOF'
+          import { NodeIO } from '@gltf-transform/core';
+          import { EXTMeshoptCompression, KHRONOS_EXTENSIONS } from '@gltf-transform/extensions';
+          import { dequantize } from '@gltf-transform/functions';
+          import { MeshoptDecoder } from 'meshoptimizer';
+
+          const input = process.argv[2];
+          const output = process.argv[3];
+          if (!input || !output) throw new Error('Usage: node convert-glb.mjs input.glb output.glb');
+          await MeshoptDecoder.ready;
+          const io = new NodeIO()
+            .registerExtensions([...KHRONOS_EXTENSIONS, EXTMeshoptCompression])
+            .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+          const document = await io.read(input);
+          await document.transform(dequantize());
+          for (const extension of document.getRoot().listExtensionsUsed()) {
+            if (extension.extensionName === 'EXT_meshopt_compression') extension.dispose();
+          }
+          await io.write(output, document);
+          console.log('Converted for Godot:', input, '=>', output);
+          EOF
+          for asset in godot/assets/*.glb; do
+            converted="${asset%.glb}_godot.glb"
+            node scripts/convert-glb.mjs "$asset" "$converted"
+            mv "$converted" "$asset"
+            if grep -aEq 'EXT_meshopt_compression|KHR_mesh_quantization' "$asset"; then
+              echo "Unsupported compression extension remains in $asset"
+              exit 1
+            fi
+            echo "Godot-compatible GLB: $asset ($(du -h "$asset" | cut -f1))"
+          done
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -75,15 +118,17 @@ jobs:
           set -o pipefail
           godot --version
           godot --headless --editor --path godot --quit 2>&1 | tee godot-editor-check.log
-          if grep -E "SCRIPT ERROR|Parse Error" godot-editor-check.log; then
-            echo "Godot script validation failed."
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR: GLTF|Failed loading resource|Error importing" godot-editor-check.log; then
+            echo "Godot script or model import validation failed."
             exit 1
           fi
           godot --headless --path godot --quit-after 5 2>&1 | tee godot-runtime-check.log
-          if grep -E "SCRIPT ERROR|Parse Error" godot-runtime-check.log; then
-            echo "Main scene runtime validation failed."
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR: GLTF|Failed loading resource|Error importing|HERO MODEL FAILED|House asset unavailable|Could not load imported model" godot-runtime-check.log; then
+            echo "Main scene or model runtime validation failed."
             exit 1
           fi
+          grep -q "HERO MODEL LOADED" godot-runtime-check.log
+          test "$(grep -c "HOUSE MODEL LOADED" godot-runtime-check.log)" -ge 6
 
       - name: Generate temporary debug keystore
         run: |
