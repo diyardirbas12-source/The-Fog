@@ -6,7 +6,7 @@ config_version=5
 config/name="The Fog Ω"
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
-config/description="A short third-person psychological horror prototype."
+config/description="A third-person psychological horror game set in a fogbound village."
 
 [display]
 window/size/viewport_width=1280
