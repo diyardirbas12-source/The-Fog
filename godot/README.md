@@ -1,20 +1,21 @@
-# The Fog Ω — Godot 4 prototype
+# THE FOG Ω — playable vertical-slice prototype
 
-This is the Godot 4 implementation, kept in the `godot/` directory so it does not overwrite the original Unity project at the repository root.
+Godot 4.3 · Android ARM64 · Landscape · Third-person psychological horror
 
-## Current prototype
-- Procedurally generated foggy village blockout.
-- Third-person player and follow camera.
-- Flashlight.
-- Keyboard controls for desktop testing.
-- Touch drag controls for Android.
-- Android export preset targeting ARM64.
+## Current playable systems
+- Foggy village environment generated from meshes and procedural materials.
+- Third-person camera, mobile touch movement/look, keyboard support.
+- Flashlight toggle and sprint button.
+- Basic procedural walk cycle for the player placeholder.
+- Three collectible story clues with proximity interaction.
+- A simple pursuer activated after the first clue.
+- Short chapter objective and ending trigger.
+- Android landscape export preset and GitHub Actions APK build.
 
-The environment currently uses primitive geometry. Character animation, story events, sound design, collision refinement, and optimization are future milestones.
+## Important scope and limitations
+This is a playable prototype/vertical slice, not a finished commercial game. Characters and buildings are still procedural low-poly geometry; there are no imported professional character models, motion-captured animations, voice acting, authored soundtrack, cinematic cutscenes, save slots, localization menu, or device-specific performance certification yet. The pursuer is a simple prototype AI, not a complete stealth/navigation system.
 
-## Cloud Android build
-GitHub Actions workflow: **Build The Fog Godot Android APK**.
+## Build from Chrome
+Open the repository Actions tab and run **Build The Fog Godot Android APK**, or push a change under `godot/`. Download the `The-Fog-Android-APK` artifact after the job succeeds.
 
-It runs on pushes affecting `godot/` or can be started manually from the Actions tab. On success, download the artifact named `The-Fog-Android-APK`.
-
-The first build is a debug-signed prototype APK, not a Play Store release.
+The artifact is a debug-signed APK for testing. A release build requires a private release keystore and secure signing secrets; never commit those secrets to the repository.
