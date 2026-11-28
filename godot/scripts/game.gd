@@ -125,11 +125,14 @@ func _build_world() -> void:
     _make_house(Vector3(-30, 0, -31), Vector3(10, 5.3, 9), Color(0.27, 0.25, 0.22), 4)
     _make_house(Vector3(31, 0, 30), Vector3(9, 5.0, 10), Color(0.28, 0.25, 0.22), 5)
 
-    for i in range(38):
-        var x := float((i * 19) % 96) - 48.0
-        var z := float((i * 31) % 96) - 48.0
-        if abs(x) > 7.0 and abs(z) > 7.0 and not (abs(x) < 20.0 and abs(z) < 25.0):
-            _make_tree(Vector3(x, 0, z), 0.75 + float(i % 5) * 0.12)
+    # Denser woodland perimeter while preserving the village play space.
+    for i in range(66):
+        var x := float((i * 37) % 112) - 56.0
+        var z := float((i * 53) % 112) - 56.0
+        var outside_center := abs(x) > 22.0 or abs(z) > 28.0
+        var away_from_roads := abs(x) > 5.5 and abs(x + 16.0) > 3.5
+        if outside_center and away_from_roads:
+            _make_tree(Vector3(x, 0, z), 0.82 + float(i % 6) * 0.11)
 
     _make_lamppost(Vector3(-5.0, 0, -8))
     _make_lamppost(Vector3(5.0, 0, -25))
@@ -325,6 +328,36 @@ func _instantiate_model(path: String, parent: Node, pos: Vector3, model_scale: V
     parent.add_child(instance)
     return instance
 
+# Normalize imported GLB meshes to consistent real-world dimensions.
+func _fit_model_to_height(model: Node3D, target_height: float) -> void:
+    var combined := AABB()
+    var has_geometry := false
+    var stack: Array[Node] = [model]
+    while not stack.is_empty():
+        var current: Node = stack.pop_back()
+        if current is MeshInstance3D:
+            var mesh_instance := current as MeshInstance3D
+            if mesh_instance.mesh != null:
+                var box := mesh_instance.get_aabb()
+                for x in [box.position.x, box.end.x]:
+                    for y in [box.position.y, box.end.y]:
+                        for z in [box.position.z, box.end.z]:
+                            var p := model.global_transform.affine_inverse() * (mesh_instance.global_transform * Vector3(x, y, z))
+                            if not has_geometry:
+                                combined = AABB(p, Vector3.ZERO)
+                                has_geometry = true
+                            else:
+                                combined = combined.expand(p)
+        for child in current.get_children():
+            stack.append(child)
+    if not has_geometry or combined.size.y <= 0.001:
+        push_warning("Cannot normalize imported model: " + model.name)
+        return
+    var factor := target_height / combined.size.y
+    model.scale = Vector3.ONE * factor
+    model.position += Vector3(-combined.get_center().x, -combined.position.y, -combined.get_center().z) * factor
+    print("MODEL FIT VERIFIED: ", model.name, " height=", snappedf(combined.size.y * factor, 0.01))
+
 func _find_animation_player(node: Node) -> AnimationPlayer:
     if node is AnimationPlayer:
         return node as AnimationPlayer
@@ -386,6 +419,7 @@ func _make_house(pos: Vector3, size: Vector3, wall_color: Color, variant: int) -
     var imported_house := _instantiate_model(house_path, self, pos, Vector3.ONE * house_scale, "Imported old European cottage")
     if imported_house != null:
         imported_house_count += 1
+        _fit_model_to_height(imported_house, collision_size.y)
         print("HOUSE MODEL LOADED: ", house_path)
         _add_house_collision(pos, collision_size)
         return
@@ -439,6 +473,7 @@ func _make_tree(pos: Vector3, scale_factor: float) -> void:
     var imported_tree := _instantiate_model(tree_path, self, pos, Vector3.ONE * tree_scale * scale_factor, "Imported village tree")
     if imported_tree != null:
         imported_tree_count += 1
+        _fit_model_to_height(imported_tree, (8.5 if use_dead_tree else 9.5) * scale_factor)
         print("TREE MODEL LOADED: ", tree_path)
         imported_tree.rotation.y = deg_to_rad(float(int(abs(pos.x * 11.0 + pos.z * 7.0)) % 360))
         return
@@ -530,6 +565,7 @@ func _build_player() -> void:
     else:
         print("HERO MODEL LOADED: ", player_visual.get_class(), " / ", player_visual.name)
     if player_visual != null:
+        _fit_model_to_height(player_visual, 1.82)
         player_visual.rotation.y = PI
         player_animation = _find_animation_player(player_visual)
         _play_animation_if_available(player_animation, "idle")
