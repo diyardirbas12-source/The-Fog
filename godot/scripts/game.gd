@@ -327,6 +327,19 @@ func _populate_village_details() -> void:
     _make_box("Abandoned wooden crate", Vector3(7.5, 0.38, -7.0), Vector3(0.85, 0.76, 0.85), wood)
     _make_box("Abandoned wooden crate", Vector3(8.35, 0.28, -7.3), Vector3(0.62, 0.56, 0.62), wood)
 
+func _remove_empty_mesh_instances(node: Node) -> int:
+    # Some imported GLB scenes contain placeholder MeshInstance3D nodes with no mesh.
+    # Remove them before attaching the scene to the live tree; the headless renderer
+    # otherwise reports mesh_get_surface_count(null) during scene teardown.
+    var removed := 0
+    for child in node.get_children():
+        removed += _remove_empty_mesh_instances(child)
+        if child is MeshInstance3D and (child as MeshInstance3D).mesh == null:
+            node.remove_child(child)
+            child.free()
+            removed += 1
+    return removed
+
 func _count_model_meshes(node: Node) -> int:
     var count := 0
     if node is MeshInstance3D:
@@ -349,6 +362,9 @@ func _instantiate_model(path: String, parent: Node, pos: Vector3, model_scale: V
     if instance == null:
         push_error("MODEL ROOT IS NOT NODE3D: " + path)
         return null
+    var empty_mesh_nodes := _remove_empty_mesh_instances(instance)
+    if empty_mesh_nodes > 0:
+        print("MODEL SANITIZE: removed ", empty_mesh_nodes, " empty mesh placeholder(s) from ", path)
     var mesh_count := _count_model_meshes(instance)
     if mesh_count <= 0:
         push_error("MODEL HAS NO VALID MESH GEOMETRY: " + path)
