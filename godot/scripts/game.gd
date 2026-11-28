@@ -71,8 +71,11 @@ func _build_world() -> void:
     env.tonemap_exposure = 1.2
     env.fog_enabled = true
     env.fog_light_color = Color(0.22, 0.27, 0.31)
-    env.fog_density = 0.0038
-    env.fog_sky_affect = 0.65
+    env.fog_density = 0.0052
+    env.fog_sky_affect = 0.72
+    env.adjustment_enabled = true
+    env.adjustment_contrast = 1.12
+    env.adjustment_saturation = 0.82
     world_env.environment = env
     add_child(world_env)
 
@@ -285,26 +288,44 @@ func _make_house(pos: Vector3, size: Vector3, wall_color: Color, variant: int) -
     _make_box("Doorstep", pos + Vector3(0, 0.12, front_z - pos.z + 0.55), Vector3(1.8, 0.24, 0.8), _mat(Color(0.25, 0.24, 0.21)))
 
 func _make_tree(pos: Vector3, scale_factor: float) -> void:
+    var bark := _weathered_material(Color(0.105, 0.068, 0.045), 13.0)
+    var leaf_colors := [Color(0.035, 0.065, 0.047), Color(0.045, 0.078, 0.052), Color(0.055, 0.083, 0.055), Color(0.028, 0.052, 0.041)]
     var trunk := MeshInstance3D.new()
     var trunk_mesh := CylinderMesh.new()
-    trunk_mesh.top_radius = 0.14 * scale_factor
-    trunk_mesh.bottom_radius = 0.28 * scale_factor
-    trunk_mesh.height = 3.6 * scale_factor
+    trunk_mesh.top_radius = 0.10 * scale_factor
+    trunk_mesh.bottom_radius = 0.30 * scale_factor
+    trunk_mesh.height = 4.8 * scale_factor
     trunk.mesh = trunk_mesh
-    trunk.position = pos + Vector3(0, 1.8 * scale_factor, 0)
-    trunk.material_override = _mat(Color(0.105, 0.075, 0.055))
+    trunk.position = pos + Vector3(0, 2.4 * scale_factor, 0)
+    trunk.material_override = bark
     add_child(trunk)
-    for j in range(9):
+    for branch_index in range(5):
+        var angle := float(branch_index) * TAU / 5.0 + 0.35
+        var branch := MeshInstance3D.new()
+        var branch_mesh := CylinderMesh.new()
+        branch_mesh.top_radius = 0.035 * scale_factor
+        branch_mesh.bottom_radius = 0.095 * scale_factor
+        branch_mesh.height = 2.0 * scale_factor
+        branch.mesh = branch_mesh
+        var outward := Vector3(cos(angle), 0.8, sin(angle)).normalized()
+        branch.position = pos + Vector3(0, 2.7 * scale_factor, 0) + outward * 0.72 * scale_factor
+        branch.look_at(branch.position + outward, Vector3.UP)
+        branch.material_override = bark
+        add_child(branch)
+    for j in range(13):
         var crown := MeshInstance3D.new()
         var foliage := SphereMesh.new()
-        foliage.radius = (0.72 + float(j % 3) * 0.16) * scale_factor
+        foliage.radius = 0.78 * scale_factor
         foliage.height = 1.65 * scale_factor
+        foliage.radial_segments = 12
+        foliage.rings = 8
         crown.mesh = foliage
-        var angle := float(j) * 0.72
-        crown.position = pos + Vector3(cos(angle) * 0.8 * scale_factor, (3.0 + float(j % 4) * 0.42) * scale_factor, sin(angle) * 0.65 * scale_factor)
-        crown.material_override = _mat(Color(0.045 + float(j % 3) * 0.012, 0.075 + float(j % 2) * 0.018, 0.055))
+        var angle := float(j) * 2.399
+        var ring := 0.45 + float(j % 4) * 0.34
+        crown.position = pos + Vector3(cos(angle) * ring * scale_factor, (3.15 + float(j % 5) * 0.34) * scale_factor, sin(angle) * ring * scale_factor)
+        crown.scale = Vector3(1.0 + float(j % 3) * 0.13, 0.72 + float(j % 2) * 0.18, 0.92 + float(j % 4) * 0.06)
+        crown.material_override = _mat(leaf_colors[j % leaf_colors.size()])
         add_child(crown)
-
 func _make_lamppost(pos: Vector3) -> void:
     var pole := MeshInstance3D.new()
     var pole_mesh := CylinderMesh.new()
@@ -342,7 +363,6 @@ func _build_player() -> void:
     player.name = "Player"
     player.position = Vector3(0, 0.2, 24)
     add_child(player)
-
     var capsule := CollisionShape3D.new()
     var capsule_shape := CapsuleShape3D.new()
     capsule_shape.radius = 0.34
@@ -350,15 +370,17 @@ func _build_player() -> void:
     capsule.shape = capsule_shape
     capsule.position.y = 0.88
     player.add_child(capsule)
-
-    # Simple human-shaped placeholder rather than a single capsule silhouette.
-    _player_part(player, Vector3(0, 1.12, 0), Vector3(0.62, 0.82, 0.34), Color(0.10, 0.13, 0.16), "Coat")
-    _player_part(player, Vector3(0, 1.78, 0), Vector3(0.34, 0.36, 0.34), Color(0.56, 0.43, 0.32), "Head", true)
-    left_arm = _player_part(player, Vector3(-0.39, 1.12, 0), Vector3(0.18, 0.75, 0.2), Color(0.09, 0.11, 0.13), "Left arm")
-    right_arm = _player_part(player, Vector3(0.39, 1.12, 0), Vector3(0.18, 0.75, 0.2), Color(0.09, 0.11, 0.13), "Right arm")
-    left_leg = _player_part(player, Vector3(-0.17, 0.42, 0), Vector3(0.22, 0.68, 0.25), Color(0.045, 0.05, 0.055), "Left leg")
-    right_leg = _player_part(player, Vector3(0.17, 0.42, 0), Vector3(0.22, 0.68, 0.25), Color(0.045, 0.05, 0.055), "Right leg")
-
+    var coat := _player_part(player, Vector3(0, 1.12, 0), Vector3(0.62, 0.92, 0.38), Color(0.055, 0.075, 0.09), "Weathered coat")
+    coat.scale = Vector3(1.0, 1.0, 0.88)
+    var head := _player_part(player, Vector3(0, 1.83, 0), Vector3(0.34, 0.40, 0.34), Color(0.38, 0.29, 0.23), "Head", true)
+    head.scale = Vector3(0.88, 1.12, 0.9)
+    _player_part(player, Vector3(0, 2.02, 0.015), Vector3(0.37, 0.22, 0.37), Color(0.025, 0.032, 0.04), "Hood", true)
+    left_arm = _player_part(player, Vector3(-0.39, 1.16, 0), Vector3(0.19, 0.78, 0.20), Color(0.045, 0.06, 0.075), "Left sleeve")
+    right_arm = _player_part(player, Vector3(0.39, 1.16, 0), Vector3(0.19, 0.78, 0.20), Color(0.045, 0.06, 0.075), "Right sleeve")
+    left_leg = _player_part(player, Vector3(-0.17, 0.43, 0), Vector3(0.23, 0.72, 0.24), Color(0.035, 0.04, 0.045), "Left leg")
+    right_leg = _player_part(player, Vector3(0.17, 0.43, 0), Vector3(0.23, 0.72, 0.24), Color(0.035, 0.04, 0.045), "Right leg")
+    _player_part(player, Vector3(-0.17, 0.12, -0.035), Vector3(0.25, 0.20, 0.38), Color(0.025, 0.028, 0.03), "Left boot")
+    _player_part(player, Vector3(0.17, 0.12, -0.035), Vector3(0.25, 0.20, 0.38), Color(0.025, 0.028, 0.03), "Right boot")
     camera_pivot = Node3D.new()
     camera_pivot.position.y = 1.55
     player.add_child(camera_pivot)
@@ -368,7 +390,6 @@ func _build_player() -> void:
     camera.fov = 68
     camera_pivot.add_child(camera)
     camera.look_at(Vector3(0, 0.65, 0), Vector3.UP)
-
     flashlight = SpotLight3D.new()
     flashlight.position = Vector3(0, 0.05, -0.35)
     flashlight.light_color = Color(0.78, 0.86, 1.0)
@@ -383,18 +404,23 @@ func _player_part(parent: Node3D, pos: Vector3, size: Vector3, color: Color, par
     mesh_instance.name = part_name
     if sphere:
         var mesh := SphereMesh.new()
-        mesh.radius = size.x * 0.5
-        mesh.height = size.y
+        mesh.radius = 0.5
+        mesh.height = 1.0
+        mesh.radial_segments = 16
+        mesh.rings = 8
         mesh_instance.mesh = mesh
+        mesh_instance.scale = size
     else:
-        var mesh := BoxMesh.new()
-        mesh.size = size
+        var mesh := CapsuleMesh.new()
+        mesh.radius = minf(size.x, size.z) * 0.5
+        mesh.height = maxf(size.y, mesh.radius * 2.0)
+        mesh.radial_segments = 12
+        mesh.rings = 4
         mesh_instance.mesh = mesh
     mesh_instance.position = pos
     mesh_instance.material_override = _mat(color)
     parent.add_child(mesh_instance)
     return mesh_instance
-
 func _build_ui() -> void:
     var layer := CanvasLayer.new()
     add_child(layer)
