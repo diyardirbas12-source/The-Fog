@@ -40,6 +40,8 @@ var flashlight_on := true
 var message_timer := 0.0
 var enemy_stun := 0.0
 var enemy_cooldown := 0.0
+var enemy_alert_timer := 0.0
+var enemy_target_position := Vector3.ZERO
 var is_game_over := false
 var world_env: WorldEnvironment
 var imported_house_count := 0
@@ -49,11 +51,11 @@ var chapter_started := false
 var evidence_log: Array[String] = []
 
 const CLUES := [
-    {"name":"بطاقة شرطة محترقة","text":"بطاقة من مركز شرطة غرايفن. التاريخ: 2009. الصورة لرجل يشبهك تماماً، لكن الاسم المكتوب هو آدم كول. لا تتذكر أنك عملت هنا قط."},
-    {"name":"شريط إيميلي الصوتي","text":"«آدم، لا تأتِ إلى المستشفى. إنهم لا يعيدون الموتى، بل يصنعون أشخاصاً يتذكرون أنهم عاشوا»."},
-    {"name":"ملف المريض 001","text":"المريض 001: آدم كول، العمر 6 سنوات. حالة الوفاة: مؤكدة. ملاحظة الطبيب: بدأ نمط الذاكرة المستقل بالاستجابة."},
-    {"name":"صورة غرفة العمليات","text":"في الصورة تقف إيميلي أمام أسطوانة زجاجية. خلفها جسد رجل بالغ يحمل وجهك. على ظهر الصورة: النسخة ليست الأصل."},
-    {"name":"مفتاح النواة","text":"مفتاح معدني يحمل شعار HELIOS. أسفله كتابة بخط إيميلي: افصل الذاكرة عن الجسد، ولا تسمح للنواة باختيارك."}
+    {"name":"بطاقة شرطة غرايفن","text":"الملف مختوم بتاريخ 2009. الضابط المكلّف: آدم كول. ملاحظة بخط أحمر: أُغلق التحقيق بعد اختفاء البلدة. في أسفل البطاقة بصمة دم لا تخص صاحبها."},
+    {"name":"تسجيل إيميلي","text":"«آدم، إذا وصلت إلى غرايفن فهذا يعني أنهم أعادوا تشغيل النظام. لا تثق بذكرياتك. المستشفى ليس مكاناً للعلاج... إنه المكان الذي صنعوك فيه»."},
+    {"name":"ملف المريضة 014","text":"المريضة 014: إيميلي كول. الحالة: اتصال عصبي مستمر مع نواة HELIOS. ملاحظة الدكتور هول: النمط واعٍ، ويقاوم الفصل. لا تسمحوا لها بالتواصل مع Subject 001."},
+    {"name":"صورة Subject 001","text":"الصورة تُظهر جسداً محفوظاً داخل أسطوانة زجاجية. الاسم على السجل: آدم كول. تاريخ الوفاة: قبل سبعة عشر عاماً. ملاحظة: هذه هي العينة الأصلية، وليست النسخة التي تتحرك خارج المختبر."},
+    {"name":"مفتاح منشأة HELIOS","text":"مفتاح معدني يحمل شعار HELIOS. على ظهره بخط إيميلي: افصل الذاكرة عن الجسد. لا تسمح للنواة باختيار من سيعيش."}
 ]
 
 func _ready() -> void:
@@ -562,6 +564,9 @@ func _physics_process(delta: float) -> void:
     input_vector=input_vector.limit_length(1.0)
     var direction := (Vector3(input_vector.x,0,input_vector.y)).rotated(Vector3.UP,yaw).normalized()
     var running: bool = bool(touch_actions["run"]) or Input.is_key_pressed(KEY_SHIFT)
+    if running and input_vector.length()>0.1 and enemy_active:
+        enemy_target_position=player.global_position
+        enemy_alert_timer=7.0
     var speed := RUN_SPEED if running else WALK_SPEED
     player.velocity.x=move_toward(player.velocity.x,direction.x*speed,12.0*delta)
     player.velocity.z=move_toward(player.velocity.z,direction.z*speed,12.0*delta)
@@ -657,7 +662,8 @@ func _shoot() -> void:
     else:
         _set_message("أطلقت النار في الضباب. الصوت قد يجذب شيئاً.")
         if enemy_active:
-            enemy.global_position=player.global_position+Vector3(0,0,-13)
+            enemy_target_position=player.global_position
+            enemy_alert_timer=9.0
     _update_stats()
 
 func _update_enemy(delta: float) -> void:
@@ -670,13 +676,23 @@ func _update_enemy(delta: float) -> void:
     var offset := player.global_position-enemy.global_position
     offset.y=0
     var distance := offset.length()
-    if distance<35.0:
-        var direction := offset.normalized()
+    if enemy_alert_timer>0.0:
+        enemy_alert_timer=maxf(0.0,enemy_alert_timer-delta)
+    if distance<18.0 and enemy_alert_timer<=0.0:
+        enemy_target_position=player.global_position
+        enemy_alert_timer=2.0
+    var target_offset := enemy_target_position-enemy.global_position
+    target_offset.y=0.0
+    if enemy_alert_timer>0.0 and target_offset.length()>1.4:
+        var direction := target_offset.normalized()
         enemy.velocity.x=direction.x*2.15
         enemy.velocity.z=direction.z*2.15
-        enemy.look_at(Vector3(player.global_position.x,enemy.global_position.y,player.global_position.z),Vector3.UP)
+        enemy.look_at(Vector3(enemy_target_position.x,enemy.global_position.y,enemy_target_position.z),Vector3.UP)
         enemy.velocity.y-=18.0*delta
         enemy.move_and_slide()
+    else:
+        enemy.velocity.x=move_toward(enemy.velocity.x,0.0,5.0*delta)
+        enemy.velocity.z=move_toward(enemy.velocity.z,0.0,5.0*delta)
     enemy_attack_clock=maxf(0.0,enemy_attack_clock-delta)
     if distance<1.7 and enemy_attack_clock<=0.0:
         player_health-=18.0
