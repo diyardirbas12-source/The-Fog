@@ -472,6 +472,16 @@ func _build_ui() -> void:
     light_button.pressed.connect(_toggle_flashlight)
     layer.add_child(light_button)
 
+    var pause_button := Button.new()
+    pause_button.text = "Ⅱ"
+    pause_button.position = Vector2(-190, 22)
+    pause_button.anchor_left = 1.0
+    pause_button.anchor_right = 1.0
+    pause_button.custom_minimum_size = Vector2(54, 48)
+    pause_button.add_theme_font_size_override("font_size", 22)
+    pause_button.pressed.connect(_toggle_pause)
+    layer.add_child(pause_button)
+
     objective_label = Label.new()
     objective_label.text = "الأدلة: 0 / 3"
     objective_label.position = Vector2(26, 54)
