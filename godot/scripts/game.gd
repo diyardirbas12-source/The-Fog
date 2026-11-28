@@ -41,6 +41,11 @@ var move_finger := -1
 var flashlight_on := true
 var status_label: Label
 var time_of_day := 0.0
+var title_overlay: ColorRect
+var pause_overlay: ColorRect
+var ending_overlay: ColorRect
+var monster_recover_timer := 0.0
+var ambient_player: AudioStreamPlayer
 
 func _ready() -> void:
     _build_world()
@@ -48,6 +53,9 @@ func _ready() -> void:
     _build_ui()
     _build_story()
     _build_enemy()
+    _build_overlay_ui()
+    _start_ambient_audio()
+    get_tree().paused = true
     if not OS.has_feature("mobile"):
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -260,33 +268,46 @@ func _populate_village_details() -> void:
 func _make_house(pos: Vector3, size: Vector3, wall_color: Color, variant: int) -> void:
     var wall := _weathered_material(wall_color, 2.8)
     var roof_mat := _weathered_material(Color(0.095, 0.105, 0.11), 9.0)
-    var trim := _mat(Color(0.13, 0.12, 0.105))
+    var trim := _weathered_material(Color(0.13, 0.12, 0.105), 12.0)
     var front_z := pos.z + size.z * 0.5
-    _make_box("House wall", pos + Vector3(0, size.y * 0.5, 0), size, wall, true)
-    # Two pitched roof planes create a recognisable village-house silhouette.
-    var roof_left := _make_box("Sloped roof", pos + Vector3(-size.x * 0.25, size.y + 0.72, 0), Vector3(size.x * 0.76, 0.22, size.z + 1.0), roof_mat)
-    roof_left.rotation.z = -0.34
-    var roof_right := _make_box("Sloped roof", pos + Vector3(size.x * 0.25, size.y + 0.72, 0), Vector3(size.x * 0.76, 0.22, size.z + 1.0), roof_mat)
-    roof_right.rotation.z = 0.34
-    _make_box("Front door", pos + Vector3(0, 1.12, front_z + 0.07), Vector3(1.25, 2.25, 0.14), trim)
-    var door_handle := _make_box("Door handle", pos + Vector3(0.42, 1.15, front_z + 0.16), Vector3(0.07, 0.07, 0.04), _mat(Color(0.55, 0.42, 0.20), 0.35, 0.65))
+    var back_z := pos.z - size.z * 0.5
+    var side_x := pos.x - size.x * 0.5
+    var right_x := pos.x + size.x * 0.5
+    var wall_t := 0.28
+    var door_w := 1.45
+    # Four separate collision walls leave a real doorway and a walkable interior.
+    _make_box("Rear plaster wall", Vector3(pos.x, size.y * 0.5, back_z), Vector3(size.x, size.y, wall_t), wall, true)
+    _make_box("Left plaster wall", Vector3(side_x, size.y * 0.5, pos.z), Vector3(wall_t, size.y, size.z), wall, true)
+    _make_box("Right plaster wall", Vector3(right_x, size.y * 0.5, pos.z), Vector3(wall_t, size.y, size.z), wall, true)
+    var front_width := (size.x - door_w) * 0.5
+    _make_box("Front wall left", Vector3(pos.x - (door_w + front_width) * 0.5, size.y * 0.5, front_z), Vector3(front_width, size.y, wall_t), wall, true)
+    _make_box("Front wall right", Vector3(pos.x + (door_w + front_width) * 0.5, size.y * 0.5, front_z), Vector3(front_width, size.y, wall_t), wall, true)
+    _make_box("Front wall above door", Vector3(pos.x, size.y - 0.35, front_z), Vector3(door_w, 0.7, wall_t), wall, true)
+
+    # Roof planes, ridge cap and exposed timber fascia.
+    var roof_left := _make_box("Sloped roof left", pos + Vector3(-size.x * 0.25, size.y + 0.72, 0), Vector3(size.x * 0.78, 0.24, size.z + 0.9), roof_mat)
+    roof_left.rotation.z = -0.36
+    var roof_right := _make_box("Sloped roof right", pos + Vector3(size.x * 0.25, size.y + 0.72, 0), Vector3(size.x * 0.78, 0.24, size.z + 0.9), roof_mat)
+    roof_right.rotation.z = 0.36
+    _make_box("Roof ridge", pos + Vector3(0, size.y + 1.43, 0), Vector3(0.22, 0.22, size.z + 1.05), trim)
+    _make_box("Front door", pos + Vector3(0, 1.08, front_z + 0.18), Vector3(1.25, 2.16, 0.12), trim)
+    _make_box("Door inset", pos + Vector3(0, 1.12, front_z + 0.25), Vector3(0.92, 1.72, 0.035), _weathered_material(Color(0.075, 0.052, 0.04), 16.0))
+    _make_box("Door handle", pos + Vector3(0.42, 1.12, front_z + 0.30), Vector3(0.055, 0.10, 0.04), _mat(Color(0.55, 0.42, 0.20), 0.35, 0.65))
     for side in [-1.0, 1.0]:
         var wx: float = pos.x + side * size.x * 0.29
-        _make_box("Window recess", Vector3(wx, 2.75, front_z + 0.08), Vector3(1.35, 1.25, 0.16), trim)
+        _make_box("Window recess", Vector3(wx, 2.75, front_z + 0.17), Vector3(1.35, 1.25, 0.12), trim)
         var glass := StandardMaterial3D.new()
-        glass.albedo_color = Color(0.20, 0.27, 0.30)
-        glass.roughness = 0.25
-        glass.metallic = 0.15
+        glass.albedo_color = Color(0.055, 0.075, 0.085)
+        glass.roughness = 0.3
+        glass.metallic = 0.12
         glass.emission_enabled = true
-        glass.emission = Color(0.25, 0.19, 0.10) if variant % 2 == 0 else Color(0.035, 0.06, 0.075)
-        glass.emission_energy_multiplier = 0.65 if variant % 2 == 0 else 0.08
-        _make_box("Old window glass", Vector3(wx, 2.75, front_z + 0.17), Vector3(1.05, 0.95, 0.06), glass)
-        _make_box("Window vertical frame", Vector3(wx, 2.75, front_z + 0.22), Vector3(0.07, 1.0, 0.06), trim)
-        _make_box("Window horizontal frame", Vector3(wx, 2.75, front_z + 0.23), Vector3(1.05, 0.07, 0.06), trim)
-    # Foundation and a narrow front step.
+        glass.emission = Color(0.22, 0.15, 0.075) if variant % 2 == 0 else Color(0.025, 0.045, 0.06)
+        glass.emission_energy_multiplier = 0.35 if variant % 2 == 0 else 0.04
+        _make_box("Old window glass", Vector3(wx, 2.75, front_z + 0.245), Vector3(1.05, 0.95, 0.035), glass)
+        _make_box("Window vertical frame", Vector3(wx, 2.75, front_z + 0.28), Vector3(0.07, 1.0, 0.05), trim)
+        _make_box("Window horizontal frame", Vector3(wx, 2.75, front_z + 0.29), Vector3(1.05, 0.07, 0.05), trim)
     _make_box("Stone foundation", pos + Vector3(0, 0.12, 0), Vector3(size.x + 0.25, 0.25, size.z + 0.25), _mat(Color(0.16, 0.16, 0.15)))
-    _make_box("Doorstep", pos + Vector3(0, 0.12, front_z - pos.z + 0.55), Vector3(1.8, 0.24, 0.8), _mat(Color(0.25, 0.24, 0.21)))
-
+    _make_box("Doorstep", pos + Vector3(0, 0.12, size.z * 0.5 + 0.55), Vector3(1.8, 0.24, 0.8), _mat(Color(0.25, 0.24, 0.21)))
 func _make_tree(pos: Vector3, scale_factor: float) -> void:
     var bark := _weathered_material(Color(0.105, 0.068, 0.045), 13.0)
     var leaf_colors := [Color(0.035, 0.065, 0.047), Color(0.045, 0.078, 0.052), Color(0.055, 0.083, 0.055), Color(0.028, 0.052, 0.041)]
@@ -498,13 +519,13 @@ func _build_ui() -> void:
     layer.add_child(run_button)
 
 func _build_story() -> void:
-    _create_clue(Vector3(-8.8, 0.0, -7.0), 0)
-    _create_clue(Vector3(15.0, 0.0, -17.0), 1)
-    _create_clue(Vector3(-12.0, 0.0, 11.0), 2)
+    _create_clue(Vector3(0.0, 0.0, -12.0), 0)
+    _create_clue(Vector3(20.0, 0.0, -8.0), 1)
+    _create_clue(Vector3(-23.0, 0.0, 22.0), 2)
 
     var exit_marker := OmniLight3D.new()
     exit_marker.name = "Final destination glow"
-    exit_marker.position = Vector3(12.0, 2.2, 15.0)
+    exit_marker.position = Vector3(21.0, 2.2, 15.0)
     exit_marker.light_color = Color(0.78, 0.56, 0.34)
     exit_marker.light_energy = 0.8
     exit_marker.omni_range = 5.0
@@ -603,7 +624,7 @@ func _interact() -> void:
                 monster.visible = true
             if clues_found == CLUE_COUNT:
                 prompt_label.text = "وصلت إلى المنزل ذي الضوء عند نهاية الطريق"
-    elif clues_found == CLUE_COUNT and player.global_position.distance_to(Vector3(12, 0, 15)) < 5.0:
+    elif clues_found == CLUE_COUNT and player.global_position.distance_to(Vector3(21, 0, 15)) < 5.0:
         _finish_game()
 
 func _finish_game() -> void:
@@ -614,6 +635,8 @@ func _finish_game() -> void:
     status_label.text = "THE FOG  •  انتهى الفصل الأول"
     interaction_button.visible = false
     run_button.visible = false
+    if ending_overlay != null:
+        ending_overlay.visible = true
 
 func _show_message(message: String) -> void:
     prompt_label.text = message
@@ -634,7 +657,7 @@ func _update_story(delta: float) -> void:
         if d < best_distance:
             best_distance = d
             nearby_clue = clue
-    interaction_button.visible = nearby_clue != null or (clues_found == CLUE_COUNT and player.global_position.distance_to(Vector3(12, 0, 15)) < 5.0)
+    interaction_button.visible = nearby_clue != null or (clues_found == CLUE_COUNT and player.global_position.distance_to(Vector3(21, 0, 15)) < 5.0)
     if interaction_button.visible:
         interaction_button.text = "افحص" if nearby_clue != null else "ادخل"
 
@@ -655,7 +678,13 @@ func _update_enemy(delta: float) -> void:
     if distance < 1.55:
         monster_active = false
         monster.global_position = Vector3(-25, 0.15, -32)
-        _show_message("أفلتَّ منه... لا تتوقف عن الحركة!")
+        monster_recover_timer = 4.0
+        _show_message("أمسك بك للحظة... ابتعد قبل أن يعود!")
+    if not monster_active and monster_recover_timer > 0.0:
+        monster_recover_timer -= delta
+        if monster_recover_timer <= 0.0:
+            monster_active = true
+            monster.visible = true
 
 func _toggle_flashlight() -> void:
     flashlight_on = not flashlight_on
@@ -670,8 +699,8 @@ func _unhandled_input(event: InputEvent) -> void:
         is_running = true
     elif event is InputEventKey and not event.pressed and event.keycode == KEY_SHIFT:
         is_running = false
-    elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    elif event is InputEventKey and event.pressed and (event.keycode == KEY_ESCAPE or event.keycode == KEY_P):
+        _toggle_pause()
     elif event is InputEventScreenTouch:
         if event.pressed:
             if event.position.x < get_viewport().get_visible_rect().size.x * 0.48 and move_finger == -1:
@@ -725,3 +754,121 @@ func _physics_process(delta: float) -> void:
     player.move_and_slide()
     if event_is_interaction_requested:
         _interact()
+
+func _build_overlay_ui() -> void:
+    var layer := CanvasLayer.new()
+    layer.layer = 20
+    layer.process_mode = Node.PROCESS_MODE_ALWAYS
+    add_child(layer)
+
+    title_overlay = _make_full_overlay(layer)
+    _add_overlay_panel(title_overlay, "THE FOG Ω", "قرية ابتلعها الضباب. ابحث عن آثار حبيبتك، واجمع الأدلة الثلاثة، ثم اتبع الضوء.", "ابدأ اللعب", _start_game, "طريقة اللعب: تحرّك من اليسار، وحرّك الكاميرا بالسحب من اليمين. استخدم الركض والمصباح عند الحاجة.")
+
+    pause_overlay = _make_full_overlay(layer)
+    pause_overlay.visible = false
+    _add_overlay_panel(pause_overlay, "إيقاف مؤقت", "أنت متوقف مؤقتاً. يمكنك متابعة الاستكشاف أو إعادة الفصل من البداية.", "متابعة", _resume_game, "اضغط زر المتابعة للعودة إلى القرية.")
+
+    ending_overlay = _make_full_overlay(layer)
+    ending_overlay.visible = false
+    _add_overlay_panel(ending_overlay, "نهاية الفصل الأول", "عثرت على آخر أثر. لكن الصوت القادم من خلف الباب يوحي بأن القصة لم تنتهِ.", "إعادة اللعب", _restart_game, "THE FOG Ω  •  الفصل الأول")
+
+func _make_full_overlay(parent: Node) -> ColorRect:
+    var overlay := ColorRect.new()
+    overlay.color = Color(0.008, 0.012, 0.018, 0.94)
+    overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    parent.add_child(overlay)
+    return overlay
+
+func _add_overlay_panel(overlay: ColorRect, heading: String, description: String, button_text: String, callback: Callable, footer_text: String) -> void:
+    var panel := PanelContainer.new()
+    panel.anchor_left = 0.5
+    panel.anchor_top = 0.5
+    panel.anchor_right = 0.5
+    panel.anchor_bottom = 0.5
+    panel.offset_left = -260
+    panel.offset_top = -190
+    panel.offset_right = 260
+    panel.offset_bottom = 190
+    overlay.add_child(panel)
+    var column := VBoxContainer.new()
+    column.add_theme_constant_override("separation", 18)
+    panel.add_child(column)
+    var title := Label.new()
+    title.text = heading
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 32)
+    title.add_theme_color_override("font_color", Color(0.82, 0.86, 0.91))
+    column.add_child(title)
+    var body := Label.new()
+    body.text = description
+    body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    body.add_theme_font_size_override("font_size", 19)
+    body.add_theme_color_override("font_color", Color(0.80, 0.82, 0.84))
+    column.add_child(body)
+    var action := Button.new()
+    action.text = button_text
+    action.custom_minimum_size = Vector2(220, 58)
+    action.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    action.add_theme_font_size_override("font_size", 22)
+    action.pressed.connect(callback)
+    column.add_child(action)
+    var footer := Label.new()
+    footer.text = footer_text
+    footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    footer.add_theme_font_size_override("font_size", 15)
+    footer.add_theme_color_override("font_color", Color(0.55, 0.59, 0.64))
+    column.add_child(footer)
+
+func _start_game() -> void:
+    title_overlay.visible = false
+    get_tree().paused = false
+
+func _toggle_pause() -> void:
+    if game_finished or title_overlay.visible:
+        return
+    var should_pause := not get_tree().paused
+    get_tree().paused = should_pause
+    pause_overlay.visible = should_pause
+    if should_pause:
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _resume_game() -> void:
+    pause_overlay.visible = false
+    get_tree().paused = false
+    if not OS.has_feature("mobile"):
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _restart_game() -> void:
+    get_tree().paused = false
+    get_tree().reload_current_scene()
+
+func _start_ambient_audio() -> void:
+    var sample_rate := 22050
+    var seconds := 6
+    var sample_count := sample_rate * seconds
+    var pcm := PackedByteArray()
+    pcm.resize(sample_count * 2)
+    for i in range(sample_count):
+        var t := float(i) / float(sample_rate)
+        var modulation := 0.55 + 0.45 * sin(t * TAU * 0.17)
+        var low := sin(t * TAU * 47.0) * 0.34 + sin(t * TAU * 63.0) * 0.18
+        var mid := sin(t * TAU * 113.0) * 0.07
+        var grain := sin(t * TAU * (173.0 + 9.0 * sin(t * 0.8))) * 0.025
+        var value := clampf((low + mid + grain) * modulation, -0.8, 0.8)
+        pcm.encode_s16(i * 2, int(value * 32767.0))
+    var stream := AudioStreamWAV.new()
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = sample_rate
+    stream.stereo = false
+    stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+    stream.loop_begin = 0
+    stream.loop_end = sample_count
+    stream.data = pcm
+    ambient_player = AudioStreamPlayer.new()
+    ambient_player.stream = stream
+    ambient_player.volume_db = -25.0
+    add_child(ambient_player)
+    ambient_player.play()
