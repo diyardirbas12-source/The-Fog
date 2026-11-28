@@ -268,7 +268,7 @@ func _make_house(pos: Vector3, size: Vector3, wall_color: Color, variant: int) -
     _make_box("Front door", pos + Vector3(0, 1.12, front_z + 0.07), Vector3(1.25, 2.25, 0.14), trim)
     var door_handle := _make_box("Door handle", pos + Vector3(0.42, 1.15, front_z + 0.16), Vector3(0.07, 0.07, 0.04), _mat(Color(0.55, 0.42, 0.20), 0.35, 0.65))
     for side in [-1.0, 1.0]:
-        var wx := pos.x + side * size.x * 0.29
+        var wx: float = pos.x + side * size.x * 0.29
         _make_box("Window recess", Vector3(wx, 2.75, front_z + 0.08), Vector3(1.35, 1.25, 0.16), trim)
         var glass := StandardMaterial3D.new()
         glass.albedo_color = Color(0.20, 0.27, 0.30)
