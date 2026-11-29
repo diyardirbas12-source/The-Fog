@@ -645,6 +645,7 @@ func _enter_room(room_id: String, scene_text: String) -> void:
         enemy_node.visible = false
     player.global_position = ROOM_CENTERS[room_id] + Vector3(0,0.2,8)
     player.velocity = Vector3.ZERO
+    game.call("_save_game")
     _show_cinematic(ROOM_NAMES[room_id], scene_text)
 
 func _exit_room() -> void:
@@ -664,6 +665,7 @@ func _exit_room() -> void:
             enemy_node.visible = true
             enemy_node.global_position = player.global_position + Vector3(-12,0,-8)
     _message("عدت إلى المنطقة السابقة. الضباب يزداد كثافة.")
+    game.call("_save_game")
     
 func _press_nightmare_echo(code: String) -> void:
     var index := nightmare_sequence.size()
@@ -716,6 +718,7 @@ func _record_evidence(title_text: String, detail: String) -> void:
     var log: Array = game.get("evidence_log")
     log.append(title_text + ": " + detail)
     _message(detail)
+    game.call("_save_game")
 
 func _objective(text_value: String) -> void:
     var label := game.get("objective_label") as Label
@@ -780,3 +783,60 @@ func _choose_ending(code: String) -> void:
     _objective("اكتملت الحملة — النهاية: " + code)
     ending_overlay.visible = true
     get_tree().paused = true
+
+
+func get_save_data() -> Dictionary:
+    return {
+        "current_room": current_room,
+        "return_positions": return_positions.duplicate(),
+        "room_stack": room_stack.duplicate(),
+        "enemy_state_stack": enemy_state_stack.duplicate(),
+        "police_done": police_done,
+        "metro_done": metro_done,
+        "hospital_done": hospital_done,
+        "helios_done": helios_done,
+        "level7_done": level7_done,
+        "nightmare_done": nightmare_done,
+        "room014_done": room014_done,
+        "metro_sequence": metro_sequence.duplicate(),
+        "helios_sequence": helios_sequence.duplicate(),
+        "nightmare_sequence": nightmare_sequence.duplicate()
+    }
+
+
+func restore_save_data(data: Dictionary) -> void:
+    current_room = str(data.get("current_room", ""))
+    if not ROOM_CENTERS.has(current_room):
+        current_room = ""
+    return_positions.clear()
+    for saved_position in data.get("return_positions", []):
+        if saved_position is Vector3:
+            return_positions.append(saved_position)
+    room_stack.clear()
+    for saved_room in data.get("room_stack", []):
+        room_stack.append(str(saved_room))
+    enemy_state_stack.clear()
+    for saved_state in data.get("enemy_state_stack", []):
+        enemy_state_stack.append(bool(saved_state))
+    police_done = bool(data.get("police_done", false))
+    metro_done = bool(data.get("metro_done", false))
+    hospital_done = bool(data.get("hospital_done", false))
+    helios_done = bool(data.get("helios_done", false))
+    level7_done = bool(data.get("level7_done", false))
+    nightmare_done = bool(data.get("nightmare_done", false))
+    room014_done = bool(data.get("room014_done", false))
+    metro_sequence.clear()
+    for item in data.get("metro_sequence", []):
+        metro_sequence.append(str(item))
+    helios_sequence.clear()
+    for item in data.get("helios_sequence", []):
+        helios_sequence.append(str(item))
+    nightmare_sequence.clear()
+    for item in data.get("nightmare_sequence", []):
+        nightmare_sequence.append(str(item))
+    if current_room != "":
+        game.set("enemy_active", false)
+        var enemy_node := game.get("enemy") as Node3D
+        if is_instance_valid(enemy_node):
+            enemy_node.visible = false
+    print("CAMPAIGN SAVE AUDIT: restored room=", current_room, " police=", police_done, " metro=", metro_done, " hospital=", hospital_done, " HELIOS=", helios_done, " nightmare=", nightmare_done, " room014=", room014_done)
