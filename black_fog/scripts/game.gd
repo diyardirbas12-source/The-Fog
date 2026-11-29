@@ -59,6 +59,7 @@ var hero_idle_clip := ""
 var hero_walk_clip := ""
 var hero_run_clip := ""
 var hero_current_clip := ""
+var hero_action_timer := 0.0
 
 const CLUES := [
     {"name":"بطاقة شرطة غرايفن","text":"الملف مختوم بتاريخ 2009. الضابط المكلّف: آدم كول. ملاحظة بخط أحمر: أُغلق التحقيق بعد اختفاء البلدة. في أسفل البطاقة بصمة دم لا تخص صاحبها."},
@@ -345,10 +346,19 @@ func _configure_hero_animations(root: Node) -> void:
     var clips := hero_animator.get_animation_list()
     for clip in clips:
         var lower := clip.to_lower()
-        if hero_idle_clip == "" and (lower.contains("idle") or lower.contains("stand")):
+        # Prefer the exact unarmed locomotion clips over combat idle/weapon poses.
+        if lower == "idle":
             hero_idle_clip = clip
+        elif hero_idle_clip == "" and lower == "unarmed_idle":
+            hero_idle_clip = clip
+        elif hero_idle_clip == "" and (lower.contains("idle") or lower.contains("stand")):
+            hero_idle_clip = clip
+        if lower == "walk":
+            hero_walk_clip = clip
         elif hero_walk_clip == "" and lower.contains("walk"):
             hero_walk_clip = clip
+        if lower == "run":
+            hero_run_clip = clip
         elif hero_run_clip == "" and (lower.contains("run") or lower.contains("jog")):
             hero_run_clip = clip
     if hero_idle_clip == "" and clips.size() > 0:
@@ -372,7 +382,7 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
     return null
 
 func _update_hero_animation(is_moving: bool, is_running: bool) -> void:
-    if not is_instance_valid(hero_animator):
+    if not is_instance_valid(hero_animator) or hero_action_timer > 0.0:
         return
     var desired := hero_idle_clip
     if is_moving:
@@ -383,6 +393,25 @@ func _update_hero_animation(is_moving: bool, is_running: bool) -> void:
         hero_animator.play(desired, 0.22)
         hero_current_clip = desired
     hero_animator.speed_scale = 1.12 if is_running else (0.82 if is_moving else 1.0)
+
+func _play_hero_action(action_name: String) -> void:
+    if not is_instance_valid(hero_animator):
+        return
+    var selected := ""
+    for clip in hero_animator.get_animation_list():
+        if clip.to_lower() == action_name.to_lower():
+            selected = clip
+            break
+    if selected == "":
+        return
+    var animation := hero_animator.get_animation(selected)
+    if animation == null:
+        return
+    animation.loop_mode = Animation.LOOP_NONE
+    hero_animator.speed_scale = 1.0
+    hero_animator.play(selected, 0.08)
+    hero_current_clip = selected
+    hero_action_timer = maxf(0.25, animation.length)
 
 func _build_enemy() -> void:
     enemy=CharacterBody3D.new()
@@ -753,6 +782,7 @@ func _physics_process(delta: float) -> void:
     player.velocity.z=move_toward(player.velocity.z,direction.z*speed,12.0*delta)
     player.velocity.y-=18.0*delta
     player.move_and_slide()
+    hero_action_timer = maxf(0.0, hero_action_timer - delta)
     _update_hero_animation(input_vector.length() > 0.08, running)
     # Interior chapters are intentionally placed beyond the exterior map bounds.
     # Clamp only while Adam is outside; otherwise Level Seven and Room 014 get cut off.
@@ -791,6 +821,7 @@ func _update_nearby() -> void:
 
 func _interact() -> void:
     if nearby_pickup and is_instance_valid(nearby_pickup):
+        _play_hero_action("PickUp")
         var label: String=nearby_pickup.get_meta("pickup_label","مورد")
         if label=="بطارية":
             batteries+=1
@@ -804,6 +835,7 @@ func _interact() -> void:
         _update_stats()
         return
     if nearby_clue and is_instance_valid(nearby_clue):
+        _play_hero_action("Interact")
         var idx := clue_nodes.find(nearby_clue)
         if idx<0: return
         var data: Dictionary=clue_data[idx]
@@ -834,6 +866,7 @@ func _shoot() -> void:
         _set_message("لا توجد ذخيرة. ابحث عن صندوق ذخيرة.")
         return
     ammo-=1
+    _play_hero_action("1H_Ranged_Shoot")
     if enemy_active and is_instance_valid(enemy) and player.global_position.distance_to(enemy.global_position)<18.0:
         var forward := -camera.global_transform.basis.z
         var to_enemy := (enemy.global_position+Vector3(0,1,0)-camera.global_position).normalized()
@@ -929,6 +962,7 @@ func _close_journal() -> void:
         get_tree().paused=false
 
 func _game_over() -> void:
+    _play_hero_action("Death_A")
     is_game_over=true
     game_over_overlay.visible=true
     get_tree().paused=true
