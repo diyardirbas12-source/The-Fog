@@ -1,18 +1,30 @@
 extends Node3D
-## BLACK FOG Ω — isolated PBR and character lighting validation scene.
-## Validates PBR materials and lighting with the Forward+ Vulkan renderer.
+## BLACK FOG Ω — cast, creature and PBR look-development scene.
+## Runs in CI with a real renderer so the generated models can be reviewed as images.
 
-const SPHERE_X := [-4.5, -1.5, 1.5, 4.5]
+const SPHERE_X := [-7.0, -2.3, 2.3, 7.0]
 const SPHERE_NAMES := ["METAL", "RUBBER", "WOOD", "SKIN"]
+const CAST := [
+    {"name":"ADAM COLE", "path":"res://assets/characters/adam_cole.glb"},
+    {"name":"EMILY COLE", "path":"res://assets/characters/emily_cole.glb"},
+    {"name":"DR. VICTOR HALL", "path":"res://assets/characters/victor_hall.glb"},
+    {"name":"MARA VOSS", "path":"res://assets/characters/mara_voss.glb"},
+    {"name":"ELIAS ROOK", "path":"res://assets/characters/elias_rook.glb"}
+]
+const CREATURES := [
+    {"name":"ZOMBIE WALKER", "path":"res://assets/creatures/zombie_walker.glb"},
+    {"name":"ZOMBIE RUNNER", "path":"res://assets/creatures/zombie_runner.glb"},
+    {"name":"ZOMBIE BRUTE", "path":"res://assets/creatures/zombie_brute.glb"}
+]
 
 func _ready() -> void:
     _build_environment()
     _build_floor()
     _build_calibration_spheres()
     _build_lighting_rig()
-    _load_hero()
-    print("LOOKDEV AUDIT: environment=true calibration_spheres=4 renderer=FORWARD_PLUS")
-
+    _load_cast_and_creatures()
+    print("LOOKDEV AUDIT: environment=true calibration_spheres=4 cast=5 creatures=3 renderer=FORWARD_PLUS")
+    _capture_preview.call_deferred()
 
 func _build_environment() -> void:
     var world := WorldEnvironment.new()
@@ -21,48 +33,46 @@ func _build_environment() -> void:
     env.background_mode = Environment.BG_SKY
     var sky := Sky.new()
     var sky_material := ProceduralSkyMaterial.new()
-    sky_material.sky_top_color = Color(0.025, 0.045, 0.075)
-    sky_material.sky_horizon_color = Color(0.24, 0.27, 0.30)
-    sky_material.ground_bottom_color = Color(0.025, 0.03, 0.04)
-    sky_material.ground_horizon_color = Color(0.12, 0.14, 0.16)
+    sky_material.sky_top_color = Color(0.018, 0.028, 0.045)
+    sky_material.sky_horizon_color = Color(0.20, 0.22, 0.24)
+    sky_material.ground_bottom_color = Color(0.018, 0.022, 0.03)
+    sky_material.ground_horizon_color = Color(0.09, 0.10, 0.12)
     sky.sky_material = sky_material
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    env.ambient_light_energy = 0.7
+    env.ambient_light_energy = 0.72
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.tonemap_exposure = 1.0
     env.fog_enabled = true
-    env.fog_light_color = Color(0.22, 0.26, 0.30)
-    env.fog_density = 0.006
+    env.fog_light_color = Color(0.16, 0.19, 0.22)
+    env.fog_density = 0.003
     world.environment = env
     add_child(world)
 
-
 func _build_floor() -> void:
     var floor := MeshInstance3D.new()
-    floor.name = "CalibrationFloor"
+    floor.name = "LookDevGround"
     var mesh := PlaneMesh.new()
-    mesh.size = Vector2(18.0, 14.0)
+    mesh.size = Vector2(24.0, 24.0)
     floor.mesh = mesh
-    floor.position = Vector3(0.0, -0.08, 0.0)
+    floor.position = Vector3(0.0, -0.04, -1.0)
     var material := StandardMaterial3D.new()
-    material.albedo_color = Color(0.12, 0.13, 0.15)
-    material.roughness = 0.82
+    material.albedo_color = Color(0.075, 0.082, 0.09)
+    material.roughness = 0.88
     floor.material_override = material
     add_child(floor)
-
 
 func _build_calibration_spheres() -> void:
     for i in range(SPHERE_X.size()):
         var sphere := MeshInstance3D.new()
         sphere.name = SPHERE_NAMES[i] + "_CalibrationSphere"
         var mesh := SphereMesh.new()
-        mesh.radius = 0.72
-        mesh.height = 1.44
-        mesh.radial_segments = 48
-        mesh.rings = 24
+        mesh.radius = 0.48
+        mesh.height = 0.96
+        mesh.radial_segments = 32
+        mesh.rings = 16
         sphere.mesh = mesh
-        sphere.position = Vector3(SPHERE_X[i], 0.78, 0.0)
+        sphere.position = Vector3(SPHERE_X[i], 0.52, -10.0)
         var material := StandardMaterial3D.new()
         match i:
             0:
@@ -84,73 +94,142 @@ func _build_calibration_spheres() -> void:
         sphere.material_override = material
         add_child(sphere)
 
-
 func _build_lighting_rig() -> void:
     var key := DirectionalLight3D.new()
     key.name = "NeutralKeyLight"
-    key.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
-    key.light_color = Color(1.0, 0.91, 0.80)
-    key.light_energy = 1.35
+    key.rotation_degrees = Vector3(-38.0, -22.0, 0.0)
+    key.light_color = Color(1.0, 0.92, 0.84)
+    key.light_energy = 1.45
     key.shadow_enabled = true
     add_child(key)
 
     var cool := OmniLight3D.new()
     cool.name = "CoolFillLight"
-    cool.position = Vector3(-3.0, 2.8, 3.0)
+    cool.position = Vector3(-5.0, 3.0, 3.0)
     cool.light_color = Color(0.42, 0.62, 1.0)
-    cool.light_energy = 1.1
-    cool.omni_range = 9.0
+    cool.light_energy = 1.0
+    cool.omni_range = 11.0
     cool.shadow_enabled = false
     add_child(cool)
 
     var warm := SpotLight3D.new()
     warm.name = "WarmRimLight"
-    warm.position = Vector3(4.0, 3.2, -3.0)
+    warm.position = Vector3(5.0, 3.5, -5.0)
     warm.rotation_degrees = Vector3(-25.0, 145.0, 0.0)
     warm.light_color = Color(1.0, 0.48, 0.24)
-    warm.light_energy = 2.0
-    warm.spot_range = 10.0
+    warm.light_energy = 1.7
+    warm.spot_range = 12.0
     warm.spot_angle = 42.0
     warm.shadow_enabled = false
     add_child(warm)
 
     var camera := Camera3D.new()
     camera.name = "LookDevCamera"
-    camera.position = Vector3(0.0, 3.0, 10.5)
-    camera.fov = 52.0
+    camera.position = Vector3(0.0, 4.5, 12.0)
+    camera.fov = 40.0
     add_child(camera)
-    camera.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
+    camera.look_at(Vector3(0.0, 1.0, -1.7), Vector3.UP)
     camera.current = true
 
+func _load_cast_and_creatures() -> void:
+    var character_positions := [-4.0, -2.0, 0.0, 2.0, 4.0]
+    var total_cast_meshes := 0
+    for i in range(CAST.size()):
+        var spec: Dictionary = CAST[i]
+        var model := _load_model(str(spec["path"]), str(spec["name"]))
+        if model == null:
+            continue
+        model.position = Vector3(character_positions[i], 0.0, 0.0)
+        model.rotation.y = PI
+        add_child(model)
+        _play_idle(model)
+        var skeletons := _count_skeletons(model)
+        var meshes := _count_meshes(model)
+        total_cast_meshes += meshes
+        print("LOOKDEV CAST MODEL: ", spec["name"], " skeletons=", skeletons, " meshes=", meshes)
+        _add_name_tag(model, str(spec["name"]), 2.05)
 
-func _load_hero() -> void:
-    var model_path := "res://assets/characters/adam_cole.glb"
-    if not ResourceLoader.exists(model_path):
-        print("LOOKDEV AUDIT: hero_model_missing; calibration-only mode")
-        return
-    var packed := load(model_path) as PackedScene
+    var creature_positions := [-3.2, 0.0, 3.2]
+    var total_creature_meshes := 0
+    for i in range(CREATURES.size()):
+        var spec: Dictionary = CREATURES[i]
+        var model := _load_model(str(spec["path"]), str(spec["name"]))
+        if model == null:
+            continue
+        model.position = Vector3(creature_positions[i], 0.0, -5.2)
+        model.rotation.y = PI
+        add_child(model)
+        _play_idle(model)
+        var skeletons := _count_skeletons(model)
+        var meshes := _count_meshes(model)
+        total_creature_meshes += meshes
+        print("LOOKDEV CREATURE MODEL: ", spec["name"], " skeletons=", skeletons, " meshes=", meshes)
+        _add_name_tag(model, str(spec["name"]), 2.65)
+    var adam := get_node_or_null("ADAM COLE")
+    if adam != null:
+        print("LOOKDEV HERO AUDIT: skeletons=", _count_skeletons(adam), " meshes=", _count_meshes(adam))
+    print("LOOKDEV CAST AUDIT: cast_meshes=", total_cast_meshes, " creature_meshes=", total_creature_meshes)
+
+func _load_model(path: String, model_name: String) -> Node3D:
+    if not ResourceLoader.exists(path):
+        push_error("LOOKDEV ASSET MISSING: " + path)
+        return null
+    var packed := load(path) as PackedScene
     if packed == null:
-        push_warning("LookDev could not load hero GLB as PackedScene.")
-        return
-    var hero := packed.instantiate() as Node3D
-    if hero == null:
-        push_warning("LookDev hero root is not Node3D.")
-        return
-    hero.name = "AdamLookDev"
-    hero.position = Vector3(0.0, 0.0, -2.0)
-    hero.scale = Vector3.ONE
-    add_child(hero)
-    var skeleton_count := _count_skeletons(hero)
-    var mesh_count := _count_meshes(hero)
-    print("LOOKDEV HERO AUDIT: skeletons=", skeleton_count, " meshes=", mesh_count)
+        push_error("LOOKDEV ASSET IMPORT FAILED: " + path)
+        return null
+    var model := packed.instantiate() as Node3D
+    if model == null:
+        push_error("LOOKDEV ASSET ROOT INVALID: " + path)
+        return null
+    model.name = model_name
+    model.scale = Vector3.ONE
+    return model
 
+func _add_name_tag(model: Node3D, text_value: String, height: float) -> void:
+    var label := Label3D.new()
+    label.text = text_value
+    label.position = Vector3(0.0, height, 0.0)
+    label.font_size = 22
+    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    model.add_child(label)
+
+func _play_idle(node: Node) -> void:
+    var animator := _find_animation_player(node)
+    if animator == null:
+        return
+    for clip in animator.get_animation_list():
+        if str(clip).to_lower().replace("_","").replace(" ","") == "idle":
+            animator.play(str(clip))
+            return
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+    if node is AnimationPlayer:
+        return node as AnimationPlayer
+    for child in node.get_children():
+        var found := _find_animation_player(child)
+        if found != null:
+            return found
+    return null
+
+func _capture_preview() -> void:
+    await get_tree().process_frame
+    await get_tree().create_timer(1.2).timeout
+    await RenderingServer.frame_post_draw
+    var image := get_viewport().get_texture().get_image()
+    var output_path := OS.get_environment("BLACK_FOG_PREVIEW_PATH")
+    if output_path.is_empty():
+        output_path = OS.get_user_data_dir().path_join("black-fog-lookdev.png")
+    var error := image.save_png(output_path)
+    print("LOOKDEV PREVIEW: saved=", error == OK, " path=", output_path, " size=", image.get_size())
+    if error != OK:
+        push_error("Could not save cast lookdev preview.")
 
 func _count_skeletons(node: Node) -> int:
     var total := 1 if node is Skeleton3D else 0
     for child in node.get_children():
         total += _count_skeletons(child)
     return total
-
 
 func _count_meshes(node: Node) -> int:
     var total := 1 if node is MeshInstance3D and (node as MeshInstance3D).mesh != null else 0
