@@ -188,6 +188,9 @@ func _build_room(room_id: String, style: int) -> void:
                 _solid_box(root, "Monitor glass", Vector3(x+1.5,1.48,-2.16), Vector3(0.72,0.5,0.035), Color(0.08,0.34,0.36), false)
                 _solid_box(root, "Medical cabinet", Vector3(x-1.6,1.0,-5.5), Vector3(0.8,2.0,0.9), Color(0.30,0.33,0.32), false)
             _make_terminal(root, Vector3(0,0,-7), "أرشيف المرضى 014", Color(0.2,0.62,0.72))
+            _make_terminal(root, Vector3(13,0,-7), "رسالة إيميلي المحذوفة", Color(0.18,0.62,0.78))
+            _solid_box(root, "Privacy curtain rail", Vector3(-13,3.0,2), Vector3(0.12,0.12,8), Color(0.42,0.48,0.48), false)
+            _solid_box(root, "Torn privacy curtain", Vector3(-13,1.8,2), Vector3(0.08,2.4,6), Color(0.38,0.43,0.42), false)
             _make_marker(center + Vector3(0,0,-12), "بوابة HELIOS", Color(0.15,0.85,0.95))
         "helios":
             for x in [-10.0,0.0,10.0]:
@@ -205,6 +208,11 @@ func _build_room(room_id: String, style: int) -> void:
             _solid_box(root, "Reconstructed family bed", Vector3(0,0.65,4), Vector3(6,0.45,3), Color(0.25,0.19,0.16), false)
             _solid_box(root, "Family photograph frame", Vector3(-7,2.1,-15.35), Vector3(2.8,2.0,0.12), Color(0.12,0.09,0.07), false)
             _make_terminal(root, Vector3(0,0,-7), "ملف الجسد الأصلي — SUBJECT 001", Color(0.82,0.34,0.18))
+            _make_terminal(root, Vector3(-8,0,7), "ذكرى العائلة", Color(0.62,0.38,0.22))
+            _solid_box(root, "Stopped wall clock", Vector3(0,3.2,-15.45), Vector3(1.7,1.7,0.12), Color(0.34,0.26,0.19), false)
+            _solid_box(root, "Clock glass", Vector3(0,3.2,-15.36), Vector3(1.42,1.42,0.04), Color(0.12,0.16,0.17), false)
+            _solid_box(root, "Clock hand vertical", Vector3(0,3.48,-15.31), Vector3(0.045,0.52,0.025), Color(0.82,0.72,0.52), false)
+            _solid_box(root, "Clock hand horizontal", Vector3(0.18,3.2,-15.30), Vector3(0.42,0.045,0.025), Color(0.82,0.72,0.52), false)
             _make_marker(center + Vector3(0,0,-12), "الغرفة 014", Color(0.22,0.68,0.78))
         "room014":
             for x in [-10.0,0.0,10.0]:
@@ -215,6 +223,7 @@ func _build_room(room_id: String, style: int) -> void:
                 _solid_box(root, "Neural head cradle", Vector3(x,1.1,3.4), Vector3(1.4,0.45,0.8), Color(0.045,0.09,0.11), false)
                 _solid_box(root, "Ceiling data cable", Vector3(x,4.65,0), Vector3(0.08,0.08,25), Color(0.03,0.10,0.12), false)
             _make_terminal(root, Vector3(0,0,-7), "اعتراف الدكتور فيكتور هول", Color(0.72,0.20,0.16))
+            _make_terminal(root, Vector3(10,0,-12), "رسالة إيميلي — النسخة 014", Color(0.18,0.62,0.78))
             _make_terminal(root, Vector3(0,0,-12), "النواة النهائية", Color(0.82,0.18,0.22))
 
 func _room_decor(root: Node3D, style: int) -> void:
@@ -370,6 +379,7 @@ func _build_interactions() -> void:
     items.append(_interaction(ROOM_CENTERS["metro"] + Vector3(9,0,-5), "مفتاح الطاقة C", "metro_C"))
     items.append(_interaction(ROOM_CENTERS["metro"] + Vector3(13,0,-9), "تشغيل تسجيل مارا الأخير", "mara_dispatch"))
     items.append(_interaction(ROOM_CENTERS["hospital"] + Vector3(0,0,-7), "ملف المريضة 014", "hospital_archive"))
+    items.append(_interaction(ROOM_CENTERS["hospital"] + Vector3(13,0,-7), "استعادة رسالة إيميلي المحذوفة", "emily_fragment"))
     items.append(_interaction(ROOM_CENTERS["hospital"] + Vector3(0,0,-12), "الانتقال إلى HELIOS", "enter_helios"))
     items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(-10,0,-7), "مرحل Subject 001", "relay_001"))
     items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(0,0,-7), "مرحل Subject 014", "relay_014"))
@@ -377,8 +387,10 @@ func _build_interactions() -> void:
     items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(0,0,-12), "نواة الذاكرة", "helios_core"))
     items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(-15,0,8), "قراءة مذكرة إلياس روك", "elias_note"))
     items.append(_interaction(ROOM_CENTERS["level7"] + Vector3(0,0,-7), "ملف الجسد الأصلي", "level7_archive"))
+    items.append(_interaction(ROOM_CENTERS["level7"] + Vector3(-8,0,7), "فحص ذكرى العائلة", "family_memory"))
     items.append(_interaction(ROOM_CENTERS["level7"] + Vector3(0,0,-12), "دخول الغرفة 014", "enter_room014"))
     items.append(_interaction(ROOM_CENTERS["room014"] + Vector3(0,0,-7), "اعتراف الدكتور هول", "room014_archive"))
+    items.append(_interaction(ROOM_CENTERS["room014"] + Vector3(10,0,-12), "الاستماع إلى رسالة إيميلي 014", "emily_final_message"))
     items.append(_interaction(ROOM_CENTERS["room014"] + Vector3(0,0,-12), "النواة النهائية", "final_core"))
     set_meta("interactions", items)
 
@@ -495,6 +507,15 @@ func _activate_nearest() -> void:
             _enter_room("helios", "خلف الزجاج أجساد محفوظة. تعرض الشاشة: SUBJECT 001 — ADAM COLE. وعلى لوحة التحكم ترتيب المرحلات: 001 ثم 014 ثم 2009.")
         "exit_police","exit_metro","exit_hospital","exit_helios","exit_level7","exit_room014":
             _exit_room()
+        "emily_fragment":
+            _record_evidence("رسالة إيميلي المحذوفة", "استعادة جزئية: «آدم، لا تصدق النسخة التي تتحدث من مكبرات الصوت. أنا لا أطلب منك أن تعيدني. أريد فقط أن تتذكر أنني اخترت هذا بنفسي». الملف يحمل توقيع 014، لكن تاريخ إنشائه أحدث من تاريخ وفاة إيميلي المسجل.")
+            _show_cinematic("رسالة لم تصل", "يضيء جهاز التسجيل وحده. صوت إيميلي قريب وواضح، ثم يتداخل معه صوت آخر يكرر الجملة نفسها بنبرة متأخرة بنصف ثانية.")
+        "family_memory":
+            _record_evidence("ذكرى العائلة", "الصورة العائلية لا تُظهر وجوهاً واضحة؛ عند قلب الإطار يجد آدم كتابة خلفية: «11:46 — لا تدعهم يختارون بدلاً عنا». الغبار حول الإطار قديم، لكن بصمة يد حديثة تغطي الزجاج.")
+            _show_cinematic("المنزل المعاد بناؤه", "يحاول آدم تذكر صوت أخته وهي تضحك. للحظة يسمع الضحكة من خلفه، لكن عندما يلتفت لا يجد سوى الكراسي المواجهة للحائط.")
+        "emily_final_message":
+            _record_evidence("رسالة إيميلي الأخيرة", "«أنا لست الملف 014، ولست أي نسخة أخرى. لا تجعلهم يختصرون حياتي في رقم. إذا كان لا بد من الاختيار، فليكن اختيارنا نحن الاثنين».")
+            _show_cinematic("إيميلي — 014", "تظهر ملامح إيميلي على الشاشة لثوانٍ قبل أن تتشظى إلى ثلاث صور متزامنة. لا يمكن تحديد أيها تتحدث، لكن الكلمات الثلاث تتطابق: «أنا أختار».")
         "mara_roster":
             _record_evidence("مناوبة مارا فوس", "كانت مارا فوس مسؤولة الاتصالات ليلة اختفاء غرايفن. دوّنت أن بعض البلاغات الواردة أُجيبت بأصوات أشخاص سبق تسجيلهم كمفقودين. آخر ملاحظة: لا تثقوا بالنداء الذي يأتي من غرفة الإرسال بعد انقطاع الكهرباء.")
             _show_cinematic("دفتر المناوبة", "بين أسماء المناوبين، يجد آدم سطراً بخط مارا: «سمعت صوت أمي على القناة، مع أنها ماتت قبل عشر سنوات». ينتهي السطر عند توقيت 11:46.")
@@ -565,6 +586,9 @@ func _is_available(action: String) -> bool:
         "level7_archive": return current_room == "level7" and not level7_done
         "room014_archive": return current_room == "room014" and level7_done and not room014_done
         "final_core": return current_room == "room014" and room014_done
+        "emily_fragment": return current_room == "hospital" and hospital_done
+        "family_memory": return current_room == "level7"
+        "emily_final_message": return current_room == "room014" and room014_done
         "mara_roster": return current_room == "police"
         "mara_dispatch": return current_room == "metro"
         "elias_note": return current_room == "helios"
@@ -608,6 +632,8 @@ func _exit_room() -> void:
     
 func _press_metro_switch(code: String) -> void:
     var index := metro_sequence.size()
+    if index >= METRO_ORDER.size():
+        return
     if code != METRO_ORDER[index]:
         metro_sequence.clear()
         _message("ترتيب غير صحيح. أُعيد ضبط لوحة الطاقة.")
@@ -622,6 +648,8 @@ func _press_metro_switch(code: String) -> void:
 
 func _press_helios_relay(code: String) -> void:
     var index := helios_sequence.size()
+    if index >= HELIOS_ORDER.size():
+        return
     if code != HELIOS_ORDER[index]:
         helios_sequence.clear()
         _message("تسلسل الذاكرة مرفوض. أُعيد ضبط المرحلات.")
