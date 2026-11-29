@@ -19,23 +19,29 @@ ROLES = {
 
 def inspect_glb(path: pathlib.Path) -> dict:
     data = path.read_bytes()
-    if len(data) < 20 or data[:4] != b"glTF":
-        raise ValueError("invalid GLB header")
-    version, declared_length = struct.unpack_from("<II", data, 4)
-    if version != 2 or declared_length != len(data):
-        raise ValueError("unsupported GLB version or invalid declared length")
-    offset = 12
     document = None
-    while offset + 8 <= len(data):
-        chunk_length, chunk_type = struct.unpack_from("<II", data, offset)
-        offset += 8
-        chunk = data[offset:offset + chunk_length]
-        offset += chunk_length
-        if chunk_type == 0x4E4F534A:
-            document = json.loads(chunk.decode("utf-8").rstrip(" \\t\\r\\n\\0"))
-            break
+    if data[:4] == b"glTF":
+        if len(data) < 20:
+            raise ValueError("truncated GLB header")
+        version, declared_length = struct.unpack_from("<II", data, 4)
+        if version != 2 or declared_length != len(data):
+            raise ValueError("unsupported GLB version or invalid declared length")
+        offset = 12
+        while offset + 8 <= len(data):
+            chunk_length, chunk_type = struct.unpack_from("<II", data, offset)
+            offset += 8
+            chunk = data[offset:offset + chunk_length]
+            offset += chunk_length
+            if chunk_type == 0x4E4F534A:
+                document = json.loads(chunk.decode("utf-8").rstrip())
+                break
+    elif data.lstrip().startswith(b"{"):
+        # The converter may emit JSON glTF in a temporary file with a .glb suffix.
+        document = json.loads(data.decode("utf-8"))
+    else:
+        raise ValueError(f"unrecognized glTF container header: {data[:8]!r}")
     if document is None:
-        raise ValueError("missing JSON chunk")
+        raise ValueError("missing glTF JSON document")
     return {
         "meshes": len(document.get("meshes", [])),
         "skins": len(document.get("skins", [])),
