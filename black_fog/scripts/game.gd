@@ -14,6 +14,10 @@ var enemy: CharacterBody3D
 var enemy_active := false
 var enemy_health := 4
 var enemy_attack_clock := 0.0
+var enemy_attack_windup := 0.0
+var enemy_hearing_cooldown := 0.0
+var enemy_search_clock := 0.0
+var enemy_search_phase := 0.0
 var player_health := 100.0
 var ammo := 12
 var batteries := 2
@@ -32,7 +36,7 @@ var pause_overlay: ColorRect
 var ending_overlay: ColorRect
 var game_over_overlay: ColorRect
 var touch_move := Vector2.ZERO
-var touch_actions: Dictionary = {"forward":false,"back":false,"left":false,"right":false,"run":false}
+var touch_actions: Dictionary = {"forward":false,"back":false,"left":false,"right":false,"run":false,"crouch":false}
 var yaw := 0.0
 var pitch := -0.16
 var look_finger := -1
@@ -609,6 +613,7 @@ func _build_hud() -> void:
     _make_button(layer,"↓",Vector2(135,632),Vector2(76,64),"back")
     _make_button(layer,"←",Vector2(55,566),Vector2(76,64),"left")
     _make_button(layer,"→",Vector2(215,566),Vector2(76,64),"right")
+    _make_button(layer,"تسلل",Vector2(300,566),Vector2(132,54),"crouch")
     _make_button(layer,"دفتر الأدلة",Vector2(24,104),Vector2(180,54),"journal")
     _update_stats()
 
@@ -666,6 +671,7 @@ func _layout_touch_controls() -> void:
     _place_touch_button("back",Vector2(16,h-button_size.y-bottom_gap),button_size)
     _place_touch_button("left",Vector2(16+button_size.x+8*control_scale,h-2.0*button_size.y-1.5*bottom_gap),button_size)
     _place_touch_button("right",Vector2(16+2.0*(button_size.x+8*control_scale),h-2.0*button_size.y-1.5*bottom_gap),button_size)
+    _place_touch_button("crouch",Vector2(16,h-4.0*button_size.y-3.0*bottom_gap),side_size)
     _place_touch_button("run",Vector2(w-side_size.x-16,h-3.0*side_size.y-2.0*bottom_gap),side_size)
     _place_touch_button("shoot",Vector2(w-side_size.x-16,h-2.0*side_size.y-bottom_gap),side_size)
     _place_touch_button("flashlight",Vector2(w-side_size.x-16,h-side_size.y-bottom_gap),side_size)
@@ -702,6 +708,10 @@ func _button_action(action: String) -> void:
             flashlight_on=not flashlight_on
             flashlight.visible=flashlight_on
         "shoot": _shoot()
+        "crouch":
+            touch_actions["crouch"]=not bool(touch_actions["crouch"])
+            if touch_buttons.has("crouch") and is_instance_valid(touch_buttons["crouch"]):
+                touch_buttons["crouch"].text="تسلل: ON" if touch_actions["crouch"] else "تسلل"
         "journal": _show_journal()
         "run": touch_actions["run"]=not touch_actions["run"]
 
@@ -819,11 +829,9 @@ func _physics_process(delta: float) -> void:
     if touch_actions["back"]: input_vector.y+=1.0
     input_vector=input_vector.limit_length(1.0)
     var direction := (Vector3(input_vector.x,0,input_vector.y)).rotated(Vector3.UP,yaw).normalized()
-    var running: bool = bool(touch_actions["run"]) or Input.is_key_pressed(KEY_SHIFT)
-    if running and input_vector.length()>0.1 and enemy_active:
-        enemy_target_position=player.global_position
-        enemy_alert_timer=7.0
-    var speed := RUN_SPEED if running else WALK_SPEED
+    var running: bool = (bool(touch_actions["run"]) or Input.is_key_pressed(KEY_SHIFT)) and not bool(touch_actions["crouch"]) and not Input.is_key_pressed(KEY_CTRL)
+    var crouching: bool = bool(touch_actions["crouch"]) or Input.is_key_pressed(KEY_CTRL)
+    var speed := 1.55 if crouching else (RUN_SPEED if running else WALK_SPEED)
     player.velocity.x=move_toward(player.velocity.x,direction.x*speed,12.0*delta)
     player.velocity.z=move_toward(player.velocity.z,direction.z*speed,12.0*delta)
     player.velocity.y-=18.0*delta
@@ -835,6 +843,8 @@ func _physics_process(delta: float) -> void:
     var actual_horizontal_speed := Vector2(player.velocity.x, player.velocity.z).length()
     var actually_moving := actual_horizontal_speed > 0.12
     _update_hero_animation(actually_moving, running and actually_moving)
+    # Movement creates a distance-based sound stimulus: crouching is nearly silent,
+    # walking is local, and sprinting can draw the creature from across the street.
     # Interior chapters are intentionally placed beyond the exterior map bounds.
     # Clamp only while Adam is outside; otherwise Level Seven and Room 014 get cut off.
     var inside_campaign_room := campaign_manager != null and str(campaign_manager.get("current_room")) != ""
@@ -842,6 +852,8 @@ func _physics_process(delta: float) -> void:
         player.global_position.x=clampf(player.global_position.x,-MAP_LIMIT,MAP_LIMIT)
         player.global_position.z=clampf(player.global_position.z,-MAP_LIMIT,MAP_LIMIT)
     _update_nearby()
+    if enemy_hearing_cooldown > 0.0:
+        enemy_hearing_cooldown = maxf(0.0, enemy_hearing_cooldown - delta)
     _update_enemy(delta)
     if message_timer>0.0:
         message_timer-=delta
@@ -918,21 +930,27 @@ func _shoot() -> void:
         return
     ammo-=1
     _play_hero_action("1H_Ranged_Shoot")
-    if enemy_active and is_instance_valid(enemy) and player.global_position.distance_to(enemy.global_position)<18.0:
-        var forward := -camera.global_transform.basis.z
-        var to_enemy := (enemy.global_position+Vector3(0,1,0)-camera.global_position).normalized()
-        if forward.dot(to_enemy)>0.72:
-            enemy_health-=1
-            enemy_stun=1.4
-            _set_message("أصبت المخلوق. لا تتوقف!")
-            if enemy_health<=0:
-                enemy_active=false
-                enemy.queue_free()
-                _set_message("سقط المخلوق، لكن الصوت القادم من المستشفى أقرب الآن.")
-        else:
-            _set_message("أطلقت النار، لكنك أخطأت الهدف.")
+    var hit_enemy := false
+    if enemy_active and is_instance_valid(enemy) and player.global_position.distance_to(enemy.global_position)<22.0:
+        var ray := PhysicsRayQueryParameters3D.new()
+        ray.from = camera.global_position
+        ray.to = enemy.global_position + Vector3(0, 1.05, 0)
+        ray.exclude = [player.get_rid()]
+        ray.collide_with_areas = false
+        var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+        hit_enemy = not hit.is_empty() and hit.get("collider") == enemy
+    if hit_enemy:
+        enemy_health-=1
+        enemy_stun=1.15
+        enemy_attack_windup=0.0
+        enemy_alert_timer=maxf(enemy_alert_timer,2.0)
+        _set_message("أصبت المخلوق. الطلقة أوقفته مؤقتاً!")
+        if enemy_health<=0:
+            enemy_active=false
+            enemy.queue_free()
+            _set_message("سقط المخلوق، لكن الصوت القادم من المستشفى أقرب الآن.")
     else:
-        _set_message("أطلقت النار في الضباب. الصوت قد يجذب شيئاً.")
+        _set_message("لم تخترق الطلقة العائق أو أخطأت الهدف. صوت الرصاصة جذب المخلوق!")
         if enemy_active:
             enemy_target_position=player.global_position
             enemy_alert_timer=9.0
@@ -944,46 +962,77 @@ func _update_enemy(delta: float) -> void:
     if enemy_stun>0.0:
         enemy_stun-=delta
         enemy.velocity=Vector3.ZERO
+        enemy_attack_windup=0.0
         return
     var offset := player.global_position-enemy.global_position
     offset.y=0
     var distance := offset.length()
-    # Vision is blocked by solid level geometry; running and gunfire still create audible alerts.
     var can_see_player := false
     if distance < 22.0:
-        var ray := PhysicsRayQueryParameters3D.new()
-        ray.from=enemy.global_position+Vector3(0,1.35,0)
-        ray.to=player.global_position+Vector3(0,1.1,0)
-        ray.exclude=[enemy.get_rid()]
-        ray.collide_with_areas=false
-        var sight_hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
+        var sight_ray := PhysicsRayQueryParameters3D.new()
+        sight_ray.from=enemy.global_position+Vector3(0,1.35,0)
+        sight_ray.to=player.global_position+Vector3(0,1.1,0)
+        sight_ray.exclude=[enemy.get_rid()]
+        sight_ray.collide_with_areas=false
+        var sight_hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(sight_ray)
         can_see_player=sight_hit.is_empty() or sight_hit.get("collider")==player
     if can_see_player:
         enemy_target_position=player.global_position
-        enemy_alert_timer=3.2
-    elif enemy_alert_timer>0.0:
-        enemy_alert_timer=maxf(0.0,enemy_alert_timer-delta)
+        enemy_alert_timer=3.8
+        enemy_search_clock=0.0
+    else:
+        # Noise perception: a sprint is audible at long range, walking nearby,
+        # while crouching suppresses movement noise. Gunshots override this timer.
+        var moving_speed := Vector2(player.velocity.x,player.velocity.z).length()
+        var crouching := bool(touch_actions["crouch"]) or Input.is_key_pressed(KEY_CTRL)
+        var noise_radius := 0.0
+        if moving_speed > 0.2 and not crouching:
+            noise_radius = 25.0 if moving_speed > WALK_SPEED + 0.25 else 9.0
+        if noise_radius > 0.0 and distance <= noise_radius and enemy_hearing_cooldown <= 0.0:
+            enemy_target_position=player.global_position
+            enemy_alert_timer=5.8 if noise_radius > 15.0 else 2.6
+            enemy_hearing_cooldown=1.1
+        elif enemy_alert_timer>0.0:
+            enemy_alert_timer=maxf(0.0,enemy_alert_timer-delta)
     var target_offset := enemy_target_position-enemy.global_position
     target_offset.y=0.0
     if enemy_alert_timer>0.0 and target_offset.length()>1.4:
+        enemy_search_clock=0.0
         var direction := target_offset.normalized()
-        var chase_speed := 3.55 if distance<8.0 else 2.35
+        var chase_speed := 3.8 if distance<8.0 else 2.55
         enemy.velocity.x=direction.x*chase_speed
         enemy.velocity.z=direction.z*chase_speed
         enemy.look_at(Vector3(enemy_target_position.x,enemy.global_position.y,enemy_target_position.z),Vector3.UP)
         enemy.velocity.y-=18.0*delta
         enemy.move_and_slide()
+    elif enemy_alert_timer<=0.0 and target_offset.length()<=1.8 and enemy_search_clock<=0.0:
+        enemy_search_clock=3.2
+        enemy_search_phase=0.0
+    elif enemy_search_clock>0.0:
+        enemy_search_clock=maxf(0.0,enemy_search_clock-delta)
+        enemy_search_phase+=delta*2.7
+        enemy.rotation.y+=sin(enemy_search_phase)*delta*1.8
+        enemy.velocity.x=move_toward(enemy.velocity.x,0.0,7.0*delta)
+        enemy.velocity.z=move_toward(enemy.velocity.z,0.0,7.0*delta)
     else:
-        # The creature reaches the last heard position, then pauses to search.
         enemy.velocity.x=move_toward(enemy.velocity.x,0.0,6.0*delta)
         enemy.velocity.z=move_toward(enemy.velocity.z,0.0,6.0*delta)
     enemy_attack_clock=maxf(0.0,enemy_attack_clock-delta)
     if distance<1.7 and enemy_attack_clock<=0.0:
-        player_health-=18.0
-        enemy_attack_clock=1.35
-        _set_message("أمسك بك المخلوق! ابتعد واستخدم السلاح.")
-        if player_health<=0.0:
-            _game_over()
+        if enemy_attack_windup<=0.0:
+            enemy_attack_windup=0.48
+            _set_message("المخلوق يستعد للهجوم! تراجع بسرعة.")
+        else:
+            enemy_attack_windup=maxf(0.0,enemy_attack_windup-delta)
+            if enemy_attack_windup<=0.0:
+                player_health-=18.0
+                enemy_attack_clock=1.45
+                enemy_attack_windup=0.0
+                _set_message("أصابك المخلوق! ابتعد واستخدم السلاح.")
+                if player_health<=0.0:
+                    _game_over()
+    else:
+        enemy_attack_windup=0.0
 
 func _show_journal() -> void:
     for child in journal_content.get_children():
