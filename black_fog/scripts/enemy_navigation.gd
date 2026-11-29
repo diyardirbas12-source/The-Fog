@@ -31,9 +31,13 @@ static func steer(world: World3D, actor: CharacterBody3D, target: Vector3, targe
         query.exclude = excluded
         query.collide_with_areas = false
         var hit := world.direct_space_state.intersect_ray(query)
-        var clearance := 1.0 if hit.is_empty() else 0.0
+        # Measure actual free distance, not just hit/no-hit. When every probe
+        # is obstructed, this still selects the direction with the most room.
+        var clearance := 1.0
+        if not hit.is_empty():
+            clearance = clampf(origin.distance_to(hit.position) / 2.8, 0.0, 1.0)
         var alignment := candidate.dot(desired)
-        var score := alignment * 2.0 + clearance * 1.25
+        var score := alignment * 1.6 + clearance * 1.4
         if score > best_score:
             best_score = score
             best_direction = candidate
