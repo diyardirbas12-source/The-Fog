@@ -790,6 +790,7 @@ func _start_game() -> void:
     _set_message("أنت على مشارف غرايفن. اعثر على مركز الشرطة واجمع خمسة أدلة.")
     if not OS.has_feature("mobile"):
         Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+    _save_game()
 
 func _resume_game() -> void:
     pause_overlay.visible=false
@@ -820,6 +821,13 @@ func _save_game() -> void:
     config.set_value("game", "flashlight_on", flashlight_on)
     config.set_value("game", "enemy_active", enemy_active)
     config.set_value("game", "enemy_health", enemy_health)
+    config.set_value("game", "enemy_alert_timer", enemy_alert_timer)
+    config.set_value("game", "enemy_investigate_timer", enemy_investigate_timer)
+    config.set_value("game", "enemy_search_clock", enemy_search_clock)
+    config.set_value("game", "enemy_search_phase", enemy_search_phase)
+    config.set_value("game", "enemy_attack_clock", enemy_attack_clock)
+    config.set_value("game", "yaw", yaw)
+    config.set_value("game", "pitch", pitch)
     if is_instance_valid(enemy):
         config.set_value("game", "enemy_position", enemy.global_position)
         config.set_value("game", "enemy_target_position", enemy_target_position)
@@ -850,6 +858,14 @@ func _load_game() -> void:
     flashlight.visible = flashlight_on
     enemy_active = bool(config.get_value("game", "enemy_active", false))
     enemy_health = maxi(1, int(config.get_value("game", "enemy_health", 4)))
+    enemy_alert_timer = maxf(0.0, float(config.get_value("game", "enemy_alert_timer", 0.0)))
+    enemy_investigate_timer = maxf(0.0, float(config.get_value("game", "enemy_investigate_timer", 0.0)))
+    enemy_search_clock = maxf(0.0, float(config.get_value("game", "enemy_search_clock", 0.0)))
+    enemy_search_phase = float(config.get_value("game", "enemy_search_phase", 0.0))
+    enemy_attack_clock = maxf(0.0, float(config.get_value("game", "enemy_attack_clock", 0.0)))
+    yaw = float(config.get_value("game", "yaw", yaw))
+    pitch = clampf(float(config.get_value("game", "pitch", pitch)), -0.8, 0.25)
+    camera_pivot.rotation = Vector3(pitch, yaw, 0.0)
     enemy_target_position = config.get_value("game", "enemy_target_position", Vector3.ZERO)
     var saved_position: Variant = config.get_value("game", "player_position", player.global_position)
     if saved_position is Vector3:
@@ -878,6 +894,8 @@ func _load_game() -> void:
         evidence_log.append(str(entry))
     if is_instance_valid(campaign_manager) and campaign_manager.has_method("restore_save_data"):
         campaign_manager.call("restore_save_data", config.get_value("campaign", "state", {}))
+    if clues_found >= CLUE_TOTAL:
+        objective_label.text = "المهمة: ادخل مستشفى سانت ماري"
     _update_stats()
     print("SAVE AUDIT: checkpoint restored; clues=", clues_found, " evidence=", evidence_log.size(), " room=", campaign_manager.get("current_room") if is_instance_valid(campaign_manager) else "")
 
