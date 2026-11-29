@@ -297,7 +297,8 @@ func _make_landmark(pos: Vector3, size: Vector3, color: Color, label: String) ->
     for side in [-1.0,1.0]:
         _box(root,"Facade corner trim",Vector3(side*size.x*0.47,size.y*0.5,-size.z*0.50),Vector3(0.22,size.y,0.20),stone_mat.albedo_color)
     var sign := Label3D.new()
-    sign.text = label    sign.position = Vector3(0,size.y+0.75,-size.z*0.62)
+    sign.text = label
+    sign.position = Vector3(0,size.y+0.75,-size.z*0.62)
     sign.font_size = 30
     sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     sign.modulate = Color(0.78,0.82,0.82)
