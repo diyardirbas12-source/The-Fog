@@ -7,7 +7,8 @@ const ROOM_CENTERS := {
     "hospital": Vector3(360, 0, 0),
     "helios": Vector3(470, 0, 0),
     "level7": Vector3(560, 0, 0),
-    "room014": Vector3(650, 0, 0)
+    "nightmare": Vector3(700, 0, 0),
+    "room014": Vector3(770, 0, 0)
 }
 const ROOM_NAMES := {
     "police": "مركز شرطة غرايفن",
@@ -15,10 +16,12 @@ const ROOM_NAMES := {
     "hospital": "مستشفى سانت ماري",
     "helios": "منشأة HELIOS",
     "level7": "الطابق السابع — المنزل المعاد بناؤه",
+    "nightmare": "ممرات الكابوس — ذاكرة غرايفن المتصدعة",
     "room014": "الغرفة 014 — واجهة إيميلي"
 }
 const METRO_ORDER := ["A", "C", "B"]
 const HELIOS_ORDER := ["001", "014", "2009"]
+const NIGHTMARE_ORDER := ["E", "A", "014"]
 const ENDING_TEXT := {
     "RESTORE": "أُعيد نمط الذاكرة إلى النظام. عادت الهويات إلى السجلات، لكن الأجساد الحية دفعت الثمن. يسمع آدم صوت إيميلي للمرة الأخيرة قبل أن يغمر الضوء المنشأة.",
     "PURGE": "دمّر آدم نواة الذاكرة. انطفأت الأجساد المعاد تركيبها واختفت آثارها. لم يبقَ من غرايفن سوى ملفات محترقة وصمت ثقيل.",
@@ -46,9 +49,11 @@ var metro_done := false
 var hospital_done := false
 var helios_done := false
 var level7_done := false
+var nightmare_done := false
 var room014_done := false
 var metro_sequence: Array[String] = []
 var helios_sequence: Array[String] = []
+var nightmare_sequence: Array[String] = []
 var room_lights: Array[OmniLight3D] = []
 var cinematic_count := 0
 var cinematic_camera: Camera3D
@@ -124,6 +129,7 @@ func _build_all_interiors() -> void:
     _build_room("hospital", 2)
     _build_room("helios", 3)
     _build_room("level7", 4)
+    _build_room("nightmare", 6)
     _build_room("room014", 5)
 
 func _build_room(room_id: String, style: int) -> void:
@@ -132,8 +138,8 @@ func _build_room(room_id: String, style: int) -> void:
     root.name = "Interior_" + room_id
     root.position = center
     add_child(root)
-    var floor_color: Color = [Color(0.16,0.17,0.18),Color(0.09,0.11,0.13),Color(0.19,0.19,0.20),Color(0.055,0.075,0.09),Color(0.16,0.12,0.10),Color(0.045,0.07,0.085)][style]
-    var wall_color: Color = [Color(0.22,0.23,0.24),Color(0.12,0.15,0.17),Color(0.28,0.27,0.25),Color(0.075,0.10,0.13),Color(0.24,0.19,0.16),Color(0.055,0.11,0.14)][style]
+    var floor_color: Color = [Color(0.16,0.17,0.18),Color(0.09,0.11,0.13),Color(0.19,0.19,0.20),Color(0.055,0.075,0.09),Color(0.16,0.12,0.10),Color(0.045,0.07,0.085),Color(0.045,0.025,0.035)][style]
+    var wall_color: Color = [Color(0.22,0.23,0.24),Color(0.12,0.15,0.17),Color(0.28,0.27,0.25),Color(0.075,0.10,0.13),Color(0.24,0.19,0.16),Color(0.055,0.11,0.14),Color(0.12,0.035,0.055)][style]
     _solid_box(root, "Concrete floor", Vector3(0,-0.35,0), Vector3(40,0.7,32), floor_color)
     _solid_box(root, "Back wall", Vector3(0,2.5,-16), Vector3(40,5,0.7), wall_color)
     _solid_box(root, "Left wall", Vector3(-20,2.5,0), Vector3(0.7,5,32), wall_color)
@@ -147,9 +153,9 @@ func _build_room(room_id: String, style: int) -> void:
     _room_sign(root, ROOM_NAMES[room_id])
     var lamp := OmniLight3D.new()
     lamp.position = Vector3(0,4.1,0)
-    lamp.light_energy = [0.85,0.55,0.72,0.95,0.48,0.72][style]
+    lamp.light_energy = [0.85,0.55,0.72,0.95,0.48,0.72,0.38][style]
     lamp.omni_range = 23.0
-    lamp.light_color = [Color(0.78,0.83,0.9),Color(0.55,0.68,0.78),Color(0.82,0.76,0.65),Color(0.25,0.72,0.9),Color(0.72,0.48,0.32),Color(0.22,0.68,0.78)][style]
+    lamp.light_color = [Color(0.78,0.83,0.9),Color(0.55,0.68,0.78),Color(0.82,0.76,0.65),Color(0.25,0.72,0.9),Color(0.72,0.48,0.32),Color(0.22,0.68,0.78),Color(0.72,0.10,0.16)][style]
     root.add_child(lamp)
     room_lights.append(lamp)
     var secondary := OmniLight3D.new()
@@ -214,6 +220,16 @@ func _build_room(room_id: String, style: int) -> void:
             _solid_box(root, "Clock hand vertical", Vector3(0,3.48,-15.31), Vector3(0.045,0.52,0.025), Color(0.82,0.72,0.52), false)
             _solid_box(root, "Clock hand horizontal", Vector3(0.18,3.2,-15.30), Vector3(0.42,0.045,0.025), Color(0.82,0.72,0.52), false)
             _make_marker(center + Vector3(0,0,-12), "الغرفة 014", Color(0.22,0.68,0.78))
+        "nightmare":
+            for z in [-11.0,-3.0,5.0,12.0]:
+                _solid_box(root, "Broken corridor arch", Vector3(0,3.8,z), Vector3(21.0,0.22,0.32), Color(0.20,0.045,0.065), false)
+                for side in [-1.0,1.0]:
+                    _solid_box(root, "Corridor rib", Vector3(side*10.0,2.4,z), Vector3(0.22,4.8,0.35), Color(0.16,0.035,0.05), false)
+            _solid_box(root, "Warped memory mirror", Vector3(0,2.0,-15.35), Vector3(5.0,3.8,0.12), Color(0.12,0.045,0.07), false)
+            _make_terminal(root, Vector3(-8,0,-7), "صوت إيميلي — E", Color(0.72,0.12,0.22))
+            _make_terminal(root, Vector3(0,0,-7), "صوت آدم — A", Color(0.72,0.12,0.22))
+            _make_terminal(root, Vector3(8,0,-7), "الرقم 014", Color(0.72,0.12,0.22))
+            _make_terminal(root, Vector3(0,0,-12), "بوابة الغرفة 014", Color(0.18,0.62,0.78))
         "room014":
             for x in [-10.0,0.0,10.0]:
                 _solid_box(root, "Neural interface column", Vector3(x,2.0,-2), Vector3(1.0,4.0,1.0), Color(0.07,0.20,0.23), false)
@@ -255,6 +271,14 @@ func _room_decor(root: Node3D, style: int) -> void:
                 _solid_box(root, "Dining chair back", Vector3(x,1.15,z+0.38), Vector3(0.9,0.9,0.14), Color(0.17,0.11,0.08), false)
         _solid_box(root, "Fallen family picture", Vector3(-8,0.08,7), Vector3(1.4,0.06,1.0), Color(0.12,0.09,0.07), false)
         _solid_box(root, "Curtain rail", Vector3(0,3.9,-15.3), Vector3(12,0.12,0.12), Color(0.13,0.10,0.08), false)
+    elif style == 6:
+        for side in [-1.0,1.0]:
+            _solid_box(root, "Narrow nightmare wall", Vector3(side*10.6,2.5,0), Vector3(0.45,5.0,31.0), Color(0.075,0.025,0.04), false)
+            for z in [-12.0,-4.0,4.0,12.0]:
+                _solid_box(root, "Exposed nightmare conduit", Vector3(side*9.8,4.45,z), Vector3(0.12,0.12,4.0), Color(0.28,0.045,0.065), false)
+        for z in [-10.0,0.0,10.0]:
+            _solid_box(root, "Broken mirror shard", Vector3(-7.8,1.8,z), Vector3(0.12,2.7,1.8), Color(0.16,0.055,0.08), false)
+            _solid_box(root, "Ceiling fracture", Vector3(6.8,4.65,z), Vector3(4.0,0.12,0.18), Color(0.24,0.045,0.06), false)
     else:
         for x in [-16.0,16.0]:
             _solid_box(root, "Neural conduit bank", Vector3(x,3.8,0), Vector3(0.35,0.35,26), Color(0.04,0.16,0.19), false)
@@ -369,7 +393,7 @@ func _build_interactions() -> void:
     _make_marker(Vector3(-48,0,25), "METRO", Color(0.75,0.55,0.18))
     items.append(_interaction(Vector3(38,0,36), "دخول المستشفى", "enter_hospital"))
     _make_marker(Vector3(38,0,36), "ST. MARY", Color(0.2,0.62,0.72))
-    for room_id in ["police","metro","hospital","helios","level7","room014"]:
+    for room_id in ["police","metro","hospital","helios","level7","nightmare","room014"]:
         var center: Vector3 = ROOM_CENTERS[room_id]
         items.append(_interaction(center + Vector3(0,0,14), "العودة إلى الخارج", "exit_" + room_id))
     items.append(_interaction(ROOM_CENTERS["police"] + Vector3(0,0,-5), "فحص سجل الشرطة", "police_terminal"))
@@ -388,7 +412,11 @@ func _build_interactions() -> void:
     items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(-15,0,8), "قراءة مذكرة إلياس روك", "elias_note"))
     items.append(_interaction(ROOM_CENTERS["level7"] + Vector3(0,0,-7), "ملف الجسد الأصلي", "level7_archive"))
     items.append(_interaction(ROOM_CENTERS["level7"] + Vector3(-8,0,7), "فحص ذكرى العائلة", "family_memory"))
-    items.append(_interaction(ROOM_CENTERS["level7"] + Vector3(0,0,-12), "دخول الغرفة 014", "enter_room014"))
+    items.append(_interaction(ROOM_CENTERS["level7"] + Vector3(0,0,-12), "دخول ممرات الكابوس", "enter_nightmare"))
+    items.append(_interaction(ROOM_CENTERS["nightmare"] + Vector3(-8,0,-7), "استعادة صوت إيميلي", "nightmare_echo_E"))
+    items.append(_interaction(ROOM_CENTERS["nightmare"] + Vector3(0,0,-7), "استعادة صوت آدم", "nightmare_echo_A"))
+    items.append(_interaction(ROOM_CENTERS["nightmare"] + Vector3(8,0,-7), "تثبيت الرقم 014", "nightmare_echo_014"))
+    items.append(_interaction(ROOM_CENTERS["nightmare"] + Vector3(0,0,-12), "فتح بوابة الغرفة 014", "enter_room014"))
     items.append(_interaction(ROOM_CENTERS["room014"] + Vector3(0,0,-7), "اعتراف الدكتور هول", "room014_archive"))
     items.append(_interaction(ROOM_CENTERS["room014"] + Vector3(10,0,-12), "الاستماع إلى رسالة إيميلي 014", "emily_final_message"))
     items.append(_interaction(ROOM_CENTERS["room014"] + Vector3(0,0,-12), "النواة النهائية", "final_core"))
@@ -505,7 +533,11 @@ func _activate_nearest() -> void:
             _enter_room("hospital", "رائحة المطهر لا تخفي آثار التجارب. ابحث عن ملف المريضة 014.")
         "enter_helios":
             _enter_room("helios", "خلف الزجاج أجساد محفوظة. تعرض الشاشة: SUBJECT 001 — ADAM COLE. وعلى لوحة التحكم ترتيب المرحلات: 001 ثم 014 ثم 2009.")
-        "exit_police","exit_metro","exit_hospital","exit_helios","exit_level7","exit_room014":
+        "enter_nightmare":
+            _enter_room("nightmare", "يتشقق المنزل حول آدم. تتحول الممرات إلى نسخة مستحيلة من غرايفن؛ الجدران تكرر أصواتاً سمعها من قبل، والبوابة إلى الغرفة 014 لا تستجيب بعد.")
+        "nightmare_echo_E","nightmare_echo_A","nightmare_echo_014":
+            _press_nightmare_echo(action.trim_prefix("nightmare_echo_"))
+        "exit_police","exit_metro","exit_hospital","exit_helios","exit_level7","exit_nightmare","exit_room014":
             _exit_room()
         "emily_fragment":
             _record_evidence("رسالة إيميلي المحذوفة", "استعادة جزئية: «آدم، لا تصدق النسخة التي تتحدث من مكبرات الصوت. أنا لا أطلب منك أن تعيدني. أريد فقط أن تتذكر أنني اخترت هذا بنفسي». الملف يحمل توقيع 014، لكن تاريخ إنشائه أحدث من تاريخ وفاة إيميلي المسجل.")
@@ -554,7 +586,7 @@ func _activate_nearest() -> void:
                 _objective("المهمة: ادخل الغرفة 014 واكشف حقيقة إيميلي")
                 _show_cinematic("النسخة والأصل", "تتوقف ساعة المنزل عند 11:46. يسمع آدم صوت هول: لم نعدك إلى الحياة. صنعنا شخصاً يتذكر أنه عاشها.")
         "enter_room014":
-            if level7_done:
+            if nightmare_done:
                 _enter_room("room014", "الغرفة 014 ليست زنزانة؛ إنها غرفة التحكم العصبي التي تتصل بها إيميلي منذ سبعة عشر عاماً.")
         "room014_archive":
             if level7_done and not room014_done:
@@ -576,13 +608,16 @@ func _is_available(action: String) -> bool:
         "enter_metro": return current_room == "" and police_done
         "enter_hospital": return current_room == "" and metro_done
         "enter_helios": return current_room == "hospital" and hospital_done
-        "enter_room014": return current_room == "level7" and level7_done
+        "enter_nightmare": return current_room == "level7" and level7_done
+        "enter_room014": return current_room == "nightmare" and nightmare_done
         "exit_police": return current_room == "police"
         "exit_metro": return current_room == "metro"
         "exit_hospital": return current_room == "hospital"
         "exit_helios": return current_room == "helios"
         "exit_level7": return current_room == "level7"
+        "exit_nightmare": return current_room == "nightmare"
         "exit_room014": return current_room == "room014"
+        "nightmare_echo_E","nightmare_echo_A","nightmare_echo_014": return current_room == "nightmare" and not nightmare_done
         "level7_archive": return current_room == "level7" and not level7_done
         "room014_archive": return current_room == "room014" and level7_done and not room014_done
         "final_core": return current_room == "room014" and room014_done
@@ -630,6 +665,22 @@ func _exit_room() -> void:
             enemy_node.global_position = player.global_position + Vector3(-12,0,-8)
     _message("عدت إلى المنطقة السابقة. الضباب يزداد كثافة.")
     
+func _press_nightmare_echo(code: String) -> void:
+    var index := nightmare_sequence.size()
+    if index >= NIGHTMARE_ORDER.size():
+        return
+    if code != NIGHTMARE_ORDER[index]:
+        nightmare_sequence.clear()
+        _message("الذكرى مرفوضة. أعِد ترتيب الأصوات: إيميلي ثم آدم ثم 014.")
+        return
+    nightmare_sequence.append(code)
+    _message("تم تثبيت صدى %s (%d/3)." % [code, nightmare_sequence.size()])
+    if nightmare_sequence.size() == NIGHTMARE_ORDER.size():
+        nightmare_done = true
+        _record_evidence("ممرات الكابوس", "الأصوات الثلاثة متزامنة الآن. الممر لم يكن مكاناً حقيقياً؛ إنه سجل ذاكرة مشترك بين آدم وإيميلي. فتح النظام بوابة الغرفة 014.")
+        _objective("المهمة: ادخل الغرفة 014 واكشف حقيقة إيميلي")
+        _show_cinematic("ذاكرة مشتركة", "تختفي الجدران للحظة. يرى آدم وإيميلي يقفان في المكان نفسه، لكن كليهما يراه من زمن مختلف. صوت هول: «لم يكن ينبغي أن تتذكرا بعضكما».")
+
 func _press_metro_switch(code: String) -> void:
     var index := metro_sequence.size()
     if index >= METRO_ORDER.size():
