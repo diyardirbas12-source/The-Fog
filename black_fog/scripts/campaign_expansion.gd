@@ -38,7 +38,8 @@ var ending_buttons: Array[Button] = []
 var ending_restart: Button
 var nearest_interaction: Dictionary = {}
 var current_room := ""
-var return_position := Vector3.ZERO
+var return_positions: Array[Vector3] = []
+var room_stack: Array[String] = []
 var enemy_was_active := false
 var police_done := false
 var metro_done := false
@@ -478,7 +479,8 @@ func _is_available(action: String) -> bool:
     return false
 
 func _enter_room(room_id: String, scene_text: String) -> void:
-    return_position = player.global_position
+    return_positions.append(player.global_position)
+    room_stack.append(current_room)
     current_room = room_id
     enemy_was_active = bool(game.get("enemy_active"))
     game.set("enemy_active", false)
@@ -490,16 +492,19 @@ func _enter_room(room_id: String, scene_text: String) -> void:
     _show_cinematic(ROOM_NAMES[room_id], scene_text)
 
 func _exit_room() -> void:
-    player.global_position = return_position
+    if return_positions.is_empty() or room_stack.is_empty():
+        _message("لا يوجد مسار عودة مسجل.")
+        return
+    player.global_position = return_positions.pop_back()
+    current_room = room_stack.pop_back()
     player.velocity = Vector3.ZERO
-    current_room = ""
-    if enemy_was_active:
+    if current_room == "" and enemy_was_active:
         game.set("enemy_active", true)
         var enemy_node := game.get("enemy") as Node3D
         if is_instance_valid(enemy_node):
             enemy_node.visible = true
             enemy_node.global_position = player.global_position + Vector3(-12,0,-8)
-    _message("عدت إلى شوارع غرايفن. الضباب يزداد كثافة.")
+    _message("عدت إلى المنطقة السابقة. الضباب يزداد كثافة.")
     
 func _press_metro_switch(code: String) -> void:
     var index := metro_sequence.size()
