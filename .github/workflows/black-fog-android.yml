@@ -146,6 +146,8 @@ jobs:
           grep -q "idle=idle walk=walk run=run" black-fog-runtime.log
           grep -q "tree=true" black-fog-runtime.log
           grep -q "MODEL GEOMETRY VERIFIED" black-fog-runtime.log
+          grep -q "GLB BUILDING LOADED:" black-fog-runtime.log
+          grep -q "PERFORMANCE PROFILE:" black-fog-runtime.log
           # Launch the isolated material/lighting scene using Forward+.
           xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method forward_plus --path black_fog res://scenes/testing/lookdev_test.tscn --quit-after 4 2>&1 | tee black-fog-lookdev.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource|ERROR:" black-fog-lookdev.log; then
@@ -188,6 +190,10 @@ jobs:
           grep -Fq '_play_hero_action("PickUp")' black_fog/scripts/game.gd
           grep -Fq '_play_hero_action("1H_Ranged_Shoot")' black_fog/scripts/game.gd
           grep -Fq 'realism_layer.setup(self, campaign_manager)' black_fog/scripts/game.gd
+          grep -Fq 'Engine.max_fps = 30' black_fog/scripts/game.gd
+          grep -Fq 'scaling_3d_scale = 0.75' black_fog/scripts/game.gd
+          grep -Fq 'rain.amount = 260 if OS.has_feature("mobile") else 900' black_fog/scripts/environment_realism.gd
+          grep -Fq 'anti_aliasing/quality/msaa_3d=0' black_fog/project.godot
           grep -Fq 'DistantStormFlash' "$realism"
           grep -Fq 'WornCentreLine_' "$realism"
           echo "Environmental realism validation passed: localized rain, storm flashes, textured asphalt, road furniture and all seven dressed interiors."
