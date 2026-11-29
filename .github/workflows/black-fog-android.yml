@@ -35,6 +35,30 @@ jobs:
             test "$(head -c 4 "$asset")" = "glTF"
             echo "Verified GLB: $asset ($(du -h "$asset" | cut -f1))"
           done
+          # CC0 PBR surface sets from ambientCG (2K JPG): Road001, Concrete049, WoodFloor051.
+          mkdir -p black_fog/assets/pbr/road black_fog/assets/pbr/concrete black_fog/assets/pbr/wood /tmp/black-fog-pbr
+          fetch_pbr() {
+            local asset_id="$1"
+            local target="$2"
+            local archive="/tmp/black-fog-pbr/${asset_id}_2K.zip"
+            local unpack="/tmp/black-fog-pbr/${asset_id}"
+            curl -fL --retry 3 "https://ambientcg.com/get?file=${asset_id}_2K-JPG.zip" -o "$archive"
+            mkdir -p "$unpack"
+            unzip -q -o "$archive" -d "$unpack"
+            local color normal roughness
+            color="$(find "$unpack" -type f -iname '*_Color.jpg' | head -n 1)"
+            normal="$(find "$unpack" -type f -iname '*_NormalGL.jpg' | head -n 1)"
+            roughness="$(find "$unpack" -type f -iname '*_Roughness.jpg' | head -n 1)"
+            test -n "$color" && test -n "$normal" && test -n "$roughness"
+            cp "$color" "$target/color.jpg"
+            cp "$normal" "$target/normal_gl.jpg"
+            cp "$roughness" "$target/roughness.jpg"
+            echo "Verified CC0 PBR set: $asset_id ($(du -h "$archive" | cut -f1))"
+          }
+          fetch_pbr Road001 black_fog/assets/pbr/road
+          fetch_pbr Concrete049 black_fog/assets/pbr/concrete
+          fetch_pbr WoodFloor051 black_fog/assets/pbr/wood
+          find black_fog/assets -type f -name '*.jpg' -print0 | xargs -0 sha256sum > black_fog/assets/PBR_SHA256SUMS.txt
           sha256sum black_fog/assets/*.glb > black_fog/assets/SHA256SUMS.txt
 
       - name: Convert compressed GLB assets for Godot
