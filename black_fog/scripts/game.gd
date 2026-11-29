@@ -896,11 +896,13 @@ func _button_action(action: String) -> void:
             _update_stats()
             _save_game()
         "shoot": _shoot()
-        "crouch":            touch_actions["crouch"]=not bool(touch_actions["crouch"])
+        "crouch":
+            touch_actions["crouch"] = not bool(touch_actions["crouch"])
             if touch_buttons.has("crouch") and is_instance_valid(touch_buttons["crouch"]):
-                touch_buttons["crouch"].text="تسلل: ON" if touch_actions["crouch"] else "تسلل"
+                touch_buttons["crouch"].text = "تسلل: ON" if touch_actions["crouch"] else "تسلل"
         "journal": _show_journal()
-        "run": touch_actions["run"]=not touch_actions["run"]
+        "run":
+            touch_actions["run"] = not bool(touch_actions["run"])
 
 func _build_menus() -> void:
     var layer := CanvasLayer.new()
