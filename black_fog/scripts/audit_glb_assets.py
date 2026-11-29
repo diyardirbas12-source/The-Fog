@@ -33,6 +33,9 @@ PROPS = {
     "Office Chair": "props/office_chair.glb",
     "Fire Exit Doors": "props/fire_exit_doors.glb",
     "Steel Security Door": "props/steel_security_door.glb",
+    "Poly Haven Modular Factory Facade": "modular_factory_facade.glb",
+    "Poly Haven Modular Urban Apartments Facade": "modular_urban_apartments_facade.glb",
+    "Poly Haven Tree Small 02": "tree_small_02.glb",
 }
 
 
