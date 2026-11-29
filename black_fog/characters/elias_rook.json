@@ -2,12 +2,13 @@
   "$schema": "https://ara3dgen.com/schemas/character.v1.json",
   "kind": "ara-character",
   "version": 1,
-  "preset": "The Soldier",
+  "preset": "The Security Guard",
   "params": {
     "name": "Elias Rook",
     "ageYears": 46,
     "gender": 1,
     "hairTint": "#3d3731",
-    "expression": "determined"
+    "expression": "stern",
+    "seed": 14046
   }
 }
