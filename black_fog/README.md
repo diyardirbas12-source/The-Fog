@@ -15,17 +15,17 @@ A separate Godot 4.3 project based on the original story "الضباب الأس�
 - Three rigged zombie variants (Walker, Runner and Brute) are imported with authored Idle, Walk, Run, Attack, Bite, Hit, Death and Scream clips. The existing pursuit AI selects a visual variant as the investigation advances.
 
 ## Interior asset pass
-- Police Station: imported office desk, chair and computer set.
-- Metro: imported full-scale metro car placed on the existing track bed.
-- St. Mary Hospital: imported hospital beds, IV stands, patient monitors, wheelchair, crash cart and ventilator replace several primitive placeholder props.
-- HELIOS: imported office desk, chair and computer set for the control area.
+- Police Station: imported office desk, chair, computer set and openable fire-exit door assembly.
+- Metro: imported full-scale metro car placed on the existing track bed, plus a modeled fire-exit door assembly.
+- St. Mary Hospital: imported hospital beds, IV stands, patient monitors, wheelchair, crash cart, ventilator and fire-exit door assembly replace several primitive placeholder props.
+- HELIOS: imported office desk, chair, computer set, openable fire-exit door and a steel security door at the containment vestibule.
 - The architecture is not fully replaced: walls, floors, containment pods, corridors and some set dressing remain procedural. This is explicitly tracked in COMMERCIAL_ASSET_AUDIT.md.
 
 ## Build and verification
 Run the GitHub Actions workflow **Build BLACK FOG Android APK**. It:
 1. Downloads CC0 exterior models and PBR maps.
 2. Generates the five human cast models using pinned Ara 3D Gen CLI 0.9.0.
-3. Downloads three CC BY 4.0 animated zombies and ten CC BY 4.0 interior props.
+3. Downloads three CC BY 4.0 animated zombies and twelve CC BY 4.0 interior props.
 4. Converts supported GLB compression for Godot and records SHA-256 manifests.
 5. Runs strict GLB structure/rig/clip checks and a Godot scene-level smoke test.
 6. Imports the project, launches Forward+ and Mobile smoke tests, validates story progression and exports an Android APK.
