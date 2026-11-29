@@ -296,8 +296,8 @@ jobs:
           for pbr_file in black_fog/assets/pbr/road/color.jpg black_fog/assets/pbr/road/normal_gl.jpg black_fog/assets/pbr/road/roughness.jpg black_fog/assets/pbr/concrete/color.jpg black_fog/assets/pbr/concrete/normal_gl.jpg black_fog/assets/pbr/concrete/roughness.jpg black_fog/assets/pbr/wood/color.jpg black_fog/assets/pbr/wood/normal_gl.jpg black_fog/assets/pbr/wood/roughness.jpg; do
             test -s "$pbr_file" || { echo "Missing PBR map: $pbr_file"; exit 1; }
           done
-          grep -Fq '_play_hero_action("PickUp")' black_fog/scripts/game.gd
-          grep -Fq '_play_hero_action("1H_Ranged_Shoot")' black_fog/scripts/game.gd
+          grep -Fq '_play_hero_action("pickup")' black_fog/scripts/game.gd
+          grep -Fq '_play_hero_action("pistolfire")' black_fog/scripts/game.gd
           grep -Fq 'realism_layer.setup(self, campaign_manager)' black_fog/scripts/game.gd
           grep -Fq 'Engine.max_fps = 30' black_fog/scripts/game.gd
           grep -Fq 'scaling_3d_scale = 0.75' black_fog/scripts/game.gd
