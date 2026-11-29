@@ -5,8 +5,9 @@ A separate Godot 4.3 project based on the original story "الضباب الأس�
 ## Target
 - Android ARM64, landscape, Godot 4.3 / GL Compatibility.
 - Third-person exploration, flashlight, sprint, evidence journal, limited ammunition, mobile controls and Arabic story text.
-- Campaign route: Graven exterior → Police Station → abandoned Metro → St. Mary Hospital → HELIOS facility.
+- Campaign route: Graven exterior → Police Station → abandoned Metro → St. Mary Hospital → HELIOS facility → Level Seven reconstructed family home → Room 014 neural interface.
 - Puzzle gates: police records, metro switch sequence A-C-B, patient archive evidence check, and HELIOS relay sequence 001-014-2009.
+- Extended story chapters: Level Seven, the reconstructed family home, and Room 014, Emily's neural interface.
 - Four finale choices: RESTORE, PURGE, TRANSFER, and SEPARATE.
 - Enemy awareness includes line-of-sight checks and investigation of the last known player position.
 
@@ -28,3 +29,7 @@ The current mobile build adds a lightweight environmental dressing layer:
 - Interior lights use subtle, deterministic flicker to create unstable power without expensive real-time shadow maps.
 
 These are procedural Godot 4.3 effects designed for the GL Compatibility renderer. They improve atmosphere but are not a substitute for scanned PBR texture sets, authored architectural meshes, animation capture, or device-specific visual QA. The Android workflow now checks that the realism layer is present before export.
+
+## Extended story chapters
+
+The HELIOS memory core now opens two additional explorable interiors. Level Seven reconstructs Adam's family home and reveals that Subject 001 is his original body while the playable Adam is a memory reconstruction. Room 014 exposes Dr. Victor Hall's confession and Emily's repeated memory copies. The final choice is locked until both story records are examined. These are new procedural narrative spaces, not photogrammetric environments or fully motion-captured cinematics.
