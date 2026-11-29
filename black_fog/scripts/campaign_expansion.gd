@@ -40,7 +40,7 @@ var nearest_interaction: Dictionary = {}
 var current_room := ""
 var return_positions: Array[Vector3] = []
 var room_stack: Array[String] = []
-var enemy_was_active := false
+var enemy_state_stack: Array[bool] = []
 var police_done := false
 var metro_done := false
 var hospital_done := false
@@ -561,7 +561,7 @@ func _enter_room(room_id: String, scene_text: String) -> void:
     return_positions.append(player.global_position)
     room_stack.append(current_room)
     current_room = room_id
-    enemy_was_active = bool(game.get("enemy_active"))
+    enemy_state_stack.append(bool(game.get("enemy_active")))
     game.set("enemy_active", false)
     var enemy_node := game.get("enemy") as Node3D
     if is_instance_valid(enemy_node):
@@ -576,8 +576,9 @@ func _exit_room() -> void:
         return
     player.global_position = return_positions.pop_back()
     current_room = room_stack.pop_back()
+    var restore_enemy := enemy_state_stack.pop_back() if not enemy_state_stack.is_empty() else false
     player.velocity = Vector3.ZERO
-    if current_room == "" and enemy_was_active:
+    if current_room == "" and restore_enemy:
         game.set("enemy_active", true)
         var enemy_node := game.get("enemy") as Node3D
         if is_instance_valid(enemy_node):
