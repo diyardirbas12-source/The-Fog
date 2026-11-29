@@ -1,6 +1,6 @@
 extends Node3D
 ## BLACK FOG Ω — isolated PBR and character lighting validation scene.
-## Uses GL Compatibility-safe materials and lights for Android parity.
+## Validates PBR materials and lighting with the Forward+ Vulkan renderer.
 
 const SPHERE_X := [-4.5, -1.5, 1.5, 4.5]
 const SPHERE_NAMES := ["METAL", "RUBBER", "WOOD", "SKIN"]
@@ -11,7 +11,7 @@ func _ready() -> void:
     _build_calibration_spheres()
     _build_lighting_rig()
     _load_hero()
-    print("LOOKDEV AUDIT: environment=true calibration_spheres=4 renderer=GL_COMPATIBILITY")
+    print("LOOKDEV AUDIT: environment=true calibration_spheres=4 renderer=FORWARD_PLUS")
 
 
 func _build_environment() -> void:
