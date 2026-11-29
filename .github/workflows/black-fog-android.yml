@@ -232,7 +232,15 @@ jobs:
           grep -Fq 'camera_pivot.position.y = move_toward' black_fog/scripts/game.gd
           grep -Fq '0.68 if player_is_crouched else 1.1' black_fog/scripts/game.gd
           grep -Fq 'camera.global_position + (-camera.global_transform.basis.z * 28.0)' black_fog/scripts/game.gd
-          echo "Campaign validation passed: seven interiors, nested room navigation, puzzle gates, four endings, physical crouch, reduced crouch visibility, reticle-based combat and perception are present."
+          grep -Fq 'const SAVE_PATH := "user://black_fog_save.cfg"' black_fog/scripts/game.gd
+          grep -Fq 'func _save_game() -> void:' black_fog/scripts/game.gd
+          grep -Fq 'func _load_game() -> void:' black_fog/scripts/game.gd
+          grep -Fq 'collected_clue_ids' black_fog/scripts/game.gd
+          grep -Fq 'collected_pickups' black_fog/scripts/game.gd
+          grep -Fq 'func get_save_data() -> Dictionary:' black_fog/scripts/campaign_expansion.gd
+          grep -Fq 'func restore_save_data(data: Dictionary) -> void:' black_fog/scripts/campaign_expansion.gd
+          grep -Fq 'game.call("_save_game")' black_fog/scripts/campaign_expansion.gd
+          echo "Campaign validation passed: seven interiors, nested room navigation, puzzle gates, four endings, physical crouch, reticle-based combat, persistent campaign checkpoints and perception are present."
           test -s black_fog/scripts/enemy_navigation.gd
           grep -Fq 'const EnemyNavigation = preload("res://scripts/enemy_navigation.gd")' black_fog/scripts/game.gd
           grep -Fq 'EnemyNavigation.steer(get_world_3d(), enemy, enemy_target_position, player)' black_fog/scripts/game.gd
