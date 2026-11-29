@@ -30,7 +30,7 @@ func _run_audit() -> void:
     var failures: Array[String] = []
     for label in RIGGED_ASSETS:
         var spec: Dictionary = RIGGED_ASSETS[label]
-        var result := _inspect_asset(label, spec["path"])
+        var result := await _inspect_asset(label, spec["path"])
         if result.is_empty():
             failures.append(label + ": could not instantiate")
             continue
@@ -46,7 +46,7 @@ func _run_audit() -> void:
                 failures.append(label + ": missing animation " + required_clip)
         print("CHARACTER SCENE AUDIT: ", label, " meshes=", result["meshes"], " skeletons=", result["skeletons"], " animation_players=", result["animation_players"], " clips=", result["clips"])
     for label in STATIC_ASSETS:
-        var result := _inspect_asset(label, STATIC_ASSETS[label])
+        var result := await _inspect_asset(label, STATIC_ASSETS[label])
         if result.is_empty():
             failures.append(label + ": could not instantiate")
             continue
