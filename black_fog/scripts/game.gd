@@ -222,15 +222,20 @@ func _place_house(pos: Vector3, color: Color, index: int) -> void:
             var model := packed.instantiate() as Node3D
             if model:
                 _remove_empty_mesh_instances(model)
-                model.position = pos
-                model.scale = Vector3.ONE * 1.35
-                add_child(model)
-                imported_house_count += 1
                 var house_mesh_count := _count_meshes(model)
-                imported_model_mesh_count += house_mesh_count
-                print("GLB BUILDING LOADED: ", path, " mesh_count=", house_mesh_count)
-                _box(self,"House collision",pos+Vector3(0,2.4,0),Vector3(10,5,9),Color(0,0,0,0),true).visible=false
-                return
+                # The supplied LOD assets are very low-detail silhouettes. Prefer the
+                # authored facade when a model cannot meet the minimum visual-density gate.
+                if house_mesh_count >= 12:
+                    model.position = pos
+                    model.scale = Vector3.ONE * 1.35
+                    add_child(model)
+                    imported_house_count += 1
+                    imported_model_mesh_count += house_mesh_count
+                    print("GLB BUILDING ACCEPTED: ", path, " mesh_count=", house_mesh_count)
+                    _box(self,"House collision",pos+Vector3(0,2.4,0),Vector3(10,5,9),Color(0,0,0,0),true).visible=false
+                    return
+                model.free()
+                print("GLB BUILDING REJECTED: insufficient mesh detail ", path, " mesh_count=", house_mesh_count)
     _make_landmark(pos,Vector3(10,5.2,9),color,"منزل مهجور")
     imported_house_count += 1
 
@@ -309,12 +314,18 @@ func _make_tree(pos: Vector3, scale_value: float) -> void:
         var tree := tree_scene.instantiate() as Node3D
         if tree:
             _remove_empty_mesh_instances(tree)
-            tree.position=pos
-            tree.scale=Vector3.ONE*scale_value
-            add_child(tree)
-            imported_tree_count += 1
-            imported_model_mesh_count += _count_meshes(tree)
-            return
+            var tree_mesh_count := _count_meshes(tree)
+            # Reject single-mesh cone silhouettes; they are the source of the
+            # flat triangular treeline visible in the mobile build.
+            if tree_mesh_count >= 8:
+                tree.position=pos
+                tree.scale=Vector3.ONE*scale_value
+                add_child(tree)
+                imported_tree_count += 1
+                imported_model_mesh_count += tree_mesh_count
+                return
+            tree.free()
+            print("GLB TREE REJECTED: low-detail silhouette; using layered fallback")
     # Multi-layer conifer silhouette with irregular foliage clusters and visible branches.
     var trunk := MeshInstance3D.new()
     var cylinder := CylinderMesh.new()
