@@ -698,8 +698,12 @@ func _physics_process(delta: float) -> void:
     player.velocity.z=move_toward(player.velocity.z,direction.z*speed,12.0*delta)
     player.velocity.y-=18.0*delta
     player.move_and_slide()
-    player.global_position.x=clampf(player.global_position.x,-MAP_LIMIT,MAP_LIMIT)
-    player.global_position.z=clampf(player.global_position.z,-MAP_LIMIT,MAP_LIMIT)
+    # Interior chapters are intentionally placed beyond the exterior map bounds.
+    # Clamp only while Adam is outside; otherwise Level Seven and Room 014 get cut off.
+    var inside_campaign_room := campaign_manager != null and str(campaign_manager.get("current_room")) != ""
+    if not inside_campaign_room:
+        player.global_position.x=clampf(player.global_position.x,-MAP_LIMIT,MAP_LIMIT)
+        player.global_position.z=clampf(player.global_position.z,-MAP_LIMIT,MAP_LIMIT)
     _update_nearby()
     _update_enemy(delta)
     if message_timer>0.0:
