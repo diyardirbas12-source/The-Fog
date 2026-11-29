@@ -200,7 +200,14 @@ jobs:
           grep -Fq 'PhysicsRayQueryParameters3D.new()' black_fog/scripts/game.gd
           grep -Fq 'inside_campaign_room' black_fog/scripts/game.gd
           grep -Fq 'enemy_state_stack' "$campaign"
-          echo "Campaign validation passed: six interiors, nested room navigation, puzzle gates, four endings and perception logic are present."
+          grep -Fq 'enemy_attack_windup=0.48' black_fog/scripts/game.gd
+          grep -Fq 'enemy_hearing_cooldown' black_fog/scripts/game.gd
+          grep -Fq 'noise_radius = 25.0' black_fog/scripts/game.gd
+          grep -Fq 'visibility_threshold := 0.08 if flashlight_on else 0.28' black_fog/scripts/game.gd
+          grep -Fq 'hit.get("collider") == enemy' black_fog/scripts/game.gd
+          grep -Fq '"crouch":false' black_fog/scripts/game.gd
+          grep -Fq '"crouch":' black_fog/scripts/game.gd
+          echo "Campaign validation passed: six interiors, nested room navigation, puzzle gates, four endings, stealth, perception, attack telegraphing and line-of-sight combat are present."
 
       - name: Create temporary debug keystore
         run: |
