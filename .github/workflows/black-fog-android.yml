@@ -98,6 +98,11 @@ jobs:
           find black_fog/assets -type f -name '*.jpg' -print0 | xargs -0 sha256sum > black_fog/assets/PBR_SHA256SUMS.txt
           find black_fog/assets -type f -name '*.glb' -print0 | sort -z | xargs -0 sha256sum > black_fog/assets/SHA256SUMS.txt
 
+      - name: Inspect presets supported by the pinned Ara CLI
+        shell: bash
+        run: |
+          npx -y "ara3d@0.9.0" presets | tee ara3d-presets.log
+
       - name: Generate the five authored human cast models
         shell: bash
         env:
