@@ -31,6 +31,12 @@
         "pattern": "workwear",
         "color": "#393b3b"
       }
-    }
+    },
+    "rig": "game",
+    "restPose": "A",
+    "faceBones": true,
+    "faceShapes": true,
+    "speechShapes": true,
+    "animations": true
   }
 }
