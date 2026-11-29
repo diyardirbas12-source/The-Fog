@@ -8,6 +8,8 @@ const MAP_LIMIT := 540.0
 const CLUE_TOTAL := 5
 
 var player: CharacterBody3D
+var player_collision_shape: CollisionShape3D
+var player_is_crouched := false
 var camera_pivot: Node3D
 var camera: Camera3D
 var flashlight: SpotLight3D
@@ -305,6 +307,7 @@ func _build_player() -> void:
     capsule.shape=shape
     capsule.position.y=0.9
     player.add_child(capsule)
+    player_collision_shape = capsule
     var hero: Node3D
     if DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/hero_casual_man.glb"):
         var packed := load("res://assets/hero_casual_man.glb") as PackedScene
@@ -833,7 +836,15 @@ func _physics_process(delta: float) -> void:
     var direction := (Vector3(input_vector.x,0,input_vector.y)).rotated(Vector3.UP,yaw).normalized()
     var running: bool = (bool(touch_actions["run"]) or Input.is_key_pressed(KEY_SHIFT)) and not bool(touch_actions["crouch"]) and not Input.is_key_pressed(KEY_CTRL)
     var crouching: bool = bool(touch_actions["crouch"]) or Input.is_key_pressed(KEY_CTRL)
+    player_is_crouched = crouching
     var speed := 1.55 if crouching else (RUN_SPEED if running else WALK_SPEED)
+    if is_instance_valid(player_collision_shape):
+        var capsule_shape := player_collision_shape.shape as CapsuleShape3D
+        if is_instance_valid(capsule_shape):
+            capsule_shape.height = 1.16 if crouching else 1.8
+            player_collision_shape.position.y = 0.58 if crouching else 0.9
+    if is_instance_valid(camera_pivot):
+        camera_pivot.position.y = move_toward(camera_pivot.position.y, 1.02 if crouching else 1.45, 4.8 * delta)
     player.velocity.x=move_toward(player.velocity.x,direction.x*speed,12.0*delta)
     player.velocity.z=move_toward(player.velocity.z,direction.z*speed,12.0*delta)
     player.velocity.y-=18.0*delta
@@ -933,14 +944,16 @@ func _shoot() -> void:
     ammo-=1
     _play_hero_action("1H_Ranged_Shoot")
     var hit_enemy := false
-    if enemy_active and is_instance_valid(enemy) and player.global_position.distance_to(enemy.global_position)<22.0:
+    if enemy_active and is_instance_valid(enemy):
+        # Fire along the camera reticle, not directly toward the creature. Cover
+        # blocks shots and the player must actually aim at the target.
         var ray := PhysicsRayQueryParameters3D.new()
         ray.from = camera.global_position
-        ray.to = enemy.global_position + Vector3(0, 1.05, 0)
+        ray.to = camera.global_position + (-camera.global_transform.basis.z * 28.0)
         ray.exclude = [player.get_rid()]
         ray.collide_with_areas = false
         var hit := get_world_3d().direct_space_state.intersect_ray(ray)
-        hit_enemy = not hit.is_empty() and hit.get("collider") == enemy
+        hit_enemy = not hit.is_empty() and hit.get("collider") == enemy and player.global_position.distance_to(enemy.global_position) < 22.0
     if hit_enemy:
         enemy_health-=1
         enemy_stun=1.15
@@ -973,7 +986,7 @@ func _update_enemy(delta: float) -> void:
     if distance < 22.0:
         var sight_ray := PhysicsRayQueryParameters3D.new()
         sight_ray.from=enemy.global_position+Vector3(0,1.35,0)
-        sight_ray.to=player.global_position+Vector3(0,1.1,0)
+        sight_ray.to=player.global_position+Vector3(0,0.68 if player_is_crouched else 1.1,0)
         sight_ray.exclude=[enemy.get_rid()]
         sight_ray.collide_with_areas=false
         var sight_hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(sight_ray)
@@ -981,7 +994,9 @@ func _update_enemy(delta: float) -> void:
         var enemy_forward := -enemy.global_transform.basis.z
         var fov_dot := enemy_forward.dot(to_player)
         var visibility_threshold := 0.08 if flashlight_on else 0.28
-        var sight_range := 29.0 if flashlight_on else 21.0
+        var sight_range := (15.0 if flashlight_on else 11.0) if player_is_crouched else (29.0 if flashlight_on else 21.0)
+        if player_is_crouched:
+            visibility_threshold = maxf(visibility_threshold, 0.42)
         can_see_player = distance <= sight_range and fov_dot >= visibility_threshold and (sight_hit.is_empty() or sight_hit.get("collider")==player)
     if can_see_player:
         enemy_target_position=player.global_position
