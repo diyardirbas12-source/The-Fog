@@ -13,7 +13,8 @@ permissions:
 
 concurrency:
   group: black-fog-android-${{ github.ref }}-release
-  cancel-in-progress: true
+  # Keep a running Android build alive when a later commit is pushed.
+  cancel-in-progress: false
 
 jobs:
   build-android:
