@@ -50,3 +50,8 @@ The project now contains a playable exterior evidence loop plus a campaign progr
 - Each major interior receives floor wear, exposed ceiling conduits and fluorescent practical fixtures.
 - Interior fixtures flicker subtly without enabling additional dynamic shadow maps, limiting the performance cost on Android.
 - These effects are procedural placeholders for authored PBR materials and bespoke environmental art; they do not claim photogrammetric realism.
+
+
+## Environment realism update
+
+The exterior pass now adds mobile-scaled rain, distant storm flashes, procedural noise breakup on asphalt, worn road paint, curb stones and storm drains. The six campaign interiors receive distinct prop dressing and surface wear. These are procedural scene enhancements built from Godot geometry and materials; they are not scans, photogrammetry, or a substitute for authored high-resolution PBR asset packs.
