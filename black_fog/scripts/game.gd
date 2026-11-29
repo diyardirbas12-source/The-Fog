@@ -329,6 +329,8 @@ func _make_tree(pos: Vector3, scale_value: float) -> void:
                 tree.rotation.y = float(int(absf(pos.x*3.0+pos.z)) % 6) * PI / 3.0
                 tree.scale=Vector3.ONE*scale_value
                 add_child(tree)
+                if imported_tree_count == 0:
+                    print("GLB TREE ACCEPTED: ", "res://assets/tree_small_02.glb" if ResourceLoader.exists("res://assets/tree_small_02.glb") else "fallback tree asset", " mesh_count=",tree_mesh_count," triangles=",tree_triangles)
                 imported_tree_count += 1
                 imported_model_mesh_count += tree_mesh_count
                 return
