@@ -80,7 +80,7 @@ func setup(owner_game: Node) -> void:
     _build_all_interiors()
     _build_interactions()
     _build_ui()
-    print("CAMPAIGN AUDIT: police, metro, hospital, HELIOS, Level Seven and Room 014 interiors generated")
+    print("CAMPAIGN AUDIT: police, metro, hospital, HELIOS, Level Seven, Nightmare Corridor, Other Town and Room 014 interiors generated")
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(game) or not is_instance_valid(player):
