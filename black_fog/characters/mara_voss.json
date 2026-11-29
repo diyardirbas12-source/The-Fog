@@ -9,16 +9,6 @@
     "gender": 0,
     "hairTint": "#211a16",
     "expression": "determined",
-    "seed": 14037,
-    "outfit": "none",
-    "top": "uniform_shirt",
-    "jacket": "overcoat",
-    "bottom": "trousers",
-    "shoes": "oxfords",
-    "accessories": [
-      "earpiece",
-      "sunglasses"
-    ],
-    "outfitTint": "#263445"
+    "seed": 14037
   }
 }
