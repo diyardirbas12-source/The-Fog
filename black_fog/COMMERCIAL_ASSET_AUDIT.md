@@ -16,7 +16,7 @@ Source: Ara 3D Gen, https://github.com/olatunde85/3d-gen
 Pinned CLI: 0.9.0.
 Generator code licence: MIT.
 Human base data: MakeHuman CC0, as documented by Ara 3D Gen.
-Motion source: CMU Graphics Lab Motion Capture Database, as documented by Ara 3D Gen. Preserve the generated export's bundled notices and verify the current CMU motion-data terms before shipping a paid release.
+Motion source: CMU Graphics Lab Motion Capture Database (https://mocap.cs.cmu.edu/). CMU permits inclusion in commercially sold products but prohibits reselling the motion data itself, even in converted form. The required acknowledgement is included in ASSET_CREDITS.txt. The build extracts and packages the Ara ZIP's licence and credit notices for every generated character.
 
 The models are generated at medium detail with a game rig and selected clips. They are intended to give the cast consistent scale and rig conventions while preserving different presets, clothing, hair and age profiles. They are not commissioned scans or a claim of photorealism. Godot visual QA must confirm that the actual generated faces, clothes, skinning and animation quality meet the game's final art target.
 
