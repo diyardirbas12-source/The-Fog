@@ -203,6 +203,9 @@ func _build_world() -> void:
     _make_landmark(Vector3(-2,0,-39),Vector3(18,7,13),Color(0.19,0.22,0.25),"مركز الشرطة")
     _make_landmark(Vector3(38,0,48),Vector3(23,11,19),Color(0.22,0.24,0.26),"مستشفى سانت ماري")
     _make_landmark(Vector3(-48,0,36),Vector3(13,5,12),Color(0.16,0.18,0.20),"محطة المترو")
+    # Large, recognizably European urban/industrial facades from Poly Haven CC0.
+    _place_polyhaven_facade("res://assets/modular_urban_apartments_facade.glb",Vector3(-2,0,-58),0.58)
+    _place_polyhaven_facade("res://assets/modular_factory_facade.glb",Vector3(38,0,69),0.62)
     var tree_budget := 42 if OS.has_feature("mobile") else 90
     for i in range(tree_budget):
         var x := float((i*71)%166)-83.0
@@ -223,19 +226,20 @@ func _place_house(pos: Vector3, color: Color, index: int) -> void:
             if model:
                 _remove_empty_mesh_instances(model)
                 var house_mesh_count := _count_meshes(model)
-                # The supplied LOD assets are very low-detail silhouettes. Prefer the
-                # authored facade when a model cannot meet the minimum visual-density gate.
-                if house_mesh_count >= 12:
+                var house_triangles := _count_mesh_triangles(model)
+                # A detailed building may be a single combined mesh; judge geometry,
+                # not the number of MeshInstance3D nodes.
+                if house_mesh_count >= 1 and house_triangles >= 3000:
                     model.position = pos
                     model.scale = Vector3.ONE * 1.35
                     add_child(model)
                     imported_house_count += 1
                     imported_model_mesh_count += house_mesh_count
-                    print("GLB BUILDING ACCEPTED: ", path, " mesh_count=", house_mesh_count)
+                    print("GLB BUILDING ACCEPTED: ", path, " mesh_count=", house_mesh_count, " triangles=", house_triangles)
                     _box(self,"House collision",pos+Vector3(0,2.4,0),Vector3(10,5,9),Color(0,0,0,0),true).visible=false
                     return
                 model.free()
-                print("GLB BUILDING REJECTED: insufficient mesh detail ", path, " mesh_count=", house_mesh_count)
+                print("GLB BUILDING REJECTED: insufficient triangle detail ", path, " mesh_count=", house_mesh_count, " triangles=", house_triangles)
     _make_landmark(pos,Vector3(10,5.2,9),color,"منزل مهجور")
     imported_house_count += 1
 
@@ -306,7 +310,9 @@ func _make_landmark(pos: Vector3, size: Vector3, color: Color, label: String) ->
 
 func _make_tree(pos: Vector3, scale_value: float) -> void:
     var tree_scene: PackedScene
-    if DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/spooky_tree_lod2.glb"):
+    if DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/tree_small_02.glb"):
+        tree_scene = load("res://assets/tree_small_02.glb") as PackedScene
+    elif DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/spooky_tree_lod2.glb"):
         tree_scene = load("res://assets/spooky_tree_lod2.glb") as PackedScene
     elif DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/norway_spruce_lod2.glb"):
         tree_scene = load("res://assets/norway_spruce_lod2.glb") as PackedScene
@@ -315,17 +321,19 @@ func _make_tree(pos: Vector3, scale_value: float) -> void:
         if tree:
             _remove_empty_mesh_instances(tree)
             var tree_mesh_count := _count_meshes(tree)
-            # Reject single-mesh cone silhouettes; they are the source of the
-            # flat triangular treeline visible in the mobile build.
-            if tree_mesh_count >= 8:
+            var tree_triangles := _count_mesh_triangles(tree)
+            # High-quality scanned trees are often one combined mesh. Validate actual
+            # triangle density rather than requiring an arbitrary number of mesh nodes.
+            if tree_mesh_count >= 1 and tree_triangles >= 5000:
                 tree.position=pos
+                tree.rotation.y = float(int(absf(pos.x*3.0+pos.z)) % 6) * PI / 3.0
                 tree.scale=Vector3.ONE*scale_value
                 add_child(tree)
                 imported_tree_count += 1
                 imported_model_mesh_count += tree_mesh_count
                 return
             tree.free()
-            print("GLB TREE REJECTED: low-detail silhouette; using layered fallback")
+            print("GLB TREE REJECTED: insufficient triangle detail; using layered fallback meshes=",tree_mesh_count," triangles=",tree_triangles)
     # Multi-layer conifer silhouette with irregular foliage clusters and visible branches.
     var trunk := MeshInstance3D.new()
     var cylinder := CylinderMesh.new()
@@ -397,6 +405,37 @@ func _count_meshes(node: Node) -> int:
     for child in node.get_children():
         count += _count_meshes(child)
     return count
+
+func _count_mesh_triangles(node: Node) -> int:
+    var total := 0
+    if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+        total += int((node as MeshInstance3D).mesh.get_faces().size() / 3)
+    for child in node.get_children():
+        total += _count_mesh_triangles(child)
+    return total
+
+func _place_polyhaven_facade(path: String, pos: Vector3, scale_value: float) -> void:
+    if DisplayServer.get_name() == "headless" or not ResourceLoader.exists(path):
+        return
+    var packed := load(path) as PackedScene
+    if packed == null:
+        push_error("POLY HAVEN FACADE FAILED TO LOAD: " + path)
+        return
+    var model := packed.instantiate() as Node3D
+    if model == null:
+        push_error("POLY HAVEN FACADE ROOT IS NOT Node3D: " + path)
+        return
+    _remove_empty_mesh_instances(model)
+    var triangles := _count_mesh_triangles(model)
+    if triangles < 10000:
+        push_error("POLY HAVEN FACADE FAILED DETAIL GATE: %s triangles=%d" % [path, triangles])
+        model.free()
+        return
+    model.position = pos
+    model.scale = Vector3.ONE * scale_value
+    add_child(model)
+    imported_model_mesh_count += _count_meshes(model)
+    print("POLY HAVEN FACADE LOADED: ", path, " triangles=", triangles)
 
 func _build_player() -> void:
     player=CharacterBody3D.new()
