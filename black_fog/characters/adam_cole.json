@@ -5,10 +5,10 @@
   "preset": "The Explorer",
   "params": {
     "name": "Adam Cole",
-    "ageYears": 32,
+    "age": 0.62,
     "expression": "determined",
     "hair": "short02",
-    "hairColor": "#211b18",
+    "hairTint": "#211b18",
     "facialHair": "stubble",
     "top": "techwear_jacket",
     "jacket": "none",
