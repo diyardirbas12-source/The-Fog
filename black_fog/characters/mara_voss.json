@@ -5,10 +5,10 @@
   "preset": "The Paramedic",
   "params": {
     "name": "Mara Voss",
-    "ageYears": 37,
+    "age": 0.64,
     "expression": "determined",
     "hair": "ponytail01",
-    "hairColor": "#211a16",
+    "hairTint": "#211a16",
     "top": "uniform_camp_shirt",
     "bottom": "suit_trousers",
     "shoes": "combat_boots",
