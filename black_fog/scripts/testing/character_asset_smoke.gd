@@ -1,0 +1,95 @@
+extends SceneTree
+
+const RIGGED_ASSETS := {
+    "Adam Cole": {"path":"res://assets/characters/adam_cole.glb", "clips":["idle","walk","run"]},
+    "Emily Cole": {"path":"res://assets/characters/emily_cole.glb", "clips":["idle","walk","run"]},
+    "Dr. Victor Hall": {"path":"res://assets/characters/victor_hall.glb", "clips":["idle","walk","run"]},
+    "Mara Voss": {"path":"res://assets/characters/mara_voss.glb", "clips":["idle","walk","run"]},
+    "Elias Rook": {"path":"res://assets/characters/elias_rook.glb", "clips":["idle","walk","run"]},
+    "Zombie Walker": {"path":"res://assets/creatures/zombie_walker.glb", "clips":["idle","walk","run","attack","bite","hit","death","scream"]},
+    "Zombie Runner": {"path":"res://assets/creatures/zombie_runner.glb", "clips":["idle","walk","run","attack","bite","hit","death","scream"]},
+    "Zombie Brute": {"path":"res://assets/creatures/zombie_brute.glb", "clips":["idle","walk","run","attack","bite","hit","death","scream"]}
+}
+const STATIC_ASSETS := {
+    "Hospital Bed":"res://assets/props/hospital_bed.glb",
+    "IV Drip Stand":"res://assets/props/iv_drip_stand.glb",
+    "Patient Monitor":"res://assets/props/patient_monitor.glb",
+    "Wheelchair":"res://assets/props/wheelchair.glb",
+    "Crash Cart":"res://assets/props/crash_cart.glb",
+    "Ventilator":"res://assets/props/ventilator.glb",
+    "Metro Car":"res://assets/props/metro_car.glb",
+    "Desktop Computer Set":"res://assets/props/desktop_computer_set.glb",
+    "Office Desk":"res://assets/props/office_desk.glb",
+    "Office Chair":"res://assets/props/office_chair.glb"
+}
+
+func _initialize() -> void:
+    call_deferred("_run_audit")
+
+func _run_audit() -> void:
+    var failures: Array[String] = []
+    for label in RIGGED_ASSETS:
+        var spec: Dictionary = RIGGED_ASSETS[label]
+        var result := _inspect_asset(label, spec["path"])
+        if result.is_empty():
+            failures.append(label + ": could not instantiate")
+            continue
+        if result["meshes"] < 1:
+            failures.append(label + ": no mesh instances")
+        if result["skeletons"] < 1:
+            failures.append(label + ": no Skeleton3D")
+        if result["animation_players"] < 1:
+            failures.append(label + ": no AnimationPlayer")
+        var clips: Array = spec["clips"]
+        for required_clip in clips:
+            if not result["clips"].has(required_clip):
+                failures.append(label + ": missing animation " + required_clip)
+        print("CHARACTER SCENE AUDIT: ", label, " meshes=", result["meshes"], " skeletons=", result["skeletons"], " animation_players=", result["animation_players"], " clips=", result["clips"])
+    for label in STATIC_ASSETS:
+        var result := _inspect_asset(label, STATIC_ASSETS[label])
+        if result.is_empty():
+            failures.append(label + ": could not instantiate")
+            continue
+        if result["meshes"] < 1:
+            failures.append(label + ": no mesh instances")
+        print("INTERIOR PROP AUDIT: ", label, " meshes=", result["meshes"])
+    if failures.size() > 0:
+        for failure in failures:
+            push_error("ASSET SCENE TEST FAILED: " + failure)
+        quit(1)
+        return
+    print("CHARACTER / CREATURE / INTERIOR SCENE SMOKE TEST PASSED")
+    quit(0)
+
+func _inspect_asset(label: String, path: String) -> Dictionary:
+    if not ResourceLoader.exists(path):
+        push_error("ASSET RESOURCE MISSING: " + label + " at " + path)
+        return {}
+    var packed := ResourceLoader.load(path) as PackedScene
+    if packed == null:
+        push_error("ASSET RESOURCE IS NOT A PACKED SCENE: " + label + " at " + path)
+        return {}
+    var instance := packed.instantiate()
+    if instance == null:
+        push_error("ASSET INSTANTIATION FAILED: " + label)
+        return {}
+    root.add_child(instance)
+    var result := {"meshes":0, "skeletons":0, "animation_players":0, "clips":[]}
+    _walk(instance, result)
+    instance.queue_free()
+    await process_frame
+    return result
+
+func _walk(node: Node, result: Dictionary) -> void:
+    if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+        result["meshes"] += 1
+    if node is Skeleton3D:
+        result["skeletons"] += 1
+    if node is AnimationPlayer:
+        result["animation_players"] += 1
+        for clip in (node as AnimationPlayer).get_animation_list():
+            var normalized := str(clip).to_lower().replace("_","").replace(" ","").replace("-","")
+            if not result["clips"].has(normalized):
+                result["clips"].append(normalized)
+    for child in node.get_children():
+        _walk(child, result)
