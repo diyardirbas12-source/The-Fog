@@ -92,9 +92,17 @@ The central question is not simply whether Adam is human. It is whether a copied
 - The Subject 001 archive confirms that Adam's original body died seventeen years earlier.
 - The player finds evidence that the home is assembled from memory fragments, not a physical copy of the Cole family house.
 - No conventional enemy encounter here. Tension comes from sound, impossible spatial continuity and the player's growing distrust of familiar objects.
-- Door to Room 014 unlocks only after the archive is examined.
+- The archive opens a transition into the Nightmare Corridor. The player must reconcile three echo terminals—Emily (E), Adam (A), then 014—before Room 014 becomes accessible.
 
-### Chapter 6 — Room 014: The Choice
+### Chapter 6 — Nightmare Corridor: The Shared Memory
+**Purpose:** externalize the conflict between Adam's manufactured memories and Emily's repeated copies.
+- The corridor is a fractured reconstruction of Graven, built from familiar police, metro and hospital motifs that do not connect spatially.
+- Three echo terminals must be activated in the sequence Emily (E) → Adam (A) → 014. The sequence is hinted through the recordings and the repeated 11:46 timestamp.
+- Broken arches, exposed conduits and warped mirror fragments distinguish this space from the clinical HELIOS architecture. The palette shifts to restrained crimson and charcoal.
+- The corridor is a playable memory puzzle, not a conventional combat arena. It should build dread through repetition and altered audio cues.
+- Solving the sequence opens the route to Room 014.
+
+### Chapter 7 — Room 014: The Choice
 **Purpose:** resolve the character conflict without pretending there is a clean answer.
 - The room contains three neural interface stations and the original control console. Each station corresponds to a recorded Emily instance.
 - Dr. Hall's confession reveals that Emily agreed to the original procedure to preserve Adam, but HELIOS copied her pattern repeatedly and concealed the copies from one another.
@@ -109,10 +117,10 @@ The central question is not simply whether Adam is human. It is whether a copied
 
 ## Gameplay and pacing rules
 1. Every major revelation must be supported by at least two channels: an interactable record plus a physical/environmental clue, or a recording plus a character reaction.
-2. Keep the existing clue gate and puzzle order coherent: first clue → police → metro → hospital archive → HELIOS relays → Level Seven archive → Room 014 confession → final choice.
+2. Keep the existing clue gate and puzzle order coherent: first clue → police → metro → hospital archive → HELIOS relays → Level Seven archive → Nightmare echo sequence (E → A → 014) → Room 014 confession → final choice.
 3. Do not make optional evidence mandatory for the main path. Optional evidence deepens Mara and Elias's stories and adds context to endings.
 4. Use combat sparingly. The horror loop is exploration, inference, evasion and short defensive encounters.
-5. Give each stage one distinct spatial rhythm: open exterior, narrow administrative corridors, long metro sightlines, repetitive hospital bays, controlled HELIOS symmetry, domestic disorientation, clinical final chamber.
+5. Give each stage one distinct spatial rhythm: open exterior, narrow administrative corridors, long metro sightlines, repetitive hospital bays, controlled HELIOS symmetry, domestic disorientation, fractured memory corridor, clinical final chamber.
 6. No character should explain facts the player can discover more powerfully through the environment.
 
 ## Renderer-aware art direction
@@ -120,7 +128,7 @@ The central question is not simply whether Adam is human. It is whether a copied
 - Android preset: Forward Mobile. Use fewer shadow-casting lights, smaller reflection workloads, limited transparent rain particles, material roughness to communicate surface type, and baked/static detail where feasible.
 - Keep readable value contrast under flashlight illumination. Never rely on bloom alone to communicate an interactable.
 - Wetness should be localized: puddles and traffic-polished asphalt may reflect; painted concrete, cloth and skin should remain comparatively matte.
-- Distinguish each stage by a stable palette: storm blue-grey (town), sodium amber (police), dirty green (metro), sickly ivory (hospital), cyan/black (HELIOS), tobacco brown (Level Seven), desaturated teal (Room 014).
+- Distinguish each stage by a stable palette: storm blue-grey (town), sodium amber (police), dirty green (metro), sickly ivory (hospital), cyan/black (HELIOS), tobacco brown (Level Seven), crimson-charcoal (Nightmare Corridor), desaturated teal (Room 014).
 - Performance target: stable 30 FPS on mid-range Android as the baseline; optional quality settings may target 60 FPS on stronger devices. Measure on hardware before claiming either target.
 
 ## Continuity and implementation checklist
