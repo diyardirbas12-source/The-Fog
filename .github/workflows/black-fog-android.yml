@@ -159,6 +159,35 @@ jobs:
         run: |
           set -euo pipefail
           npm install --no-save @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer
+          # CC0 environment models from Poly Haven; keep all glTF dependencies beside each source file.
+          python3 - <<'PY'
+          import json, pathlib, urllib.request
+          assets = {
+              "modular_factory_facade": "black_fog/assets/polyhaven/modular_factory_facade",
+              "modular_urban_apartments_facade": "black_fog/assets/polyhaven/modular_urban_apartments_facade",
+              "tree_small_02": "black_fog/assets/polyhaven/tree_small_02",
+          }
+          headers = {"User-Agent": "BLACK-FOG-AssetPipeline/1.0"}
+          for slug, destination in assets.items():
+              root = pathlib.Path(destination)
+              root.mkdir(parents=True, exist_ok=True)
+              request = urllib.request.Request(f"https://api.polyhaven.com/files/{slug}", headers=headers)
+              with urllib.request.urlopen(request, timeout=90) as response:
+                  files = json.load(response)
+              gltf_info = files["gltf"]["1k"]["gltf"]
+              main_url = gltf_info["url"]
+              main_path = root / pathlib.Path(main_url).name
+              with urllib.request.urlopen(main_url, timeout=180) as response, main_path.open("wb") as output:
+                  output.write(response.read())
+              for relative_path, dependency in gltf_info.get("include", {}).items():
+                  target = root / relative_path
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  with urllib.request.urlopen(dependency["url"], timeout=180) as response, target.open("wb") as output:
+                      output.write(response.read())
+              if main_path.stat().st_size < 1024:
+                  raise SystemExit(f"Poly Haven model download is unexpectedly small: {slug}")
+              print(f"POLY HAVEN SOURCE READY: {slug} {main_path.stat().st_size} bytes")
+          PY
           mkdir -p scripts
           cat > scripts/convert-glb.mjs <<'EOF'
           import { NodeIO } from '@gltf-transform/core';
