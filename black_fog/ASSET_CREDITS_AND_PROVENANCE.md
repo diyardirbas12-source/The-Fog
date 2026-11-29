@@ -34,6 +34,7 @@ All models below are by vinish.dev and are permitted for commercial use under Cr
 - Metro Car: https://vinish.dev/free-3d-models/trains/
 - Desktop Computer Set: https://vinish.dev/free-3d-models/computers/
 - Office Desk and Office Chair: https://vinish.dev/free-3d-models/furniture/
+- Fire Exit Doors and Steel Security Door: https://vinish.dev/free-3d-models/doors/
 
 ## Existing environment and surface assets
 
