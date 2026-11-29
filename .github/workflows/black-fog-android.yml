@@ -113,11 +113,13 @@ jobs:
             local temp="$RUNNER_TEMP/ara3d/$id"
             test -s "$param"
             mkdir -p "$temp"
-            local animations="idle,walk,run,emotes"
+            local animations="idle,walk,run,emotes,interaction"
             if [[ "$id" == "adam_cole" ]]; then
-              animations="idle,walk,run,emotes,combat,shooter"
+              animations="idle,walk,run,emotes,interaction,combat,shooter"
+              npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail medium --animations "$animations" --weapon pistol --out "$temp"
+            else
+              npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail medium --animations "$animations" --out "$temp"
             fi
-            npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail medium --animations "$animations" --out "$temp"
             mapfile -t bundles < <(find "$temp" -maxdepth 1 -type f -iname '*.zip' -print)
             if [[ "${#bundles[@]}" -ne 1 ]]; then
               echo "Expected exactly one Ara licence bundle for $id, found ${#bundles[@]}"
