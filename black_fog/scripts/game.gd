@@ -975,7 +975,12 @@ func _update_enemy(delta: float) -> void:
         sight_ray.exclude=[enemy.get_rid()]
         sight_ray.collide_with_areas=false
         var sight_hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(sight_ray)
-        can_see_player=sight_hit.is_empty() or sight_hit.get("collider")==player
+        var to_player := (player.global_position-enemy.global_position).normalized()
+        var enemy_forward := -enemy.global_transform.basis.z
+        var fov_dot := enemy_forward.dot(to_player)
+        var visibility_threshold := 0.08 if flashlight_on else 0.28
+        var sight_range := 29.0 if flashlight_on else 21.0
+        can_see_player = distance <= sight_range and fov_dot >= visibility_threshold and (sight_hit.is_empty() or sight_hit.get("collider")==player)
     if can_see_player:
         enemy_target_position=player.global_position
         enemy_alert_timer=3.8
