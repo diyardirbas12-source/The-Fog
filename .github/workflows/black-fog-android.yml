@@ -196,6 +196,7 @@ jobs:
           for marker in 'root.name = "Interior_" + room_id' '"police": Vector3' '"metro": Vector3' '"hospital": Vector3' '"helios": Vector3' '"level7": Vector3' '"nightmare": Vector3' '"room014": Vector3' 'METRO_ORDER := ["A", "C", "B"]' 'HELIOS_ORDER := ["001", "014", "2009"]' 'NIGHTMARE_ORDER := ["E", "A", "014"]' 'nightmare_echo_E' 'nightmare_done' '"level7_archive"' '"room014_archive"' 'RESTORE' 'PURGE' 'TRANSFER' 'SEPARATE'; do
             grep -Fq "$marker" "$campaign" || { echo "Missing campaign feature: $marker"; exit 1; }
           done
+          grep -Fq 'المهمة: ادخل ممرات الكابوس واستعد الأصوات الثلاثة' "$campaign"
           grep -Fq 'campaign_manager.setup(self)' black_fog/scripts/game.gd
           grep -Fq 'PhysicsRayQueryParameters3D.new()' black_fog/scripts/game.gd
           grep -Fq 'inside_campaign_room' black_fog/scripts/game.gd
