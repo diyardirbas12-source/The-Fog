@@ -237,19 +237,23 @@ jobs:
           fi
           grep -q "HERO MODEL LOADED" black-fog-runtime.log
           grep -q "HERO ANIMATION AUDIT:" black-fog-runtime.log
-          grep -q "idle=idle walk=walk run=run" black-fog-runtime.log
+          grep -q "idle=pistol idle" black-fog-runtime.log
+          grep -q "walk=pistol walk" black-fog-runtime.log
+          grep -q "run=pistol run" black-fog-runtime.log
           grep -q "tree=true" black-fog-runtime.log
           grep -q "CREATURE MODEL LOADED: walker" black-fog-runtime.log
           grep -q "GLB BUILDING LOADED:" black-fog-runtime.log
           grep -q "PERFORMANCE PROFILE:" black-fog-runtime.log
           # Launch the isolated material/lighting scene using Forward+.
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method forward_plus --path black_fog res://scenes/testing/lookdev_test.tscn --quit-after 4 2>&1 | tee black-fog-lookdev.log
+          BLACK_FOG_PREVIEW_PATH="$RUNNER_TEMP/black-fog-lookdev.png" xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 BLACK_FOG_PREVIEW_PATH="$RUNNER_TEMP/black-fog-lookdev.png" godot --audio-driver Dummy --rendering-method forward_plus --path black_fog res://scenes/testing/lookdev_test.tscn --quit-after 120 2>&1 | tee black-fog-lookdev.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource|ERROR:" black-fog-lookdev.log; then
             echo "LookDev scene emitted an engine/script error."
             exit 1
           fi
-          grep -q "LOOKDEV AUDIT: environment=true calibration_spheres=4 renderer=FORWARD_PLUS" black-fog-lookdev.log
+          grep -q "LOOKDEV AUDIT: environment=true calibration_spheres=4 cast=5 creatures=3 renderer=FORWARD_PLUS" black-fog-lookdev.log
           grep -q "LOOKDEV HERO AUDIT: skeletons=" black-fog-lookdev.log
+          grep -q "LOOKDEV CAST AUDIT: cast_meshes=" black-fog-lookdev.log
+          test -s "$RUNNER_TEMP/black-fog-lookdev.png"
           grep -q "PBR AUDIT: concrete=true wood=true" black-fog-runtime.log
           grep -q "PBR AUDIT: road color=true normal=true roughness=true" black-fog-runtime.log
           grep -Eq "ASSET AUDIT: houses=([6-9]|[1-9][0-9]+)" black-fog-runtime.log
@@ -451,5 +455,13 @@ jobs:
         with:
           name: BLACK-FOG-Android-APK
           path: black_fog/build/BlackFog.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload cast and creature visual QA preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLACK-FOG-Cast-LookDev
+          path: ${{ runner.temp }}/black-fog-lookdev.png
           if-no-files-found: error
           retention-days: 30
