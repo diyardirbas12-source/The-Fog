@@ -101,6 +101,7 @@ func _create_surface_texture() -> void:
         wood_albedo = load("res://assets/pbr/wood/color.jpg") as Texture2D
         wood_normal = load("res://assets/pbr/wood/normal_gl.jpg") as Texture2D
         wood_roughness = load("res://assets/pbr/wood/roughness.jpg") as Texture2D
+    print("PBR AUDIT: concrete=", concrete_albedo != null, " wood=", wood_albedo != null)
     var noise := FastNoiseLite.new()
     noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
     noise.frequency = 0.035
