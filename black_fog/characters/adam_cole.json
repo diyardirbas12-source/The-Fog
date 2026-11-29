@@ -2,9 +2,12 @@
   "$schema": "https://ara3dgen.com/schemas/character.v1.json",
   "kind": "ara-character",
   "version": 1,
-  "preset": "The Explorer",
+  "preset": "The Soldier",
   "params": {
     "name": "Adam Cole",
-    "ageYears": 32
+    "ageYears": 32,
+    "gender": 1,
+    "hairTint": "#211b18",
+    "expression": "determined"
   }
 }
