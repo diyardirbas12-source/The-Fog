@@ -142,6 +142,7 @@ jobs:
           fi
           grep -q "HERO MODEL LOADED" black-fog-runtime.log
           grep -q "HERO ANIMATION AUDIT:" black-fog-runtime.log
+          grep -q "idle=idle walk=walk run=run" black-fog-runtime.log
           grep -q "MODEL GEOMETRY VERIFIED" black-fog-runtime.log
           grep -q "PBR AUDIT: concrete=true wood=true" black-fog-runtime.log
           grep -q "PBR AUDIT: road color=true normal=true roughness=true" black-fog-runtime.log
@@ -160,6 +161,8 @@ jobs:
           for pbr_file in black_fog/assets/pbr/road/color.jpg black_fog/assets/pbr/road/normal_gl.jpg black_fog/assets/pbr/road/roughness.jpg black_fog/assets/pbr/concrete/color.jpg black_fog/assets/pbr/concrete/normal_gl.jpg black_fog/assets/pbr/concrete/roughness.jpg black_fog/assets/pbr/wood/color.jpg black_fog/assets/pbr/wood/normal_gl.jpg black_fog/assets/pbr/wood/roughness.jpg; do
             test -s "$pbr_file" || { echo "Missing PBR map: $pbr_file"; exit 1; }
           done
+          grep -Fq '_play_hero_action("PickUp")' black_fog/scripts/game.gd
+          grep -Fq '_play_hero_action("1H_Ranged_Shoot")' black_fog/scripts/game.gd
           grep -Fq 'realism_layer.setup(self, campaign_manager)' black_fog/scripts/game.gd
           grep -Fq 'DistantStormFlash' "$realism"
           grep -Fq 'WornCentreLine_' "$realism"
@@ -186,6 +189,7 @@ jobs:
           grep -Fq 'campaign_manager.setup(self)' black_fog/scripts/game.gd
           grep -Fq 'PhysicsRayQueryParameters3D.new()' black_fog/scripts/game.gd
           grep -Fq 'inside_campaign_room' black_fog/scripts/game.gd
+          grep -Fq 'enemy_state_stack' "$campaign"
           echo "Campaign validation passed: six interiors, nested room navigation, puzzle gates, four endings and perception logic are present."
 
       - name: Create temporary debug keystore
