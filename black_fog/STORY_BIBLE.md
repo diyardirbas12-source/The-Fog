@@ -30,16 +30,18 @@
 - SEPARATE (secret ending): disconnect memory from the core without allowing it to choose a body. Adam chooses SEPARATE in the canon route. Emily's location remains unknown; the final display reads MEMORY CORE ONLINE / PHASE TWO.
 
 ## Implemented in the current campaign expansion
-- Four traversable interior spaces are generated as separate explorable locations: Graven Police Station, the abandoned metro, St. Mary Hospital, and the HELIOS facility.
+- Six traversable interior spaces are generated as separate explorable locations: Graven Police Station, the abandoned metro, St. Mary Hospital, the HELIOS facility, Level Seven (the reconstructed family home), and Room 014 (Emily's neural interface).
 - Interior geometry includes collision-enabled floors and walls, door openings, room-specific props, lighting, signs, hospital beds, metro rails, server racks, and containment pods. These interiors are procedural Godot geometry, not finished photogrammetry or bespoke architectural art.
 - The police records terminal unlocks the metro. The metro power puzzle requires the sequence A → C → B. The hospital archive requires at least three collected town clues. HELIOS relays require 001 → 014 → 2009 before the memory core can be used.
 - Narrative transition cards use a fade and pause/resume interaction. They are in-engine story cards, not full motion-captured cinematic sequences.
+- The HELIOS core now unlocks Level Seven, where Subject 001 is revealed as Adam's original body and the playable character as a memory reconstruction. Examining this record unlocks Room 014.
+- Room 014 presents Dr. Victor Hall's confession and Emily's role as the neural interface. Its record unlocks the final memory core.
 - The finale presents four separate choices: RESTORE, PURGE, TRANSFER, and SEPARATE. The selected outcome is written to the evidence journal.
 - Enemy awareness now uses a physics ray for line-of-sight, pursues a visible player, and investigates the last known position after losing sight. Running and gunfire can still raise its alert state.
 - The creature has a more distorted silhouette with elongated arms and claw-like hands; this is procedural geometry and does not yet include a complete skeletal animation set.
 
 ## Current implementation status and limitations
-The project now contains a playable exterior evidence loop plus a campaign progression path through four generated interiors, puzzle gates, narrative cards, and four ending selections. This is a substantial playable campaign framework, not yet the complete thirty-page game. The remaining chapters (Level Seven, reconstructed family home, nightmare corridors, Room 014 narrative set pieces, and Dr. Hall's full confrontation) still need dedicated level design and content. Enemy pathfinding is currently direct pursuit with line-of-sight and last-known-position logic; it is not navigation-mesh pathfinding and can still be obstructed by complex geometry. Final visual quality, frame rate, touch usability, and thermal behavior must be checked on physical Android devices. The CI artifact is a QA/debug APK, not a Play Store-signed release.
+The project now contains a playable exterior evidence loop plus a campaign progression path through six generated interiors, puzzle gates, narrative cards, and four ending selections. Level Seven and Room 014 are now playable procedural story spaces. The nightmare corridors and a fully staged confrontation with Dr. Hall still need dedicated level design and content. Enemy pathfinding is currently direct pursuit with line-of-sight and last-known-position logic; it is not navigation-mesh pathfinding and can still be obstructed by complex geometry. Final visual quality, frame rate, touch usability, and thermal behavior must be checked on physical Android devices. The CI artifact is a QA/debug APK, not a Play Store-signed release.
 
 ## Environmental realism layer
 
