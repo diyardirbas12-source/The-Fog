@@ -2,45 +2,9 @@
   "$schema": "https://ara3dgen.com/schemas/character.v1.json",
   "kind": "ara-character",
   "version": 1,
-  "preset": "The Adventurer",
+  "preset": "The Explorer",
   "params": {
     "name": "Adam Cole",
-    "age": 0.62,
-    "expression": "determined",
-    "hair": "short02",
-    "hairTint": "#211b18",
-    "facialHair": "stubble",
-    "top": "techwear_jacket",
-    "jacket": "none",
-    "bottom": "cargo_pants",
-    "shoes": "combat_boots",
-    "hat": "none",
-    "accessories": [
-      "utility_belt",
-      "watch_silver"
-    ],
-    "garmentStyles": {
-      "techwear_jacket": {
-        "pattern": "solid",
-        "color": "#263039",
-        "color2": "#1c2329"
-      },
-      "cargo_pants": {
-        "pattern": "solid",
-        "color": "#343a3b",
-        "color2": "#292e31"
-      },
-      "combat_boots": {
-        "pattern": "leather",
-        "color": "#292522"
-      }
-    },
-    "rig": "game",
-    "restPose": "A",
-    "faceBones": true,
-    "faceShapes": true,
-    "speechShapes": true,
-    "animations": true,
-    "gender": 1
+    "ageYears": 32
   }
 }
