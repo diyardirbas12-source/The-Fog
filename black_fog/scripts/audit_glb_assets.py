@@ -1,21 +1,38 @@
 #!/usr/bin/env python3
-"""Audit GLB character/creature assets for real skeletal and animation readiness."""
+"""Strict glTF/GLB content gate for BLACK FOG's cast, creatures and imported props."""
 from __future__ import annotations
+
 import json
 import pathlib
 import struct
 import sys
 
 ROOT = pathlib.Path("black_fog/assets")
-ROLES = {
-    "Adam": "hero_casual_man.glb",
-    "Emily": "characters/emily_cole.glb",
-    "Dr. Victor Hall": "characters/victor_hall.glb",
-    "Mara Voss": "characters/mara_voss.glb",
-    "Elias Rook": "characters/elias_rook.glb",
-    "Face Monster": "creatures/face_monster.glb",
-    "Stalker Monster": "creatures/stalker_monster.glb",
+CHARACTERS = {
+    "Adam Cole": ("characters/adam_cole.glb", {"idle", "walk", "run"}),
+    "Emily Cole": ("characters/emily_cole.glb", {"idle", "walk", "run"}),
+    "Dr. Victor Hall": ("characters/victor_hall.glb", {"idle", "walk", "run"}),
+    "Mara Voss": ("characters/mara_voss.glb", {"idle", "walk", "run"}),
+    "Elias Rook": ("characters/elias_rook.glb", {"idle", "walk", "run"}),
 }
+CREATURES = {
+    "Zombie Walker": ("creatures/zombie_walker.glb", {"idle", "walk", "run", "attack", "bite", "hit", "death", "scream"}),
+    "Zombie Runner": ("creatures/zombie_runner.glb", {"idle", "walk", "run", "attack", "bite", "hit", "death", "scream"}),
+    "Zombie Brute": ("creatures/zombie_brute.glb", {"idle", "walk", "run", "attack", "bite", "hit", "death", "scream"}),
+}
+PROPS = {
+    "Hospital Bed": "props/hospital_bed.glb",
+    "IV Drip Stand": "props/iv_drip_stand.glb",
+    "Patient Monitor": "props/patient_monitor.glb",
+    "Wheelchair": "props/wheelchair.glb",
+    "Crash Cart": "props/crash_cart.glb",
+    "Ventilator": "props/ventilator.glb",
+    "Metro Car": "props/metro_car.glb",
+    "Desktop Computer Set": "props/desktop_computer_set.glb",
+    "Office Desk": "props/office_desk.glb",
+    "Office Chair": "props/office_chair.glb",
+}
+
 
 def inspect_glb(path: pathlib.Path) -> dict:
     data = path.read_bytes()
@@ -25,59 +42,98 @@ def inspect_glb(path: pathlib.Path) -> dict:
             raise ValueError("truncated GLB header")
         version, declared_length = struct.unpack_from("<II", data, 4)
         if version != 2 or declared_length != len(data):
-            raise ValueError("unsupported GLB version or invalid declared length")
+            raise ValueError("invalid GLB version or declared length")
         offset = 12
         while offset + 8 <= len(data):
             chunk_length, chunk_type = struct.unpack_from("<II", data, offset)
             offset += 8
-            chunk = data[offset:offset + chunk_length]
-            offset += chunk_length
+            end = offset + chunk_length
+            if end > len(data):
+                raise ValueError("GLB chunk extends beyond file length")
+            chunk = data[offset:end]
+            offset = end
             if chunk_type == 0x4E4F534A:
-                document = json.loads(chunk.decode("utf-8").rstrip())
+                document = json.loads(chunk.decode("utf-8").rstrip(" \\t\\r\\n\\0"))
                 break
     elif data.lstrip().startswith(b"{"):
-        # The converter may emit JSON glTF in a temporary file with a .glb suffix.
         document = json.loads(data.decode("utf-8"))
     else:
         raise ValueError(f"unrecognized glTF container header: {data[:8]!r}")
     if document is None:
         raise ValueError("missing glTF JSON document")
+    names = [str(a.get("name", "unnamed")).strip().lower() for a in document.get("animations", [])]
+    normalized = {''.join(ch for ch in name if ch.isalnum()) for name in names}
     return {
         "meshes": len(document.get("meshes", [])),
         "skins": len(document.get("skins", [])),
         "animations": len(document.get("animations", [])),
         "materials": len(document.get("materials", [])),
         "nodes": len(document.get("nodes", [])),
-        "animation_names": [a.get("name", "unnamed") for a in document.get("animations", [])],
+        "animation_names": names,
+        "normalized_animation_names": normalized,
+        "copyright": document.get("asset", {}).get("copyright", ""),
     }
 
+
+def audit_rigged(label: str, relative: str, required_clips: set[str]) -> list[str]:
+    path = ROOT / relative
+    errors: list[str] = []
+    if not path.is_file() or path.stat().st_size == 0:
+        print(f"MISSING  {label}: {relative}")
+        return [f"{label}: missing file"]
+    try:
+        stats = inspect_glb(path)
+    except Exception as exc:
+        print(f"INVALID  {label}: {exc}")
+        return [f"{label}: invalid GLB ({exc})"]
+    if stats["meshes"] < 1 or stats["materials"] < 1:
+        errors.append("missing mesh/material")
+    if stats["skins"] < 1:
+        errors.append("missing skin/skeleton")
+    if stats["animations"] < 1:
+        errors.append("missing animation clips")
+    missing_clips = sorted(required_clips - stats["normalized_animation_names"])
+    if missing_clips:
+        errors.append("missing clips: " + ", ".join(missing_clips))
+    status = "PASS" if not errors else "FAIL"
+    print(f"{status}  {label}: meshes={stats['meshes']} skins={stats['skins']} animations={stats['animations']} materials={stats['materials']} clips={stats['animation_names']}")
+    return [f"{label}: {error}" for error in errors]
+
+
+def audit_prop(label: str, relative: str) -> list[str]:
+    path = ROOT / relative
+    if not path.is_file() or path.stat().st_size == 0:
+        print(f"MISSING  {label}: {relative}")
+        return [f"{label}: missing file"]
+    try:
+        stats = inspect_glb(path)
+    except Exception as exc:
+        print(f"INVALID  {label}: {exc}")
+        return [f"{label}: invalid GLB ({exc})"]
+    errors = []
+    if stats["meshes"] < 1 or stats["materials"] < 1:
+        errors.append("missing mesh/material")
+    print(f"{'PASS' if not errors else 'FAIL'}  {label}: meshes={stats['meshes']} materials={stats['materials']} nodes={stats['nodes']}")
+    return [f"{label}: {error}" for error in errors]
+
+
 def main() -> int:
-    missing = []
-    failed = []
-    print("CHARACTER / CREATURE GLB AUDIT")
-    for role, relative in ROLES.items():
-        path = ROOT / relative
-        if not path.is_file():
-            missing.append(role)
-            print(f"MISSING  {role}: {relative}")
-            continue
-        try:
-            stats = inspect_glb(path)
-            rigged = stats["skins"] > 0
-            animated = stats["animations"] > 0
-            state = "RIGGED+ANIMATED" if rigged and animated else "STATIC_OR_UNRIGGED"
-            print(f"{state}  {role}: meshes={stats['meshes']} skins={stats['skins']} animations={stats['animations']} materials={stats['materials']}")
-            if role in {"Emily", "Dr. Victor Hall", "Mara Voss", "Elias Rook", "Face Monster", "Stalker Monster"} and not (rigged and animated):
-                failed.append(role)
-        except Exception as exc:
-            failed.append(role)
-            print(f"INVALID  {role}: {exc}")
-    if missing:
-        print("ASSET GAPS: " + ", ".join(missing))
-    if failed:
-        print("RIG/ANIMATION GAPS: " + ", ".join(failed))
-    print("Audit is diagnostic: missing dedicated assets are reported, never silently replaced with toy-like placeholders.")
+    errors: list[str] = []
+    print("BLACK FOG CAST / CREATURE / ENVIRONMENT GLB RELEASE GATE")
+    for label, (relative, clips) in CHARACTERS.items():
+        errors.extend(audit_rigged(label, relative, clips))
+    for label, (relative, clips) in CREATURES.items():
+        errors.extend(audit_rigged(label, relative, clips))
+    for label, relative in PROPS.items():
+        errors.extend(audit_prop(label, relative))
+    if errors:
+        print("ASSET RELEASE GATE FAILED:")
+        for error in errors:
+            print(" - " + error)
+        return 1
+    print("ASSET RELEASE GATE PASSED: all five human characters, three animated creatures and ten imported interior props are present and structurally valid.")
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())
