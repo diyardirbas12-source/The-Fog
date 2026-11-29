@@ -5,7 +5,7 @@
   "preset": "The Road Worker",
   "params": {
     "name": "Elias Rook",
-    "ageYears": 46,
+    "age": 0.70,
     "expression": "determined",
     "hair": "buzz",
     "hairColor": "#3d3731",
