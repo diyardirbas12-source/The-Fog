@@ -21,7 +21,7 @@ func setup(owner_game: Node3D, campaign: Node) -> void:
     _dress_interiors(campaign)
     _apply_surface_noise()
     _add_road_markings()
-    print("REALISM AUDIT: rain, storm lightning, textured concrete, road markings, wet surfaces, debris and six dressed interiors enabled")
+    print("REALISM AUDIT: rain, storm lightning, textured concrete, road markings, wet surfaces, debris and seven dressed interiors enabled")
 
 func _process(delta: float) -> void:
     if not is_instance_valid(world):
