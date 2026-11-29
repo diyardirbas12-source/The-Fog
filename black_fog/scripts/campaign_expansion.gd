@@ -55,6 +55,12 @@ var cinematic_camera: Camera3D
 var camera_position_before := Vector3.ZERO
 var camera_rotation_before := Vector3.ZERO
 var surface_noise_texture: NoiseTexture2D
+var concrete_albedo: Texture2D
+var concrete_normal: Texture2D
+var concrete_roughness: Texture2D
+var wood_albedo: Texture2D
+var wood_normal: Texture2D
+var wood_roughness: Texture2D
 
 func setup(owner_game: Node) -> void:
     game = owner_game
@@ -87,6 +93,14 @@ func _process(_delta: float) -> void:
             legacy_button.visible = false
 
 func _create_surface_texture() -> void:
+    if ResourceLoader.exists("res://assets/pbr/concrete/color.jpg"):
+        concrete_albedo = load("res://assets/pbr/concrete/color.jpg") as Texture2D
+        concrete_normal = load("res://assets/pbr/concrete/normal_gl.jpg") as Texture2D
+        concrete_roughness = load("res://assets/pbr/concrete/roughness.jpg") as Texture2D
+    if ResourceLoader.exists("res://assets/pbr/wood/color.jpg"):
+        wood_albedo = load("res://assets/pbr/wood/color.jpg") as Texture2D
+        wood_normal = load("res://assets/pbr/wood/normal_gl.jpg") as Texture2D
+        wood_roughness = load("res://assets/pbr/wood/roughness.jpg") as Texture2D
     var noise := FastNoiseLite.new()
     noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
     noise.frequency = 0.035
@@ -247,9 +261,25 @@ func _solid_box(parent: Node3D, title: String, pos: Vector3, dimensions: Vector3
     material.roughness = 0.91
     # A shared seamless noise map breaks up flat, perfectly clean concrete and painted walls.
     var surface_name := title.to_lower()
-    if surface_noise_texture != null and (surface_name.contains("wall") or surface_name.contains("floor") or surface_name.contains("concrete") or surface_name.contains("pipe") or surface_name.contains("ceiling")):
-        material.albedo_texture = surface_noise_texture
+    if surface_name.contains("wall") or surface_name.contains("floor") or surface_name.contains("concrete") or surface_name.contains("pipe") or surface_name.contains("ceiling"):
+        material.albedo_texture = concrete_albedo if concrete_albedo != null else surface_noise_texture
+        if concrete_normal != null:
+            material.normal_enabled = true
+            material.normal_texture = concrete_normal
+            material.normal_scale = 0.62
+        if concrete_roughness != null:
+            material.roughness_texture = concrete_roughness
         material.uv1_scale = Vector3(3.2, 3.2, 3.2)
+    elif surface_name.contains("family") or surface_name.contains("dining") or surface_name.contains("wood"):
+        if wood_albedo != null:
+            material.albedo_texture = wood_albedo
+            material.uv1_scale = Vector3(2.0, 2.0, 2.0)
+        if wood_normal != null:
+            material.normal_enabled = true
+            material.normal_texture = wood_normal
+            material.normal_scale = 0.5
+        if wood_roughness != null:
+            material.roughness_texture = wood_roughness
     visual.material_override = material
     parent.add_child(visual)
     if collision:
