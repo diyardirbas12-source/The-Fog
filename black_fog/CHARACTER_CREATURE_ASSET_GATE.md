@@ -1,28 +1,50 @@
-# Character and Creature Asset Acceptance Gate
+# Character, creature and interior asset acceptance gate
 
-This gate prevents a generic free model or an unrigged mesh from being described as a finished cast member or animated monster.
+This gate distinguishes imported production assets from procedural placeholders. A successful download is not enough: each file must import, contain the expected geometry/rig/animation data, and pass the Godot scene-level smoke test.
 
-## Required dedicated assets
+## Dedicated human cast
 
-| Role | Required file | Required content |
+| Character | Build output | Design intent and in-game use |
 |---|---|---|
-| Adam Cole | `assets/hero_casual_man.glb` (current temporary source) | Human proportions, full body, usable skeleton, idle/walk/run/turn animations |
-| Emily Cole | `assets/characters/emily_cole.glb` | Distinct human model, facial blend shapes or facial rig, idle/walk/turn, cinematic poses |
-| Dr. Victor Hall | `assets/characters/victor_hall.glb` | Distinct mature human model, facial rig, idle/talk/gesture/walk |
-| Mara Voss | `assets/characters/mara_voss.glb` | Distinct human model, skeleton, idle/walk/talk |
-| Elias Rook | `assets/characters/elias_rook.glb` | Distinct human model, skeleton, idle/walk/talk |
-| Face Monster | `assets/creatures/face_monster.glb` | Original non-cartoon creature silhouette, complete skeleton, stalk/chase/attack/hit/death clips |
-| Stalker Monster | `assets/creatures/stalker_monster.glb` | Distinct creature, complete skeleton, patrol/chase/attack/search/stagger/death clips |
+| Adam Cole | assets/characters/adam_cole.glb | Early-thirties investigator; rain-darkened field jacket, practical trousers and boots. Main playable third-person character. |
+| Emily Cole | assets/characters/emily_cole.glb | Younger sister / Subject 014. Do not show a stable full-body image before Room 014; the model is reserved for the sustained final reconstruction. |
+| Dr. Victor Hall | assets/characters/victor_hall.glb | Mature neurologist in a restrained clinical coat. Memory projection in the Other Town, not a conventional live boss. |
+| Mara Voss | assets/characters/mara_voss.glb | Missing Graven dispatcher in practical emergency-service clothing. Appears only as a recorded memory echo when her police/metro evidence is inspected. |
+| Elias Rook | assets/characters/elias_rook.glb | HELIOS maintenance engineer in workwear. Appears only as a recorded memory echo when his maintenance note is inspected. |
 
-## Acceptance rules
+The five profiles are generated from separate Ara 3D Gen presets and authored parameter files in characters/*.json. The build pins Ara 3D Gen CLI 0.9.0, medium detail and a game skeleton; it exports locomotion and appropriate emote/action clips. This is a repeatable generated cast, not five commissioned photogrammetry scans. Visual review is still required before describing the cast as photorealistic.
 
-- Every asset must have an explicit license that permits commercial use, modification, and redistribution inside a paid Android game.
-- A download being free is not a license. Personal-use-only and editorial-only assets are rejected.
-- Human characters must be recognizably human in anatomy and scale. Low-poly, toy-like, chibi, or visibly mismatched casts are rejected.
-- Creature assets must include a usable skeleton and authored animation clips. A static mesh with a procedural chase controller does not pass.
-- GLB checks report mesh, skin, animation, material, and node counts. The audit is diagnostic until every required role is supplied; it does not fabricate missing files.
-- Keep source URL, creator, license URL/text, download date, file hash, and attribution requirements with each accepted asset.
+## Animated horror creatures
 
-## Current repository status
+| Creature | Build output | Required clips |
+|---|---|---|
+| Zombie Walker | assets/creatures/zombie_walker.glb | Idle, Walk, Run, Attack, Bite, Hit, Death, Scream |
+| Zombie Runner | assets/creatures/zombie_runner.glb | Idle, Walk, Run, Attack, Bite, Hit, Death, Scream |
+| Zombie Brute | assets/creatures/zombie_brute.glb | Idle, Walk, Run, Attack, Bite, Hit, Death, Scream |
 
-The CI currently downloads a generic human model and a generic walker model plus CC0 environment assets. These are not a complete dedicated cast. Emily, Hall, Mara, Elias, and the two final creature models remain outstanding. No claim of a finished rigged cast or production-ready animated monsters is valid until the audit reports the dedicated assets as present and rigged/animated and the scenes are tested in Godot.
+The three creatures use the same humanoid skeleton naming, allowing the existing pursuit state machine to switch between walker, runner and brute variants as the clue count advances. Their animation clips are authored in the source GLBs; movement remains driven by the Godot character controller.
+
+## Imported interior props
+
+| Area | Imported models |
+|---|---|
+| Police station | Office Desk, Office Chair, Desktop Computer Set |
+| Metro | Metro Car |
+| St. Mary Hospital | Hospital Bed, IV Drip Stand, Patient Monitor, Wheelchair, Crash Cart, Ventilator |
+| HELIOS | Office Desk, Office Chair, Desktop Computer Set |
+
+These assets replace several former box/capsule props. Room shells, floors, some cabinets, containment pods, corridors and many architectural surfaces remain procedural; this gate does not claim the entire building architecture has been replaced.
+
+## Automated acceptance
+
+- scripts/audit_glb_assets.py validates GLB headers/chunks, mesh/material counts, skins, animation counts and required clip names. It fails the build if a required cast member, creature or prop is absent or structurally incomplete.
+- scripts/testing/character_asset_smoke.gd instantiates every cast/creature/prop scene in Godot and checks mesh instances, Skeleton3D nodes, AnimationPlayers and required clips.
+- Android CI imports the assets, launches the game under Forward+ and Mobile renderers, runs the scene smoke test, validates chapter gates and exports the APK.
+- A green CI result verifies structural import/runtime conditions. It does not prove that faces, proportions, skinning, animation transitions, lighting or collision look correct in every camera angle.
+
+## Licence and release rules
+
+- Ara 3D Gen source is MIT; its MakeHuman base data is identified as CC0. Preserve the generated export's included third-party licence/credit material and verify the current CMU motion-data terms before commercial distribution.
+- Vinish zombie and interior assets are CC BY 4.0. Their attribution is included in ASSET_CREDITS.txt and the in-game اعتمادات الأصول والتراخيص panel.
+- Every release must retain ASSET_CREDITS_AND_PROVENANCE.md, the in-game credit text and the generated SHA-256 manifest.
+- Never substitute a missing human or creature with a capsule/low-poly toy model and then report the asset gate as passed.
