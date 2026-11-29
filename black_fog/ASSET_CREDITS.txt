@@ -1,0 +1,31 @@
+BLACK FOG Ω — THIRD-PARTY ASSET CREDITS
+
+HUMAN CAST
+Adam Cole, Emily Cole, Dr. Victor Hall, Mara Voss and Elias Rook are generated with Ara 3D Gen 0.9.0.
+Ara 3D Gen source: https://github.com/olatunde85/3d-gen
+Generator code: MIT License.
+MakeHuman base data: CC0.
+Motion source: CMU Graphics Lab Motion Capture Database, as attributed by Ara 3D Gen.
+
+ANIMATED HORROR CREATURES — CC BY 4.0
+Zombie Walker, Zombie Runner and Zombie Brute by vinish.dev.
+Source: https://vinish.dev/free-3d-models/zombies/
+Licence: Creative Commons Attribution 4.0 International.
+These models are used with their humanoid rigs and animation clips.
+
+INTERIOR PROPS AND METRO CAR — CC BY 4.0
+Hospital Bed, IV Drip Stand, Patient Monitor, Wheelchair, Crash Cart and Ventilator by vinish.dev.
+Source: https://vinish.dev/free-3d-models/hospital-room/
+Metro Car by vinish.dev.
+Source: https://vinish.dev/free-3d-models/trains/
+Desktop Computer Set by vinish.dev.
+Source: https://vinish.dev/free-3d-models/computers/
+Office Desk and Office Chair by vinish.dev.
+Source: https://vinish.dev/free-3d-models/furniture/
+Licence for all listed Vinish models: Creative Commons Attribution 4.0 International.
+
+ENVIRONMENT AND MATERIALS
+Village House, Red Cottage, Timber Frame House, Norway Spruce and Spooky Tree assets by Tevy.dev, CC0 1.0 as stated in the source catalogue.
+Road001, Concrete049 and WoodFloor051 PBR surface maps by ambientCG, CC0 1.0.
+
+Licence details and provenance record: ASSET_CREDITS_AND_PROVENANCE.md
