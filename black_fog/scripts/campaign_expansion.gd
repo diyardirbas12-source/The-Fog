@@ -5,13 +5,17 @@ const ROOM_CENTERS := {
     "police": Vector3(140, 0, 0),
     "metro": Vector3(250, 0, 0),
     "hospital": Vector3(360, 0, 0),
-    "helios": Vector3(470, 0, 0)
+    "helios": Vector3(470, 0, 0),
+    "level7": Vector3(560, 0, 0),
+    "room014": Vector3(650, 0, 0)
 }
 const ROOM_NAMES := {
     "police": "مركز شرطة غرايفن",
     "metro": "مترو غرايفن",
     "hospital": "مستشفى سانت ماري",
-    "helios": "منشأة HELIOS"
+    "helios": "منشأة HELIOS",
+    "level7": "الطابق السابع — المنزل المعاد بناؤه",
+    "room014": "الغرفة 014 — واجهة إيميلي"
 }
 const METRO_ORDER := ["A", "C", "B"]
 const HELIOS_ORDER := ["001", "014", "2009"]
@@ -40,6 +44,8 @@ var police_done := false
 var metro_done := false
 var hospital_done := false
 var helios_done := false
+var level7_done := false
+var room014_done := false
 var metro_sequence: Array[String] = []
 var helios_sequence: Array[String] = []
 var room_lights: Array[OmniLight3D] = []
@@ -82,6 +88,8 @@ func _build_all_interiors() -> void:
     _build_room("metro", 1)
     _build_room("hospital", 2)
     _build_room("helios", 3)
+    _build_room("level7", 4)
+    _build_room("room014", 5)
 
 func _build_room(room_id: String, style: int) -> void:
     var center: Vector3 = ROOM_CENTERS[room_id]
@@ -89,8 +97,8 @@ func _build_room(room_id: String, style: int) -> void:
     root.name = "Interior_" + room_id
     root.position = center
     add_child(root)
-    var floor_color: Color = [Color(0.16,0.17,0.18),Color(0.09,0.11,0.13),Color(0.19,0.19,0.20),Color(0.055,0.075,0.09)][style]
-    var wall_color: Color = [Color(0.22,0.23,0.24),Color(0.12,0.15,0.17),Color(0.28,0.27,0.25),Color(0.075,0.10,0.13)][style]
+    var floor_color: Color = [Color(0.16,0.17,0.18),Color(0.09,0.11,0.13),Color(0.19,0.19,0.20),Color(0.055,0.075,0.09),Color(0.16,0.12,0.10),Color(0.045,0.07,0.085)][style]
+    var wall_color: Color = [Color(0.22,0.23,0.24),Color(0.12,0.15,0.17),Color(0.28,0.27,0.25),Color(0.075,0.10,0.13),Color(0.24,0.19,0.16),Color(0.055,0.11,0.14)][style]
     _solid_box(root, "Concrete floor", Vector3(0,-0.35,0), Vector3(40,0.7,32), floor_color)
     _solid_box(root, "Back wall", Vector3(0,2.5,-16), Vector3(40,5,0.7), wall_color)
     _solid_box(root, "Left wall", Vector3(-20,2.5,0), Vector3(0.7,5,32), wall_color)
@@ -104,9 +112,9 @@ func _build_room(room_id: String, style: int) -> void:
     _room_sign(root, ROOM_NAMES[room_id])
     var lamp := OmniLight3D.new()
     lamp.position = Vector3(0,4.1,0)
-    lamp.light_energy = [0.85,0.55,0.72,0.95][style]
+    lamp.light_energy = [0.85,0.55,0.72,0.95,0.48,0.72][style]
     lamp.omni_range = 23.0
-    lamp.light_color = [Color(0.78,0.83,0.9),Color(0.55,0.68,0.78),Color(0.82,0.76,0.65),Color(0.25,0.72,0.9)][style]
+    lamp.light_color = [Color(0.78,0.83,0.9),Color(0.55,0.68,0.78),Color(0.82,0.76,0.65),Color(0.25,0.72,0.9),Color(0.72,0.48,0.32),Color(0.22,0.68,0.78)][style]
     root.add_child(lamp)
     room_lights.append(lamp)
     var secondary := OmniLight3D.new()
@@ -141,6 +149,17 @@ func _build_room(room_id: String, style: int) -> void:
             _make_terminal(root, Vector3(0,0,-7), "014", Color(0.15,0.7,0.9))
             _make_terminal(root, Vector3(10,0,-7), "2009", Color(0.15,0.7,0.9))
             _make_terminal(root, Vector3(0,0,-12), "نواة الذاكرة", Color(0.8,0.12,0.18))
+        "level7":
+            _solid_box(root, "Reconstructed family bed", Vector3(0,0.65,4), Vector3(6,0.45,3), Color(0.25,0.19,0.16), false)
+            _solid_box(root, "Family photograph frame", Vector3(-7,2.1,-15.35), Vector3(2.8,2.0,0.12), Color(0.12,0.09,0.07), false)
+            _make_terminal(root, Vector3(0,0,-7), "ملف الجسد الأصلي — SUBJECT 001", Color(0.82,0.34,0.18))
+            _make_marker(center + Vector3(0,0,-12), "الغرفة 014", Color(0.22,0.68,0.78))
+        "room014":
+            for x in [-10.0,0.0,10.0]:
+                _solid_box(root, "Neural interface column", Vector3(x,2.0,-2), Vector3(1.0,4.0,1.0), Color(0.07,0.20,0.23), false)
+                _solid_box(root, "Suspended memory screen", Vector3(x,3.5,-5), Vector3(2.2,1.3,0.12), Color(0.08,0.34,0.40), false)
+            _make_terminal(root, Vector3(0,0,-7), "اعتراف الدكتور فيكتور هول", Color(0.72,0.20,0.16))
+            _make_terminal(root, Vector3(0,0,-12), "النواة النهائية", Color(0.82,0.18,0.22))
 
 func _room_decor(root: Node3D, style: int) -> void:
     for x in [-16.0,16.0]:
@@ -248,7 +267,7 @@ func _build_interactions() -> void:
     _make_marker(Vector3(-48,0,25), "METRO", Color(0.75,0.55,0.18))
     items.append(_interaction(Vector3(38,0,36), "دخول المستشفى", "enter_hospital"))
     _make_marker(Vector3(38,0,36), "ST. MARY", Color(0.2,0.62,0.72))
-    for room_id in ["police","metro","hospital","helios"]:
+    for room_id in ["police","metro","hospital","helios","level7","room014"]:
         var center: Vector3 = ROOM_CENTERS[room_id]
         items.append(_interaction(center + Vector3(0,0,14), "العودة إلى الخارج", "exit_" + room_id))
     items.append(_interaction(ROOM_CENTERS["police"] + Vector3(0,0,-5), "فحص سجل الشرطة", "police_terminal"))
@@ -261,6 +280,10 @@ func _build_interactions() -> void:
     items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(0,0,-7), "مرحل Subject 014", "relay_014"))
     items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(10,0,-7), "مرحل سنة 2009", "relay_2009"))
     items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(0,0,-12), "نواة الذاكرة", "helios_core"))
+    items.append(_interaction(ROOM_CENTERS["level7"] + Vector3(0,0,-7), "ملف الجسد الأصلي", "level7_archive"))
+    items.append(_interaction(ROOM_CENTERS["level7"] + Vector3(0,0,-12), "دخول الغرفة 014", "enter_room014"))
+    items.append(_interaction(ROOM_CENTERS["room014"] + Vector3(0,0,-7), "اعتراف الدكتور هول", "room014_archive"))
+    items.append(_interaction(ROOM_CENTERS["room014"] + Vector3(0,0,-12), "النواة النهائية", "final_core"))
     set_meta("interactions", items)
 
 func _interaction(position: Vector3, label_text: String, action: String) -> Dictionary:
@@ -395,9 +418,29 @@ func _activate_nearest() -> void:
             _press_helios_relay(action.trim_prefix("relay_"))
         "helios_core":
             if helios_done:
-                _show_ending_choices()
+                _enter_room("level7", "انفتح الطابق السابع. خلف الباب منزل عائلي مطابق لذاكرة آدم، لكن الصور على الجدران تتغير كلما اقترب منها.")
             else:
                 _message("النواة غير مستقرة. فعّل المرحلات بالترتيب الصحيح أولاً.")
+        "level7_archive":
+            if not level7_done:
+                level7_done = true
+                _record_evidence("الجسد الأصلي — Subject 001", "الجسد المحفوظ هو آدم الأصلي. الشخصية التي تتحرك الآن أُعيد بناؤها من سجل الذاكرة. توقيع فيكتور هول يؤكد أن النسخة تعرف نفسها على أنها الأصل.")
+                _objective("المهمة: ادخل الغرفة 014 واكشف حقيقة إيميلي")
+                _show_cinematic("النسخة والأصل", "تتوقف ساعة المنزل عند 11:46. يسمع آدم صوت هول: لم نعدك إلى الحياة. صنعنا شخصاً يتذكر أنه عاشها.")
+        "enter_room014":
+            if level7_done:
+                _enter_room("room014", "الغرفة 014 ليست زنزانة؛ إنها غرفة التحكم العصبي التي تتصل بها إيميلي منذ سبعة عشر عاماً.")
+        "room014_archive":
+            if level7_done and not room014_done:
+                room014_done = true
+                _record_evidence("اعتراف فيكتور هول", "إيميلي وافقت على ربط ذاكرتها بالنواة لإنقاذ آدم، لكن النظام نسخ نمطها مراراً. هول أخفى أن كل نسخة تستيقظ وهي تظن أنها الوحيدة.")
+                _objective("المهمة: واجه نواة الذاكرة واتخذ القرار الأخير")
+                _show_cinematic("الغرفة 014", "إيميلي: إذا كنت تسمعني يا آدم، فلا تنقذ النسخة ولا تقتل الأصل. افصل النظام عن حقه في اختيار الأجساد.")
+        "final_core":
+            if room014_done:
+                _show_ending_choices()
+            else:
+                _message("النواة النهائية مقفلة. اقرأ اعتراف الدكتور هول أولاً.")
     nearest_interaction.clear()
     interaction_button.visible = false
 
@@ -407,10 +450,16 @@ func _is_available(action: String) -> bool:
         "enter_metro": return current_room == "" and police_done
         "enter_hospital": return current_room == "" and metro_done
         "enter_helios": return current_room == "hospital" and hospital_done
+        "enter_room014": return current_room == "level7" and level7_done
         "exit_police": return current_room == "police"
         "exit_metro": return current_room == "metro"
         "exit_hospital": return current_room == "hospital"
         "exit_helios": return current_room == "helios"
+        "exit_level7": return current_room == "level7"
+        "exit_room014": return current_room == "room014"
+        "level7_archive": return current_room == "level7" and not level7_done
+        "room014_archive": return current_room == "room014" and level7_done and not room014_done
+        "final_core": return current_room == "room014" and room014_done
         "police_terminal": return current_room == "police" and not police_done
         "metro_A","metro_B","metro_C": return current_room == "metro" and not metro_done
         "hospital_archive": return current_room == "hospital" and not hospital_done
