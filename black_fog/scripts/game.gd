@@ -785,6 +785,7 @@ func _button_action(action: String) -> void:
         "flashlight":
             flashlight_on=not flashlight_on
             flashlight.visible=flashlight_on
+            _save_game()
         "shoot": _shoot()
         "crouch":
             touch_actions["crouch"]=not bool(touch_actions["crouch"])
@@ -1217,6 +1218,8 @@ func _shoot() -> void:
             enemy_target_position=player.global_position
             enemy_alert_timer=9.0
     _update_stats()
+    # Persist ammunition and creature state immediately after each shot.
+    _save_game()
 
 func _update_enemy(delta: float) -> void:
     if not enemy_active or not is_instance_valid(enemy):
@@ -1315,6 +1318,8 @@ func _update_enemy(delta: float) -> void:
                 _set_message("أصابك المخلوق! ابتعد واستخدم السلاح.")
                 if player_health<=0.0:
                     _game_over()
+                # Persist damage and attack cooldown so reloading cannot restore lost health.
+                _save_game()
     else:
         enemy_attack_windup=0.0
         if distance < 1.7:
