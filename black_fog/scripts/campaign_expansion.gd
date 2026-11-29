@@ -682,12 +682,13 @@ func _show_cinematic(title_text: String, body_text: String) -> void:
     cinematic_overlay.modulate.a = 0.0
     get_tree().paused = true
     var tween := create_tween()
+    tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
     tween.tween_property(cinematic_overlay, "modulate:a", 1.0, 0.45)
     # Brief in-engine camera push-in on the room's key object during story beats.
     cinematic_camera = game.get("camera") as Camera3D
     if is_instance_valid(cinematic_camera) and current_room != "":
-        camera_position_before = cinematic_camera.position
-        camera_rotation_before = cinematic_camera.rotation
+        camera_position_before = cinematic_camera.global_position
+        camera_rotation_before = cinematic_camera.global_rotation
         var center: Vector3 = ROOM_CENTERS[current_room]
         var shot_position := center + Vector3(0,2.4,2.2)
         var focus_position := center + Vector3(0,1.4,-6.0)
@@ -699,8 +700,9 @@ func _close_cinematic() -> void:
     cinematic_overlay.visible = false
     if is_instance_valid(cinematic_camera):
         var restore := create_tween()
-        restore.tween_property(cinematic_camera, "position", camera_position_before, 0.35)
-        restore.parallel().tween_property(cinematic_camera, "rotation", camera_rotation_before, 0.35)
+        restore.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+        restore.tween_property(cinematic_camera, "global_position", camera_position_before, 0.35)
+        restore.parallel().tween_property(cinematic_camera, "global_rotation", camera_rotation_before, 0.35)
     if ending_overlay.visible:
         return
     get_tree().paused = false
