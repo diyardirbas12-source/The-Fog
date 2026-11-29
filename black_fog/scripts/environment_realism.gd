@@ -247,7 +247,7 @@ func _dress_exterior() -> void:
         world.add_child(barrel)
 
 func _dress_interiors(campaign: Node) -> void:
-    var room_ids := ["police", "metro", "hospital", "helios", "level7", "room014"]
+    var room_ids := ["police", "metro", "hospital", "helios", "level7", "nightmare", "room014"]
     for room_id in room_ids:
         var root := campaign.get_node_or_null("Interior_" + room_id) as Node3D
         if not is_instance_valid(root):
