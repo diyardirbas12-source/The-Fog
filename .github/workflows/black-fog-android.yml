@@ -247,14 +247,74 @@ jobs:
           grep -Fq 'PhysicsRayQueryParameters3D.create(origin, endpoint)' black_fog/scripts/enemy_navigation.gd
           echo "Creature navigation validation passed: five-direction obstacle probes and target-body exclusion are integrated."
 
-      - name: Create temporary debug keystore
+      - name: Prepare Android signing
+        id: signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          keytool -genkeypair -v -keystore black_fog/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          set -euo pipefail
+          if [[ -n "${ANDROID_KEYSTORE_BASE64:-}" && -n "${ANDROID_KEYSTORE_PASSWORD:-}" && -n "${ANDROID_KEY_ALIAS:-}" && -n "${ANDROID_KEY_PASSWORD:-}" ]]; then
+            release_keystore="$RUNNER_TEMP/black-fog-release.keystore"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$release_keystore"
+            test -s "$release_keystore"
+            keytool -list -keystore "$release_keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+            python3 - "$release_keystore" "$ANDROID_KEY_ALIAS" "$ANDROID_KEYSTORE_PASSWORD" <<'PY'
+          import json, pathlib, sys
+          path, alias, password = sys.argv[1:]
+          preset = pathlib.Path("black_fog/export_presets.cfg")
+          content = preset.read_text()
+          values = {
+              "keystore/release": path,
+              "keystore/release_user": alias,
+              "keystore/release_password": password,
+          }
+          for key, value in values.items():
+              import re
+              content, count = re.subn(
+                  rf'^{re.escape(key)}=.*
+      - name: Upload BLACK FOG APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLACK-FOG-Android-APK
+          path: black_fog/build/BlackFog.apk
+          if-no-files-found: error
+          retention-days: 30
+,
+                  f'{key}={json.dumps(value)}',
+                  content,
+                  flags=re.MULTILINE,
+              )
+              if count != 1:
+                  raise SystemExit(f"Expected one export setting for {key}, found {count}")
+          preset.write_text(content)
+          PY
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "Release signing key validated and configured."
+          else
+            keytool -genkeypair -v -keystore black_fog/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "No release signing secrets configured; exporting a debug-signed test APK."
+          fi
 
-      - name: Export Android APK
+      - name: Export signed Release APK
+        if: steps.signing.outputs.release == 'true'
+        run: |
+          mkdir -p black_fog/build
+          godot --headless --verbose --path black_fog --export-release "Android" "$GITHUB_WORKSPACE/black_fog/build/BlackFog.apk"
+
+      - name: Export Debug APK
+        if: steps.signing.outputs.release != 'true'
         run: |
           mkdir -p black_fog/build
           godot --headless --verbose --path black_fog --export-debug "Android" "$GITHUB_WORKSPACE/black_fog/build/BlackFog.apk"
+
+      - name: Verify Android APK
+        run: |
+          set -euo pipefail
           test -s black_fog/build/BlackFog.apk
           unzip -t black_fog/build/BlackFog.apk
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging black_fog/build/BlackFog.apk | grep -F "package: name='org.diyardirbas.blackfog'"
