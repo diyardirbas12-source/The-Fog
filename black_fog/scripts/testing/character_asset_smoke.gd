@@ -6,6 +6,8 @@ const RIGGED_ASSETS := {
     "Dr. Victor Hall": {"path":"res://assets/characters/victor_hall.glb", "clips":["idle","walk","run"]},
     "Mara Voss": {"path":"res://assets/characters/mara_voss.glb", "clips":["idle","walk","run"]},
     "Elias Rook": {"path":"res://assets/characters/elias_rook.glb", "clips":["idle","walk","run"]},
+    "European Police Officer Male": {"path":"res://assets/characters/police_officer_male.glb", "clips":["idle","walk","run"]},
+    "European Police Officer Female": {"path":"res://assets/characters/police_officer_female.glb", "clips":["idle","walk","run"]},
     "Zombie Walker": {"path":"res://assets/creatures/zombie_walker.glb", "clips":["idle","walk","run","attack","bite","hit","death","scream"]},
     "Zombie Runner": {"path":"res://assets/creatures/zombie_runner.glb", "clips":["idle","walk","run","attack","bite","hit","death","scream"]},
     "Zombie Brute": {"path":"res://assets/creatures/zombie_brute.glb", "clips":["idle","walk","run","attack","bite","hit","death","scream"]}
