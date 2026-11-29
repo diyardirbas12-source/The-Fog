@@ -127,11 +127,14 @@ jobs:
           set -euo pipefail
           realism="black_fog/scripts/environment_realism.gd"
           test -s "$realism"
-          for marker in 'GPUParticles3D.new()' 'rain.amount = 260' 'PlaneMesh.new()' 'StreetDebris_' 'UnstableFluorescent' '_dress_interiors(campaign)'; do
+          for marker in 'GPUParticles3D.new()' 'rain.amount = 650 if OS.has_feature("mobile") else 1400' 'DistantStormFlash' 'NoiseTexture2D.new()' 'WornCentreLine_' 'StormDrain_' 'StreetDebris_' 'UnstableFluorescent' '"level7", "room014"' '_dress_interiors(campaign)'; do
             grep -Fq "$marker" "$realism" || { echo "Missing realism feature: $marker"; exit 1; }
           done
           grep -Fq 'realism_layer.setup(self, campaign_manager)' black_fog/scripts/game.gd
-          echo "Environmental realism validation passed: localized rain, wet surfaces, debris and interior practical lighting."
+          grep -Fq 'DistantStormFlash' "$realism"
+          grep -Fq 'WornCentreLine_' "$realism"
+          grep -Fq '"level7", "room014"' "$realism"
+          echo "Environmental realism validation passed: localized rain, storm flashes, textured asphalt, road furniture and all six dressed interiors."
 
       - name: Validate playable chapter progression
         shell: bash
@@ -152,7 +155,8 @@ jobs:
           done
           grep -Fq 'campaign_manager.setup(self)' black_fog/scripts/game.gd
           grep -Fq 'PhysicsRayQueryParameters3D.new()' black_fog/scripts/game.gd
-          echo "Campaign validation passed: four interiors, puzzle gates, four endings and perception logic are present."
+          grep -Fq 'inside_campaign_room' black_fog/scripts/game.gd
+          echo "Campaign validation passed: six interiors, nested room navigation, puzzle gates, four endings and perception logic are present."
 
       - name: Create temporary debug keystore
         run: |
