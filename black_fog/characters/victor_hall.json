@@ -5,10 +5,10 @@
   "preset": "The Doctor",
   "params": {
     "name": "Dr. Victor Hall",
-    "ageYears": 63,
+    "age": 0.78,
     "expression": "determined",
     "hair": "short02",
-    "hairColor": "#77736d",
+    "hairTint": "#77736d",
     "facialHair": "short_beard",
     "beardColor": "#77736d",
     "top": "scrub_top",
