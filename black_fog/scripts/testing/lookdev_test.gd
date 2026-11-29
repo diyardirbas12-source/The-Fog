@@ -24,7 +24,7 @@ func _ready() -> void:
     _build_lighting_rig()
     _load_cast_and_creatures()
     print("LOOKDEV AUDIT: environment=true calibration_spheres=4 cast=5 creatures=3 renderer=FORWARD_PLUS")
-    _capture_preview.call_deferred()
+    call_deferred("_capture_preview")
 
 func _build_environment() -> void:
     var world := WorldEnvironment.new()
