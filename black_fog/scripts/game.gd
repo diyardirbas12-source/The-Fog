@@ -1,6 +1,7 @@
 extends Node3D
 
 # BLACK FOG Ω — playable Android survival-horror chapter
+const EnemyNavigation = preload("res://scripts/enemy_navigation.gd")
 const WALK_SPEED := 3.2
 const RUN_SPEED := 5.0
 const MAP_LIMIT := 540.0
