@@ -597,7 +597,8 @@ func _play_hero_action(action_name: String) -> void:
     if animation == null:
         return
     animation.loop_mode = Animation.LOOP_NONE
-    if is_instance_valid(hero_animation_tree):        hero_animation_tree.active = false
+    if is_instance_valid(hero_animation_tree):
+        hero_animation_tree.active = false
     hero_animator.speed_scale = 1.0
     hero_animator.play(selected, 0.08)
     hero_current_clip = selected
