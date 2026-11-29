@@ -56,6 +56,9 @@ var room014_done := false
 var other_town_done := false
 var hall_confrontation_done := false
 var hall_projection: Node3D
+var emily_projection: Node3D
+var mara_projection: Node3D
+var elias_projection: Node3D
 var metro_sequence: Array[String] = []
 var helios_sequence: Array[String] = []
 var nightmare_sequence: Array[String] = []
@@ -177,7 +180,9 @@ func _build_room(room_id: String, style: int) -> void:
             for x in [-8.0,8.0]:
                 _solid_box(root, "Evidence filing drawers", Vector3(x,0.9,-11), Vector3(3.2,1.8,2.0), Color(0.13,0.14,0.15), false)
                 _solid_box(root, "Desk lamp", Vector3(x,1.9,3.8), Vector3(0.18,0.8,0.18), Color(0.22,0.20,0.15), false)
-            _solid_box(root, "Overturned office chair", Vector3(5,0.45,7), Vector3(1.0,0.35,1.0), Color(0.07,0.08,0.09), false)
+            _place_glb(root, "res://assets/props/office_desk.glb", "PoliceEvidenceDesk", Vector3(0,0,2))
+            _place_glb(root, "res://assets/props/desktop_computer_set.glb", "PoliceDispatchComputer", Vector3(0,0.75,2))
+            _place_glb(root, "res://assets/props/office_chair.glb", "PoliceDispatchChair", Vector3(0,0,3.35), Vector3(0,180,0))
             _make_terminal(root, Vector3(0,0,-5), "سجل البلاغات", Color(0.75,0.25,0.12))
             _make_terminal(root, Vector3(13,0,-5), "مناوبة مارا فوس", Color(0.72,0.42,0.18))
         "metro":
@@ -187,24 +192,28 @@ func _build_room(room_id: String, style: int) -> void:
             _solid_box(root, "Metro rails", Vector3(0,0.08,2), Vector3(8,0.16,25), Color(0.035,0.04,0.045), false)
             for x in [-3.1,3.1]:
                 _solid_box(root, "Steel rail", Vector3(x,0.28,2), Vector3(0.16,0.28,25), Color(0.22,0.24,0.26), false)
+            _place_glb(root, "res://assets/props/metro_car.glb", "GravenMetroCar", Vector3(0,0.05,2), Vector3(0,180,0))
             _solid_box(root, "Platform bench", Vector3(13.5,0.65,4), Vector3(5.0,0.22,1.0), Color(0.16,0.18,0.19), false)
             _solid_box(root, "Bench support", Vector3(13.5,0.3,4), Vector3(0.18,0.55,0.8), Color(0.10,0.12,0.13), false)
             _solid_box(root, "Abandoned service trolley", Vector3(-13.0,0.6,8), Vector3(1.8,1.0,1.0), Color(0.12,0.14,0.15), false)
             _make_terminal(root, Vector3(13,0,-9), "تسجيل مارا الأخير", Color(0.72,0.42,0.18))
         "hospital":
-            for x in [-11.0,0.0,11.0]:
-                _solid_box(root, "Patient bed", Vector3(x,0.65,-1), Vector3(4.5,0.35,2.2), Color(0.48,0.51,0.52), false)
-                _solid_box(root, "Bed pillow", Vector3(x,0.92,-1.7), Vector3(1.1,0.22,1.3), Color(0.72,0.72,0.68), false)
-            for x in [-11.0,0.0,11.0]:
-                _solid_box(root, "Bedside monitor", Vector3(x+1.5,1.45,-2.0), Vector3(0.9,0.8,0.28), Color(0.045,0.12,0.14), false)
-                _solid_box(root, "Monitor glass", Vector3(x+1.5,1.48,-2.16), Vector3(0.72,0.5,0.035), Color(0.08,0.34,0.36), false)
-                _solid_box(root, "Medical cabinet", Vector3(x-1.6,1.0,-5.5), Vector3(0.8,2.0,0.9), Color(0.30,0.33,0.32), false)
+            for x in [-10.0,10.0]:
+                _place_glb(root, "res://assets/props/hospital_bed.glb", "StMaryHospitalBed_" + str(int(x)), Vector3(x,0,-1))
+                _place_glb(root, "res://assets/props/patient_monitor.glb", "StMaryPatientMonitor_" + str(int(x)), Vector3(x+2.0,0,-2.2), Vector3(0,180,0))
+                _place_glb(root, "res://assets/props/iv_drip_stand.glb", "StMaryIVStand_" + str(int(x)), Vector3(x-1.6,0,-1.0))
+            _place_glb(root, "res://assets/props/wheelchair.glb", "StMaryWheelchair", Vector3(-13,0,7), Vector3(0,35,0))
+            _place_glb(root, "res://assets/props/crash_cart.glb", "StMaryCrashCart", Vector3(13,0,7), Vector3(0,180,0))
+            _place_glb(root, "res://assets/props/ventilator.glb", "StMaryVentilator", Vector3(12,0,-7), Vector3(0,180,0))
             _make_terminal(root, Vector3(0,0,-7), "أرشيف المرضى 014", Color(0.2,0.62,0.72))
             _make_terminal(root, Vector3(13,0,-7), "رسالة إيميلي المحذوفة", Color(0.18,0.62,0.78))
             _solid_box(root, "Privacy curtain rail", Vector3(-13,3.0,2), Vector3(0.12,0.12,8), Color(0.42,0.48,0.48), false)
             _solid_box(root, "Torn privacy curtain", Vector3(-13,1.8,2), Vector3(0.08,2.4,6), Color(0.38,0.43,0.42), false)
             _make_marker(center + Vector3(0,0,-12), "بوابة HELIOS", Color(0.15,0.85,0.95))
         "helios":
+            _place_glb(root, "res://assets/props/office_desk.glb", "HeliosControlDesk", Vector3(0,0,5))
+            _place_glb(root, "res://assets/props/desktop_computer_set.glb", "HeliosControlComputer", Vector3(0,0.75,5))
+            _place_glb(root, "res://assets/props/office_chair.glb", "HeliosOperatorChair", Vector3(0,0,6.35), Vector3(0,180,0))
             for x in [-10.0,0.0,10.0]:
                 _solid_box(root, "Containment pod", Vector3(x,1.8,-1), Vector3(3.2,3.6,2.2), Color(0.10,0.19,0.23), false)
                 _solid_box(root, "Pod glass", Vector3(x,1.9,-2.16), Vector3(2.7,3.1,0.08), Color(0.08,0.38,0.46), false)
@@ -256,6 +265,26 @@ func _build_room(room_id: String, style: int) -> void:
             _make_terminal(root, Vector3(0,0,-7), "اعتراف الدكتور فيكتور هول", Color(0.72,0.20,0.16))
             _make_terminal(root, Vector3(10,0,-12), "رسالة إيميلي — النسخة 014", Color(0.18,0.62,0.78))
             _make_terminal(root, Vector3(0,0,-12), "النواة النهائية", Color(0.82,0.18,0.22))
+
+func _place_glb(parent: Node3D, asset_path: String, node_name: String, position: Vector3, rotation_degrees: Vector3 = Vector3.ZERO, model_scale: Vector3 = Vector3.ONE) -> Node3D:
+    if not ResourceLoader.exists(asset_path):
+        push_error("INTERIOR GLB MISSING: " + asset_path)
+        return null
+    var packed := load(asset_path) as PackedScene
+    if packed == null:
+        push_error("INTERIOR GLB IMPORT FAILED: " + asset_path)
+        return null
+    var model := packed.instantiate() as Node3D
+    if model == null:
+        push_error("INTERIOR GLB ROOT IS NOT Node3D: " + asset_path)
+        return null
+    model.name = node_name
+    model.position = position
+    model.rotation_degrees = rotation_degrees
+    model.scale = model_scale
+    parent.add_child(model)
+    print("INTERIOR ASSET PLACED: ", node_name, " from ", asset_path)
+    return model
 
 func _room_decor(root: Node3D, style: int) -> void:
     for x in [-16.0,16.0]:
@@ -573,12 +602,15 @@ func _activate_nearest() -> void:
             _show_cinematic("إيميلي — 014", "تظهر ملامح إيميلي على الشاشة لثوانٍ قبل أن تتشظى إلى ثلاث صور متزامنة. لا يمكن تحديد أيها تتحدث، لكن الكلمات الثلاث تتطابق: «أنا أختار».")
         "mara_roster":
             _record_evidence("مناوبة مارا فوس", "كانت مارا فوس مسؤولة الاتصالات ليلة اختفاء غرايفن. دوّنت أن بعض البلاغات الواردة أُجيبت بأصوات أشخاص سبق تسجيلهم كمفقودين. آخر ملاحظة: لا تثقوا بالنداء الذي يأتي من غرفة الإرسال بعد انقطاع الكهرباء.")
+            _spawn_mara_recording("police", Vector3(13,0,0))
             _show_cinematic("دفتر المناوبة", "بين أسماء المناوبين، يجد آدم سطراً بخط مارا: «سمعت صوت أمي على القناة، مع أنها ماتت قبل عشر سنوات». ينتهي السطر عند توقيت 11:46.")
         "mara_dispatch":
             _record_evidence("آخر إرسال لمارا", "تسجيل متقطع: «إذا وصل هذا إلى الشرطة، لا تتبعوا الأصوات إلى النفق. إنها تستخدم أصواتنا لتقودنا إلى...». ينقطع التسجيل قبل اكتمال الجملة.")
+            _spawn_mara_recording("metro", Vector3(13,0,0))
             _show_cinematic("القناة الأخيرة", "يُسمع طرق سريع على باب غرفة الإرسال، ثم صوت مارا يهمس: «إنه يناديني بصوتي أنا». لا يُعثر على تأكيد لمصيرها.")
         "elias_note":
             _record_evidence("مذكرة إلياس روك", "مهندس الصيانة إلياس روك يوضح أن مرحلات HELIOS يجب أن تعمل بالترتيب 001 ثم 014 ثم 2009. ويحذر من فصل التغذية الرئيسية قبل تثبيت مرحل 2009، لأن ذلك سيعيد تشغيل النواة تلقائياً.")
+            _spawn_elias_recording()
             _show_cinematic("مذكرة الصيانة", "«أنا إلياس روك. لم أصمم هذا النظام ليعيد الموتى. صممته كي يحفظ آخر نشاط عصبي. إذا كنت تقرأ هذا، فلا تثق بالشاشة التي تقول إن التجربة نجحت».")
         "police_terminal":
             police_done = true
@@ -682,6 +714,8 @@ func _enter_room(room_id: String, scene_text: String) -> void:
         enemy_node.visible = false
     player.global_position = ROOM_CENTERS[room_id] + Vector3(0,0.2,8)
     player.velocity = Vector3.ZERO
+    if room_id == "room014":
+        _spawn_emily_projection()
     game.call("_save_game")
     _show_cinematic(ROOM_NAMES[room_id], scene_text)
 
@@ -705,41 +739,100 @@ func _exit_room() -> void:
     game.call("_save_game")
     
 func _spawn_hall_projection() -> void:
-    if is_instance_valid(hall_projection):
-        hall_projection.queue_free()
-    hall_projection = Node3D.new()
-    hall_projection.name = "VictorHallMemoryProjection"
-    hall_projection.position = ROOM_CENTERS["other_town"] + Vector3(0,0.15,5.0)
-    add_child(hall_projection)
-    var torso := MeshInstance3D.new()
-    var capsule := CapsuleMesh.new()
-    capsule.radius = 0.38
-    capsule.height = 1.72
-    torso.mesh = capsule
-    torso.position = Vector3(0,0.88,0)
-    var hologram := StandardMaterial3D.new()
-    hologram.albedo_color = Color(0.10,0.16,0.19,0.72)
-    hologram.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-    hologram.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    hologram.emission_enabled = true
-    hologram.emission = Color(0.12,0.42,0.52)
-    hologram.emission_energy_multiplier = 1.35
-    torso.material_override = hologram
-    hall_projection.add_child(torso)
-    var head := MeshInstance3D.new()
-    var sphere := SphereMesh.new()
-    sphere.radius = 0.23
-    sphere.height = 0.46
-    head.mesh = sphere
-    head.position = Vector3(0,1.92,0)
-    head.material_override = hologram
-    hall_projection.add_child(head)
+    hall_projection = _spawn_memory_echo("other_town", "VictorHallMemoryProjection", "res://assets/characters/victor_hall.glb", Vector3(0,0.15,5.0), "DR. VICTOR HALL", Color(0.10,0.42,0.52), "Talk")
+
+func _spawn_emily_projection() -> void:
+    if is_instance_valid(emily_projection):
+        emily_projection.queue_free()
+    emily_projection = _spawn_memory_echo("room014", "EmilyColeReconstruction", "res://assets/characters/emily_cole.glb", Vector3(0,0.0,0.0), "SUBJECT 014 / EMILY COLE", Color(0.16,0.48,0.62), "Talk")
+
+func _spawn_mara_recording(room_id: String, local_position: Vector3) -> void:
+    if is_instance_valid(mara_projection):
+        mara_projection.queue_free()
+    mara_projection = _spawn_memory_echo(room_id, "MaraVossRecording", "res://assets/characters/mara_voss.glb", local_position, "RECORDED DISPATCHER / MARA VOSS", Color(0.62,0.36,0.16), "Talk")
+
+func _spawn_elias_recording() -> void:
+    if is_instance_valid(elias_projection):
+        elias_projection.queue_free()
+    elias_projection = _spawn_memory_echo("helios", "EliasRookRecording", "res://assets/characters/elias_rook.glb", Vector3(-15,0,3), "RECORDED ENGINEER / ELIAS ROOK", Color(0.12,0.48,0.62), "Talk")
+
+func _spawn_memory_echo(room_id: String, echo_name: String, asset_path: String, local_position: Vector3, label_text: String, tint: Color, preferred_clip: String) -> Node3D:
+    var room := get_node_or_null("Interior_" + room_id) as Node3D
+    if room == null:
+        push_error("MEMORY ECHO ROOM MISSING: " + room_id)
+        return null
+    var previous := room.get_node_or_null(echo_name)
+    if is_instance_valid(previous):
+        previous.queue_free()
+    var root := Node3D.new()
+    root.name = echo_name
+    root.position = local_position
+    room.add_child(root)
+    if not ResourceLoader.exists(asset_path):
+        push_error("MEMORY ECHO CHARACTER MISSING: " + asset_path)
+        return root
+    var packed := load(asset_path) as PackedScene
+    if packed == null:
+        push_error("MEMORY ECHO CHARACTER IMPORT FAILED: " + asset_path)
+        return root
+    var model := packed.instantiate() as Node3D
+    if model == null:
+        push_error("MEMORY ECHO CHARACTER ROOT INVALID: " + asset_path)
+        return root
+    model.name = "HumanMemoryReconstruction"
+    model.scale = Vector3.ONE
+    model.rotation.y = PI
+    root.add_child(model)
+    _apply_memory_echo_overlay(model, tint)
+    var animator := _find_character_animation_player(model)
+    if animator != null:
+        _play_memory_echo_clip(animator, preferred_clip)
     var title := Label3D.new()
-    title.text = "DR. VICTOR HALL"
-    title.position = Vector3(0,2.45,0)
-    title.font_size = 30
+    title.text = label_text
+    title.position = Vector3(0,2.15,0)
+    title.font_size = 22
     title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-    hall_projection.add_child(title)
+    root.add_child(title)
+    print("MEMORY ECHO MODEL LOADED: ", label_text, " from ", asset_path)
+    return root
+
+func _apply_memory_echo_overlay(node: Node, tint: Color) -> void:
+    if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+        var overlay := StandardMaterial3D.new()
+        overlay.albedo_color = Color(tint.r,tint.g,tint.b,0.28)
+        overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        overlay.emission_enabled = true
+        overlay.emission = Color(tint.r,tint.g,tint.b)
+        overlay.emission_energy_multiplier = 0.75
+        (node as MeshInstance3D).material_overlay = overlay
+    for child in node.get_children():
+        _apply_memory_echo_overlay(child, tint)
+
+func _find_character_animation_player(node: Node) -> AnimationPlayer:
+    if node is AnimationPlayer:
+        return node as AnimationPlayer
+    for child in node.get_children():
+        var found := _find_character_animation_player(child)
+        if found != null:
+            return found
+    return null
+
+func _play_memory_echo_clip(animator: AnimationPlayer, preferred_clip: String) -> void:
+    var selected := ""
+    var wanted := preferred_clip.to_lower().replace(" ","")
+    for clip in animator.get_animation_list():
+        var normalized := str(clip).to_lower().replace(" ","").replace("_","")
+        if normalized == wanted:
+            selected = str(clip)
+            break
+    if selected == "":
+        for clip in animator.get_animation_list():
+            if str(clip).to_lower().contains("idle"):
+                selected = str(clip)
+                break
+    if selected != "":
+        animator.play(selected)
 
 func _press_nightmare_echo(code: String) -> void:
     var index := nightmare_sequence.size()
