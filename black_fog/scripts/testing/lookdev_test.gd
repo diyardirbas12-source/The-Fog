@@ -124,7 +124,7 @@ func _build_lighting_rig() -> void:
 
 
 func _load_hero() -> void:
-    var model_path := "res://assets/hero_casual_man.glb"
+    var model_path := "res://assets/characters/adam_cole.glb"
     if not ResourceLoader.exists(model_path):
         print("LOOKDEV AUDIT: hero_model_missing; calibration-only mode")
         return
@@ -138,7 +138,7 @@ func _load_hero() -> void:
         return
     hero.name = "AdamLookDev"
     hero.position = Vector3(0.0, 0.0, -2.0)
-    hero.scale = Vector3.ONE * 0.01
+    hero.scale = Vector3.ONE
     add_child(hero)
     var skeleton_count := _count_skeletons(hero)
     var mesh_count := _count_meshes(hero)
