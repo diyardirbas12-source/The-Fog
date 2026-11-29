@@ -677,6 +677,7 @@ func _press_nightmare_echo(code: String) -> void:
         return
     nightmare_sequence.append(code)
     _message("تم تثبيت صدى %s (%d/3)." % [code, nightmare_sequence.size()])
+    game.call("_save_game")
     if nightmare_sequence.size() == NIGHTMARE_ORDER.size():
         nightmare_done = true
         _record_evidence("ممرات الكابوس", "الأصوات الثلاثة متزامنة الآن. الممر لم يكن مكاناً حقيقياً؛ إنه سجل ذاكرة مشترك بين آدم وإيميلي. فتح النظام بوابة الغرفة 014.")
@@ -693,6 +694,7 @@ func _press_metro_switch(code: String) -> void:
         return
     metro_sequence.append(code)
     _message("تم تفعيل المفتاح %s (%d/3)." % [code,metro_sequence.size()])
+    game.call("_save_game")
     if metro_sequence.size() == METRO_ORDER.size():
         metro_done = true
         _record_evidence("تسجيل المترو", "إعادة الطاقة كشفت عن نفق خدمة يؤدي مباشرة إلى مستشفى سانت ماري.")
@@ -709,6 +711,7 @@ func _press_helios_relay(code: String) -> void:
         return
     helios_sequence.append(code)
     _message("تم تثبيت المرحل %s (%d/3)." % [code,helios_sequence.size()])
+    game.call("_save_game")
     if helios_sequence.size() == HELIOS_ORDER.size():
         helios_done = true
         _record_evidence("بروتوكول النواة", "الترتيب 001 ثم 014 ثم 2009. النواة تنتظر قراراً من النمط المعاد تركيبه.")
