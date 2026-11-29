@@ -163,6 +163,8 @@ jobs:
           }
           build_character adam_cole
           build_character emily_cole
+          build_character police_officer_male
+          build_character police_officer_female
           build_character victor_hall
           build_character mara_voss
           build_character elias_rook
@@ -311,10 +313,13 @@ jobs:
           grep -q "HERO MODEL LOADED" black-fog-runtime.log
           grep -q "HERO ANIMATION AUDIT:" black-fog-runtime.log
           grep -q "idle=pistol idle" black-fog-runtime.log
-          grep -q "walk=pistol walk" black-fog-runtime.log
+          grep -q "walk=walk" black-fog-runtime.log
           grep -q "run=pistol run" black-fog-runtime.log
           grep -q "direct_player=true" black-fog-runtime.log
           grep -q "looping=true" black-fog-runtime.log
+          grep -q "arm_bones_moving=true hand_bones_moving=true" black-fog-locomotion.log
+          test "$(grep -c 'GLB BUILDING ACCEPTED:' black-fog-runtime.log)" -ge 6
+          grep -q "POLICE NPC AUDIT: officers=2 human_glb_rigs=true idle_animations=true" black-fog-runtime.log
           grep -q "CREATURE MODEL LOADED: walker" black-fog-runtime.log
           grep -q "GLB BUILDING ACCEPTED:" black-fog-runtime.log
           grep -q "PERFORMANCE PROFILE:" black-fog-runtime.log
