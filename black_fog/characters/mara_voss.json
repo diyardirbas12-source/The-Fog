@@ -2,12 +2,13 @@
   "$schema": "https://ara3dgen.com/schemas/character.v1.json",
   "kind": "ara-character",
   "version": 1,
-  "preset": "The Soldier",
+  "preset": "Detective",
   "params": {
     "name": "Mara Voss",
     "ageYears": 37,
     "gender": 0,
     "hairTint": "#211a16",
-    "expression": "determined"
+    "expression": "determined",
+    "seed": 14037
   }
 }
