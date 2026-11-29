@@ -1007,11 +1007,12 @@ func _update_enemy(delta: float) -> void:
     if enemy_investigate_timer>0.0 and target_offset.length()>1.4:
         enemy_investigate_timer=maxf(0.0,enemy_investigate_timer-delta)
         enemy_search_clock=0.0
-        var direction := target_offset.normalized()
+        var direction := EnemyNavigation.steer(get_world_3d(), enemy, enemy_target_position, player)
         var chase_speed := 3.8 if enemy_alert_timer>0.0 and distance<8.0 else (2.55 if enemy_alert_timer>0.0 else 2.05)
         enemy.velocity.x=direction.x*chase_speed
         enemy.velocity.z=direction.z*chase_speed
-        enemy.look_at(Vector3(enemy_target_position.x,enemy.global_position.y,enemy_target_position.z),Vector3.UP)
+        if direction.length_squared() > 0.01:
+            enemy.look_at(enemy.global_position + direction, Vector3.UP)
         enemy.velocity.y-=18.0*delta
         enemy.move_and_slide()
     elif enemy_investigate_timer>0.0:
