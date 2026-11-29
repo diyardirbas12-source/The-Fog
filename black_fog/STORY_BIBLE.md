@@ -19,9 +19,10 @@
 | 15–17 | Helios | Laboratory puzzles, containment rooms, first reveal of Subject 001 |
 | 18–20 | Level Seven | Memory fragments, reconstructed family home, identity contradictions |
 | 21–23 | The Original | Find Adam's original body; confrontation with Dr. Victor Hall |
-| 24–26 | The Other Town | Nightmare version of Graven, face-monster, shifting corridors |
-| 27–28 | Room 014 | Hall's confession; Emily's true role and the system's purpose |
-| 29–30 | The Core | Reactor choice and branching endings |
+| 24–26 | The Nightmare | Traverse a fractured Graven memory corridor and align Emily, Adam and 014 echoes |
+| 27–28 | The Other Town | Nightmare version of Graven, face-monster, shifting corridors |
+| 29 | Room 014 | Hall's confession; Emily's true role and the system's purpose |
+| 30 | The Core | Reactor choice and branching endings |
 
 ## Final choices
 - RESTORE: restore the recorded memory pattern at the cost of the living subjects.
@@ -30,18 +31,18 @@
 - SEPARATE (secret ending): disconnect memory from the core without allowing it to choose a body. Adam chooses SEPARATE in the canon route. Emily's location remains unknown; the final display reads MEMORY CORE ONLINE / PHASE TWO.
 
 ## Implemented in the current campaign expansion
-- Six traversable interior spaces are generated as separate explorable locations: Graven Police Station, the abandoned metro, St. Mary Hospital, the HELIOS facility, Level Seven (the reconstructed family home), and Room 014 (Emily's neural interface).
+- Seven traversable interior spaces are generated as separate explorable locations: Graven Police Station, the abandoned metro, St. Mary Hospital, the HELIOS facility, Level Seven (the reconstructed family home), the Nightmare Corridor, and Room 014 (Emily's neural interface).
 - Interior geometry includes collision-enabled floors and walls, door openings, room-specific props, lighting, signs, hospital beds, metro rails, server racks, and containment pods. These interiors are procedural Godot geometry, not finished photogrammetry or bespoke architectural art.
 - The police records terminal unlocks the metro. The metro power puzzle requires the sequence A → C → B. The hospital archive requires at least three collected town clues. HELIOS relays require 001 → 014 → 2009 before the memory core can be used.
 - Narrative transition cards use a fade and pause/resume interaction. They are in-engine story cards, not full motion-captured cinematic sequences.
-- The HELIOS core now unlocks Level Seven, where Subject 001 is revealed as Adam's original body and the playable character as a memory reconstruction. Examining this record unlocks Room 014.
+- The HELIOS core unlocks Level Seven, where Subject 001 is revealed as Adam's original body and the playable character as a memory reconstruction. Examining this record unlocks the Nightmare Corridor. The corridor's echo puzzle requires Emily → Adam → 014 and then unlocks Room 014.
 - Room 014 presents Dr. Victor Hall's confession and Emily's role as the neural interface. Its record unlocks the final memory core.
 - The finale presents four separate choices: RESTORE, PURGE, TRANSFER, and SEPARATE. The selected outcome is written to the evidence journal.
-- Enemy awareness now uses a physics ray for line-of-sight, pursues a visible player, and investigates the last known position after losing sight. Running and gunfire can still raise its alert state.
+- Enemy awareness uses directional field-of-view and obstruction-aware ray tests. The flashlight increases detection range; sprinting and walking produce different noise radii, while crouching suppresses movement noise. The creature investigates its last known position, searches briefly, and telegraphs attacks before damage. Firearm hits also require an unobstructed ray.
 - The creature has a more distorted silhouette with elongated arms and claw-like hands; this is procedural geometry and does not yet include a complete skeletal animation set.
 
 ## Current implementation status and limitations
-The project now contains a playable exterior evidence loop plus a campaign progression path through six generated interiors, puzzle gates, narrative cards, and four ending selections. Level Seven and Room 014 are now playable procedural story spaces. The nightmare corridors and a fully staged confrontation with Dr. Hall still need dedicated level design and content. Enemy pathfinding is currently direct pursuit with line-of-sight and last-known-position logic; it is not navigation-mesh pathfinding and can still be obstructed by complex geometry. Final visual quality, frame rate, touch usability, and thermal behavior must be checked on physical Android devices. The CI artifact is a QA/debug APK, not a Play Store-signed release.
+The project now contains a playable exterior evidence loop plus a campaign progression path through seven generated interiors, puzzle gates, narrative cards, and four ending selections. Level Seven and Room 014 are now playable procedural story spaces. The nightmare corridors and a fully staged confrontation with Dr. Hall still need dedicated level design and content. Enemy pathfinding is currently direct pursuit with a lightweight perception state machine; it is not navigation-mesh pathfinding and can still be obstructed by complex geometry. Final visual quality, frame rate, touch usability, and thermal behavior must be checked on physical Android devices. The CI artifact is a QA/debug APK, not a Play Store-signed release.
 
 ## Environmental realism layer
 
@@ -54,7 +55,7 @@ The project now contains a playable exterior evidence loop plus a campaign progr
 
 ## Environment realism update
 
-The exterior pass now adds mobile-scaled rain, distant storm flashes, procedural noise breakup on asphalt, worn road paint, curb stones and storm drains. The six campaign interiors receive distinct prop dressing and surface wear. These are procedural scene enhancements built from Godot geometry and materials; they are not scans, photogrammetry, or a substitute for authored high-resolution PBR asset packs.
+The exterior pass now adds mobile-scaled rain, distant storm flashes, procedural noise breakup on asphalt, worn road paint, curb stones and storm drains. The all seven campaign interiors receive distinct prop dressing and surface wear. These are procedural scene enhancements built from Godot geometry and materials; they are not scans, photogrammetry, or a substitute for authored high-resolution PBR asset packs.
 
 
 ## PBR asset provenance
