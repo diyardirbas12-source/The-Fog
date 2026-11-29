@@ -55,6 +55,8 @@ var yaw := 0.0
 var pitch := -0.16
 var look_finger := -1
 var flashlight_on := true
+var flashlight_charge := 100.0
+var flashlight_charge_save_mark := 100.0
 var message_timer := 0.0
 var enemy_stun := 0.0
 var enemy_cooldown := 0.0
@@ -783,8 +785,20 @@ func _button_action(action: String) -> void:
     match action:
         "interact": _interact()
         "flashlight":
-            flashlight_on=not flashlight_on
-            flashlight.visible=flashlight_on
+            if flashlight_on:
+                flashlight_on = false
+            elif flashlight_charge <= 0.0 and batteries > 0:
+                batteries -= 1
+                flashlight_charge = 100.0
+                flashlight_charge_save_mark = 100.0
+                flashlight_on = true
+                _set_message("تم تركيب بطارية احتياطية. عادت طاقة المصباح إلى 100%.")
+            elif flashlight_charge > 0.0:
+                flashlight_on = true
+            else:
+                _set_message("نفدت طاقة المصباح ولا توجد بطارية احتياطية.")
+            flashlight.visible = flashlight_on
+            _update_stats()
             _save_game()
         "shoot": _shoot()
         "crouch":
@@ -942,6 +956,7 @@ func _save_game() -> void:
     config.set_value("game", "collected_clue_ids", collected_clue_ids)
     config.set_value("game", "collected_pickups", collected_pickups)
     config.set_value("game", "flashlight_on", flashlight_on)
+    config.set_value("game", "flashlight_charge", flashlight_charge)
     config.set_value("game", "enemy_active", enemy_active)
     config.set_value("game", "enemy_health", enemy_health)
     config.set_value("game", "enemy_alert_timer", enemy_alert_timer)
@@ -978,7 +993,9 @@ func _load_game() -> void:
     batteries = maxi(0, int(config.get_value("game", "batteries", 2)))
     clues_found = clampi(int(config.get_value("game", "clues_found", 0)), 0, CLUE_TOTAL)
     _set_enemy_variant(_enemy_variant_for_clues())
-    flashlight_on = bool(config.get_value("game", "flashlight_on", true))
+    flashlight_charge = clampf(float(config.get_value("game", "flashlight_charge", 100.0)), 0.0, 100.0)
+    flashlight_charge_save_mark = floorf(flashlight_charge / 10.0) * 10.0
+    flashlight_on = bool(config.get_value("game", "flashlight_on", true)) and flashlight_charge > 0.0
     flashlight.visible = flashlight_on
     enemy_active = bool(config.get_value("game", "enemy_active", false))
     enemy_health = maxi(1, int(config.get_value("game", "enemy_health", 4)))
@@ -1031,7 +1048,7 @@ func _set_message(text_value: String) -> void:
 
 func _update_stats() -> void:
     if stats_label:
-        stats_label.text="الصحة %d%%   |   الذخيرة %d   |   البطاريات %d   |   الأدلة %d/%d" % [int(player_health),ammo,batteries,clues_found,CLUE_TOTAL]
+        stats_label.text="الصحة %d%%   |   الذخيرة %d   |   البطاريات %d   |   المصباح %d%%   |   الأدلة %d/%d" % [int(player_health),ammo,batteries,int(flashlight_charge),clues_found,CLUE_TOTAL]
 
 func _input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
@@ -1096,6 +1113,16 @@ func _physics_process(delta: float) -> void:
     if not inside_campaign_room:
         player.global_position.x=clampf(player.global_position.x,-MAP_LIMIT,MAP_LIMIT)
         player.global_position.z=clampf(player.global_position.z,-MAP_LIMIT,MAP_LIMIT)
+    if flashlight_on:
+        flashlight_charge = maxf(0.0, flashlight_charge - delta * 0.20)
+        if flashlight_charge <= 0.0:
+            flashlight_on = false
+            flashlight.visible = false
+            _set_message("نفدت طاقة المصباح. اضغط زر المصباح لتركيب بطارية احتياطية.")
+            _save_game()
+        elif floorf(flashlight_charge / 10.0) < floorf(flashlight_charge_save_mark / 10.0):
+            flashlight_charge_save_mark = floorf(flashlight_charge / 10.0) * 10.0
+            _save_game()
     _update_nearby()
     if enemy_hearing_cooldown > 0.0:
         enemy_hearing_cooldown = maxf(0.0, enemy_hearing_cooldown - delta)
@@ -1139,7 +1166,7 @@ func _interact() -> void:
             collected_pickups.append(pickup_id)
         if label=="بطارية":
             batteries+=1
-            _set_message("التقطت بطارية احتياطية. يمكنك استعادة طاقة المصباح.")
+            _set_message("التقطت بطارية احتياطية. استخدم زر المصباح لتركيبها عندما تنفد طاقته.")
         else:
             ammo+=8
             _set_message("عثرت على ذخيرة للمسدس.")
