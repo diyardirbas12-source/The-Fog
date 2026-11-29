@@ -69,6 +69,7 @@ var world_env: WorldEnvironment
 var imported_house_count := 0
 var imported_tree_count := 0
 var imported_model_mesh_count := 0
+var mesh_triangle_cache: Dictionary = {}
 var chapter_started := false
 var evidence_log: Array[String] = []
 var touch_buttons: Dictionary = {}
@@ -206,7 +207,8 @@ func _build_world() -> void:
     # Large, recognizably European urban/industrial facades from Poly Haven CC0.
     _place_polyhaven_facade("res://assets/modular_urban_apartments_facade.glb",Vector3(-2,0,-58),0.58)
     _place_polyhaven_facade("res://assets/modular_factory_facade.glb",Vector3(38,0,69),0.62)
-    var tree_budget := 42 if OS.has_feature("mobile") else 90
+    # Keep a consistent mobile-friendly foliage budget in editor, CI and Android builds.
+    var tree_budget := 42
     for i in range(tree_budget):
         var x := float((i*71)%166)-83.0
         var z := float((i*43)%166)-83.0
@@ -411,7 +413,14 @@ func _count_meshes(node: Node) -> int:
 func _count_mesh_triangles(node: Node) -> int:
     var total := 0
     if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
-        total += int((node as MeshInstance3D).mesh.get_faces().size() / 3)
+        var mesh: Mesh = (node as MeshInstance3D).mesh
+        var mesh_id := mesh.get_instance_id()
+        if mesh_triangle_cache.has(mesh_id):
+            total += int(mesh_triangle_cache[mesh_id])
+        else:
+            var triangle_count := int(mesh.get_faces().size() / 3)
+            mesh_triangle_cache[mesh_id] = triangle_count
+            total += triangle_count
     for child in node.get_children():
         total += _count_mesh_triangles(child)
     return total
