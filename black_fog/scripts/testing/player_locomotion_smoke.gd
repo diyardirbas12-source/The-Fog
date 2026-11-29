@@ -31,7 +31,6 @@ func _run_locomotion_test() -> void:
     game.touch_actions["forward"] = true
     for frame in range(90):
         await physics_frame
-    game.touch_actions["forward"] = false
     var travelled := start_position.distance_to(game.player.global_position)
     var walk_animation: Animation = game.hero_animator.get_animation(game.hero_walk_clip)
     if travelled < 1.0:
@@ -75,6 +74,7 @@ func _run_locomotion_test() -> void:
         push_error("PLAYER LOCOMOTION TEST: leg/foot bones did not animate during movement")
         quit(1)
         return
+    game.touch_actions["forward"] = false
     print("PLAYER LOCOMOTION AUDIT: moved=true distance=", snappedf(travelled, 0.01), " walk_clip=", game.hero_walk_clip, " looping=true playing=true leg_bones_moving=true")
     quit()
 
