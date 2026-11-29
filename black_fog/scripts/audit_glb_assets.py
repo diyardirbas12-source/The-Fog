@@ -31,6 +31,8 @@ PROPS = {
     "Desktop Computer Set": "props/desktop_computer_set.glb",
     "Office Desk": "props/office_desk.glb",
     "Office Chair": "props/office_chair.glb",
+    "Fire Exit Doors": "props/fire_exit_doors.glb",
+    "Steel Security Door": "props/steel_security_door.glb",
 }
 
 
