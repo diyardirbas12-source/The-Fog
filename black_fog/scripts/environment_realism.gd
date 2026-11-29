@@ -117,6 +117,7 @@ func _apply_surface_noise() -> void:
         road_color = load("res://assets/pbr/road/color.jpg") as Texture2D
         road_normal = load("res://assets/pbr/road/normal_gl.jpg") as Texture2D
         road_roughness = load("res://assets/pbr/road/roughness.jpg") as Texture2D
+    print("PBR AUDIT: road color=", road_color != null, " normal=", road_normal != null, " roughness=", road_roughness != null)
     for node_name in ["Wet asphalt", "Main road", "Cross street", "Hospital approach"]:
         var surface := world.get_node_or_null(NodePath(node_name)) as MeshInstance3D
         if not is_instance_valid(surface):
