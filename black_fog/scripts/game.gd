@@ -339,6 +339,7 @@ func _build_player() -> void:
             if hero:
                 _remove_empty_mesh_instances(hero)
                 hero.scale=Vector3.ONE
+                hero.rotation.y=PI
                 hero.position.y=0.0
                 player.add_child(hero)
                 hero_model = hero
@@ -386,18 +387,23 @@ func _configure_hero_animations(root: Node) -> void:
     var clips := hero_animator.get_animation_list()
     for clip in clips:
         var lower := clip.to_lower()
-        # Prefer the exact unarmed locomotion clips over combat idle/weapon poses.
-        if lower == "idle":
+        var normalized := _normalize_animation_name(str(clip))
+        # Adam carries a pistol, so prefer the matching armed locomotion set.
+        if normalized == "pistolidle":
             hero_idle_clip = clip
-        elif hero_idle_clip == "" and lower == "unarmed_idle":
+        elif hero_idle_clip == "" and lower == "idle":
             hero_idle_clip = clip
         elif hero_idle_clip == "" and (lower.contains("idle") or lower.contains("stand")):
             hero_idle_clip = clip
-        if lower == "walk":
+        if normalized == "pistolwalk":
+            hero_walk_clip = clip
+        elif hero_walk_clip == "" and lower == "walk":
             hero_walk_clip = clip
         elif hero_walk_clip == "" and lower.contains("walk"):
             hero_walk_clip = clip
-        if lower == "run":
+        if normalized == "pistolrun":
+            hero_run_clip = clip
+        elif hero_run_clip == "" and lower == "run":
             hero_run_clip = clip
         elif hero_run_clip == "" and (lower.contains("run") or lower.contains("jog")):
             hero_run_clip = clip
@@ -1070,6 +1076,8 @@ func _physics_process(delta: float) -> void:
     player.velocity.z=move_toward(player.velocity.z,direction.z*speed,12.0*delta)
     player.velocity.y-=18.0*delta
     player.move_and_slide()
+    if is_instance_valid(hero_model) and direction.length_squared() > 0.01:
+        hero_model.rotation.y = atan2(direction.x, direction.z)
     hero_action_timer = maxf(0.0, hero_action_timer - delta)
     if hero_action_timer <= 0.0 and is_instance_valid(hero_animation_tree) and not hero_animation_tree.active:
         hero_animator.stop()
