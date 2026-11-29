@@ -496,8 +496,11 @@ func _configure_hero_animations(root: Node) -> void:
     hero_current_clip = hero_idle_clip
     if hero_idle_clip != "":
         hero_animator.play(hero_idle_clip)
-    _build_hero_animation_tree()
-    print("HERO ANIMATION AUDIT: clips=", clips, " idle=", hero_idle_clip.to_lower(), " walk=", hero_walk_clip.to_lower(), " run=", hero_run_clip.to_lower(), " tree=", is_instance_valid(hero_animation_tree))
+    # Use direct AnimationPlayer cross-fades for locomotion on Android.
+    # This avoids AnimationTree blend graphs freezing imported GLB rigs whose
+    # animation tracks are nested under different skeleton paths.
+    hero_animation_tree = null
+    print("HERO ANIMATION AUDIT: clips=", clips, " idle=", hero_idle_clip.to_lower(), " walk=", hero_walk_clip.to_lower(), " run=", hero_run_clip.to_lower(), " direct_player=true")
 
 func _build_hero_animation_tree() -> void:
     if not is_instance_valid(hero_animator):
@@ -529,13 +532,30 @@ func _build_hero_animation_tree() -> void:
 
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
+    var candidates: Array[AnimationPlayer] = []
+    _collect_animation_players(node, candidates)
+    var best: AnimationPlayer
+    var best_score := -1
+    for candidate in candidates:
+        var score := 0
+        for clip in candidate.get_animation_list():
+            var normalized := _normalize_animation_name(str(clip))
+            if normalized.contains("idle") or normalized.contains("stand"):
+                score += 1
+            if normalized.contains("walk"):
+                score += 3
+            if normalized.contains("run") or normalized.contains("jog"):
+                score += 3
+        if score > best_score:
+            best_score = score
+            best = candidate
+    return best
+
+func _collect_animation_players(node: Node, result: Array[AnimationPlayer]) -> void:
     if node is AnimationPlayer:
-        return node as AnimationPlayer
+        result.append(node as AnimationPlayer)
     for child in node.get_children():
-        var found := _find_animation_player(child)
-        if is_instance_valid(found):
-            return found
-    return null
+        _collect_animation_players(child, result)
 
 func _update_hero_animation(is_moving: bool, is_running: bool) -> void:
     if not is_instance_valid(hero_animator) or hero_action_timer > 0.0:
