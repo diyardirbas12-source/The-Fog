@@ -20,7 +20,9 @@ const STATIC_ASSETS := {
     "Metro Car":"res://assets/props/metro_car.glb",
     "Desktop Computer Set":"res://assets/props/desktop_computer_set.glb",
     "Office Desk":"res://assets/props/office_desk.glb",
-    "Office Chair":"res://assets/props/office_chair.glb"
+    "Office Chair":"res://assets/props/office_chair.glb",
+    "Fire Exit Doors":"res://assets/props/fire_exit_doors.glb",
+    "Steel Security Door":"res://assets/props/steel_security_door.glb"
 }
 
 func _initialize() -> void:
