@@ -5,6 +5,9 @@
   "preset": "The Soldier",
   "params": {
     "name": "Elias Rook",
-    "ageYears": 46
+    "ageYears": 46,
+    "gender": 1,
+    "hairTint": "#3d3731",
+    "expression": "determined"
   }
 }
