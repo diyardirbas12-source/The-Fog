@@ -215,7 +215,7 @@ jobs:
           grep -Fq '"crouch":' black_fog/scripts/game.gd
           echo "Campaign validation passed: seven interiors, nested room navigation, puzzle gates, four endings, stealth, perception, attack telegraphing and line-of-sight combat are present."
           test -s black_fog/scripts/enemy_navigation.gd
-          grep -Fq 'class_name EnemyNavigation' black_fog/scripts/enemy_navigation.gd
+          grep -Fq 'const EnemyNavigation = preload("res://scripts/enemy_navigation.gd")' black_fog/scripts/game.gd
           grep -Fq 'EnemyNavigation.steer(get_world_3d(), enemy, enemy_target_position, player)' black_fog/scripts/game.gd
           grep -Fq 'PhysicsRayQueryParameters3D.create(origin, endpoint)' black_fog/scripts/enemy_navigation.gd
           echo "Creature navigation validation passed: five-direction obstacle probes and target-body exclusion are integrated."
