@@ -7,18 +7,36 @@ var rain: GPUParticles3D
 var flicker_lights: Array[OmniLight3D] = []
 var base_light_energy: Array[float] = []
 var clock := 0.0
+var lightning: DirectionalLight3D
+var lightning_cooldown := 9.0
+var lightning_flash := 0.0
+var storm_rng := RandomNumberGenerator.new()
 
 func setup(owner_game: Node3D, campaign: Node) -> void:
     world = owner_game
+    storm_rng.randomize()
     _build_rain()
+    _build_storm_lightning()
     _dress_exterior()
     _dress_interiors(campaign)
-    print("REALISM AUDIT: rain, wet asphalt dressing, street debris and interior practical lights enabled")
+    _apply_surface_noise()
+    _add_road_markings()
+    print("REALISM AUDIT: rain, storm lightning, textured concrete, road markings, wet surfaces, debris and six dressed interiors enabled")
 
 func _process(delta: float) -> void:
     if not is_instance_valid(world):
         return
     clock += delta
+    lightning_cooldown -= delta
+    if lightning_cooldown <= 0.0 and lightning_flash <= 0.0:
+        lightning_flash = 0.16
+        lightning_cooldown = storm_rng.randf_range(14.0, 31.0)
+        if is_instance_valid(lightning):
+            lightning.light_energy = storm_rng.randf_range(1.4, 2.2)
+    if lightning_flash > 0.0:
+        lightning_flash -= delta
+        if lightning_flash <= 0.0 and is_instance_valid(lightning):
+            lightning.light_energy = 0.0
     if is_instance_valid(rain):
         var player := world.get("player") as Node3D
         if is_instance_valid(player):
@@ -33,6 +51,15 @@ func _process(delta: float) -> void:
             irregular = -0.32
         lamp.light_energy = maxf(0.08, base_light_energy[i] * pulse + irregular)
 
+func _build_storm_lightning() -> void:
+    lightning = DirectionalLight3D.new()
+    lightning.name = "DistantStormFlash"
+    lightning.rotation_degrees = Vector3(-35.0, 24.0, 0.0)
+    lightning.light_color = Color(0.68, 0.78, 0.92)
+    lightning.light_energy = 0.0
+    lightning.shadow_enabled = false
+    world.add_child(lightning)
+
 func _build_rain() -> void:
     # Godot's headless dummy renderer cannot allocate GPU particle mesh surfaces.
     # Keep full rain on Android/desktop renderers; skip only this visual effect in CI headless runs.
@@ -41,7 +68,7 @@ func _build_rain() -> void:
         return
     rain = GPUParticles3D.new()
     rain.name = "LocalizedRain"
-    rain.amount = 260
+    rain.amount = 650 if OS.has_feature("mobile") else 1400
     rain.lifetime = 1.7
     rain.fixed_fps = 30
     rain.explosiveness = 0.0
@@ -67,6 +94,86 @@ func _build_rain() -> void:
     rain.draw_pass_1 = streak
     rain.top_level = true
     world.add_child(rain)
+
+func _apply_surface_noise() -> void:
+    var noise := FastNoiseLite.new()
+    noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+    noise.frequency = 0.028
+    noise.fractal_octaves = 4
+    noise.fractal_gain = 0.52
+    var ramp := Gradient.new()
+    ramp.set_color(0, Color(0.48, 0.49, 0.50))
+    ramp.set_color(1, Color(1.0, 1.0, 1.0))
+    var texture := NoiseTexture2D.new()
+    texture.width = 256
+    texture.height = 256
+    texture.seamless = true
+    texture.noise = noise
+    texture.color_ramp = ramp
+    for node_name in ["Wet asphalt", "Main road", "Cross street", "Hospital approach"]:
+        var surface := world.get_node_or_null(NodePath(node_name)) as MeshInstance3D
+        if not is_instance_valid(surface):
+            continue
+        var mat := surface.material_override as StandardMaterial3D
+        if mat == null:
+            mat = StandardMaterial3D.new()
+            surface.material_override = mat
+        mat.albedo_texture = texture
+        mat.uv1_scale = Vector3(7.0, 7.0, 7.0)
+        mat.roughness = 0.72
+
+func _add_road_markings() -> void:
+    # Broken centre line, edge lines, curb stones and drainage details.
+    for i in range(22):
+        var dash := MeshInstance3D.new()
+        dash.name = "WornCentreLine_%02d" % i
+        var mesh := BoxMesh.new()
+        mesh.size = Vector3(0.10, 0.018, 3.2)
+        dash.mesh = mesh
+        dash.position = Vector3(0.0, 0.035, -78.0 + float(i) * 7.2)
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = Color(0.48, 0.39, 0.20, 0.72)
+        mat.roughness = 0.95
+        mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        dash.material_override = mat
+        world.add_child(dash)
+    for side in [-1.0, 1.0]:
+        var edge := MeshInstance3D.new()
+        edge.name = "FadedRoadEdge"
+        var edge_mesh := BoxMesh.new()
+        edge_mesh.size = Vector3(0.07, 0.012, 164.0)
+        edge.mesh = edge_mesh
+        edge.position = Vector3(side * 3.15, 0.032, 0.0)
+        var edge_mat := StandardMaterial3D.new()
+        edge_mat.albedo_color = Color(0.40, 0.42, 0.41, 0.48)
+        edge_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        edge_mat.roughness = 1.0
+        edge.material_override = edge_mat
+        world.add_child(edge)
+        for i in range(28):
+            var curb := MeshInstance3D.new()
+            var curb_mesh := BoxMesh.new()
+            curb_mesh.size = Vector3(0.42, 0.22, 2.8)
+            curb.mesh = curb_mesh
+            curb.position = Vector3(side * 4.0, 0.03, -80.0 + float(i) * 5.9)
+            var curb_mat := StandardMaterial3D.new()
+            curb_mat.albedo_color = Color(0.19, 0.20, 0.20)
+            curb_mat.roughness = 0.98
+            curb.material_override = curb_mat
+            world.add_child(curb)
+    for i in range(4):
+        var drain := MeshInstance3D.new()
+        drain.name = "StormDrain_%02d" % i
+        var drain_mesh := BoxMesh.new()
+        drain_mesh.size = Vector3(0.9, 0.035, 0.34)
+        drain.mesh = drain_mesh
+        drain.position = Vector3(-4.2, 0.045, -58.0 + float(i) * 38.0)
+        var drain_mat := StandardMaterial3D.new()
+        drain_mat.albedo_color = Color(0.025, 0.03, 0.032)
+        drain_mat.metallic = 0.42
+        drain_mat.roughness = 0.72
+        drain.material_override = drain_mat
+        world.add_child(drain)
 
 func _dress_exterior() -> void:
     var puddle_positions := [
@@ -126,7 +233,7 @@ func _dress_exterior() -> void:
         world.add_child(barrel)
 
 func _dress_interiors(campaign: Node) -> void:
-    var room_ids := ["police", "metro", "hospital", "helios"]
+    var room_ids := ["police", "metro", "hospital", "helios", "level7", "room014"]
     for room_id in room_ids:
         var root := campaign.get_node_or_null("Interior_" + room_id) as Node3D
         if not is_instance_valid(root):
@@ -139,8 +246,10 @@ func _add_floor_stains(root: Node3D, room_id: String) -> void:
     var tint := Color(0.055, 0.065, 0.07, 0.52)
     if room_id == "hospital":
         tint = Color(0.12, 0.105, 0.09, 0.34)
-    elif room_id == "helios":
+    elif room_id == "helios" or room_id == "room014":
         tint = Color(0.025, 0.09, 0.105, 0.48)
+    elif room_id == "level7":
+        tint = Color(0.12, 0.075, 0.052, 0.42)
     for i in range(7):
         var stain := MeshInstance3D.new()
         stain.name = "FloorWear_%02d" % i
