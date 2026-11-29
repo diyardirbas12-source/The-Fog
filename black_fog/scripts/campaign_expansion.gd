@@ -576,7 +576,9 @@ func _exit_room() -> void:
         return
     player.global_position = return_positions.pop_back()
     current_room = room_stack.pop_back()
-    var restore_enemy := enemy_state_stack.pop_back() if not enemy_state_stack.is_empty() else false
+    var restore_enemy: bool = false
+    if not enemy_state_stack.is_empty():
+        restore_enemy = bool(enemy_state_stack.pop_back())
     player.velocity = Vector3.ZERO
     if current_room == "" and restore_enemy:
         game.set("enemy_active", true)
