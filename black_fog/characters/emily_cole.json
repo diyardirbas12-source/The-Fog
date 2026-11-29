@@ -2,13 +2,20 @@
   "$schema": "https://ara3dgen.com/schemas/character.v1.json",
   "kind": "ara-character",
   "version": 1,
-  "preset": "The Nurse",
+  "preset": "Athletic woman",
   "params": {
     "name": "Emily Cole",
     "ageYears": 23,
     "gender": 0,
     "hairTint": "#241a16",
     "expression": "afraid",
-    "seed": 14023
+    "seed": 14023,
+    "outfit": "none",
+    "top": "scrub_top",
+    "bottom": "trousers",
+    "shoes": "shoes02",
+    "accessories": [
+      "medical_emblem"
+    ]
   }
 }
