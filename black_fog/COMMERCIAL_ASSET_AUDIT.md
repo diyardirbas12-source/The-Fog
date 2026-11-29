@@ -1,53 +1,69 @@
-# BLACK FOG Ω — Commercial Asset and Visual-Quality Gate
+# BLACK FOG Ω — Commercial asset and visual-quality gate
 
-This file is the release-control record for the `black_fog` Godot 4.3 project.
-A free download is not automatically a commercial-use license. Do not ship an asset until its source, license, attribution requirements, and redistribution rights are recorded.
+This file is the release-control record for the Godot 4.3 Android project. A free download is not automatically a commercial-use licence. Every asset needs an explicit source, version, licence, attribution record and reproducible hash.
 
-## Approved sources currently used by the Android build
+## Human cast generation
 
-| Asset | Build source | License evidence | Current use |
-|---|---|---|---|
-| Casual Walker (LOD0) | https://tevy.dev/models/casual-walker/v1/lod0.glb | CC0 1.0 stated by the model page | Enemy/person base |
-| Village House (LOD1) | https://tevy.dev/models/village-house/v2/lod1.glb | Tevy states all models are CC0 1.0 | Exterior building |
-| Red Cottage (LOD1) | https://tevy.dev/models/red-cottage/v2/lod1.glb | Tevy states all models are CC0 1.0 | Exterior building |
-| Timber Frame House (LOD2) | https://tevy.dev/models/timber-frame-house/v1/lod2.glb | Tevy states all models are CC0 1.0 | Exterior building |
-| Norway Spruce (LOD2) | https://tevy.dev/models/norway-spruce/v1/lod2.glb | Tevy states all models are CC0 1.0 | Exterior vegetation |
-| Spooky Tree (LOD2) | https://tevy.dev/models/spooky-tree/v1/lod2.glb | Tevy states all models are CC0 1.0 | Exterior vegetation |
-| Road001 / Concrete049 / WoodFloor051 | https://ambientcg.com/ | ambientCG assets are CC0 | PBR surface maps |
+The Android workflow generates five distinct, parameterized human models from authored JSON profiles in black_fog/characters/:
 
-Tevy license and delivery documentation: https://tevy.dev/docs
-Tevy model catalogue: https://tevy.dev/models
-ambientCG license: https://ambientcg.com/license
+- Adam Cole — adam_cole.json / assets/characters/adam_cole.glb
+- Emily Cole — emily_cole.json / assets/characters/emily_cole.glb
+- Dr. Victor Hall — victor_hall.json / assets/characters/victor_hall.glb
+- Mara Voss — mara_voss.json / assets/characters/mara_voss.glb
+- Elias Rook — elias_rook.json / assets/characters/elias_rook.glb
 
-## Commercial-release hold: hero character
+Source: Ara 3D Gen, https://github.com/olatunde85/3d-gen
+Pinned CLI: 0.9.0.
+Generator code licence: MIT.
+Human base data: MakeHuman CC0, as documented by Ara 3D Gen.
+Motion source: CMU Graphics Lab Motion Capture Database, as documented by Ara 3D Gen. Preserve the generated export's bundled notices and verify the current CMU motion-data terms before shipping a paid release.
 
-The current workflow downloads `CHAR-02.glb` from:
-https://github.com/UranusMinh/char-viewer
+The models are generated at medium detail with a game rig and selected clips. They are intended to give the cast consistent scale and rig conventions while preserving different presets, clothing, hair and age profiles. They are not commissioned scans or a claim of photorealism. Godot visual QA must confirm that the actual generated faces, clothes, skinning and animation quality meet the game's final art target.
 
-The repository describes a CC0-derived KayKit base and Mixamo motion capture. That description alone is not a substitute for preserving the exact base-asset and Mixamo terms applicable to the redistributed, baked GLB. Keep this model out of a commercial release package until the complete redistribution rights are documented. Prefer replacing it with a clearly CC0 human model or a commissioned/original model with a signed commercial assignment.
+## Rigged creatures — CC BY 4.0
 
-## Visual-quality gaps — do not misrepresent these as complete
+All three zombie models are by vinish.dev and may be used commercially with attribution:
 
-- The current exterior uses several CC0 buildings and trees, but this is not a complete, bespoke photorealistic town kit.
-- Police station, metro, St. Mary Hospital, HELIOS, Level Seven, Nightmare Corridor, and Room 014 still contain substantial procedural Godot geometry and placeholder props.
-- The enemy silhouette is procedural; it is not yet a production-quality, fully rigged creature with a complete authored animation set.
-- Emily, Dr. Victor Hall, Mara Voss, and Elias Rook do not yet have verified, distinct, final-quality 3D character assets.
-- The current hero asset must pass the commercial-license gate above.
-- Android CI validates import, launch, renderer smoke tests, campaign markers, and APK packaging. It does not prove photorealistic appearance, collision quality, frame-time stability, or thermal performance on a physical phone.
+3D zombie models by vinish.dev — https://vinish.dev/free-3d-models/zombies/ — CC BY 4.0.
 
-## Required acceptance tests for every new asset
+- Zombie Walker: https://vinish-models.pages.dev/zombies/zombie-walker.glb
+- Zombie Runner: https://vinish-models.pages.dev/zombies/zombie-runner.glb
+- Zombie Brute: https://vinish-models.pages.dev/zombies/zombie-brute.glb
 
-1. Confirm CC0 1.0 or another explicit license permitting commercial use, modification, and redistribution inside a paid game.
-2. Store the source URL, exact version, license text/URL, attribution, file hash, and download date.
-3. Inspect the model in Godot: scale, origin, normals, UVs, PBR maps, skeleton, animation clips, and material consistency.
-4. Check silhouette and art direction against the established BLACK FOG visual target: grounded human proportions, restrained realistic materials, worn surfaces, believable lighting, and no toy-like proportions or saturated cartoon palette.
-5. Add collision only where needed; use LODs and texture budgets for Android; avoid unnecessary dynamic shadows and transparent overdraw.
-6. Run the Godot import/runtime checks and inspect the actual rendered scene before marking the asset accepted.
+The source catalogue documents humanoid rigs and Idle, Walk, Run, Attack, Bite, Hit, Death and Scream clips. The runtime controller switches between the three visual variants and drives the authored clips. Source licence and credits are recorded in ASSET_CREDITS.txt.
 
-## Visual direction
+## Interior models — CC BY 4.0
 
-BLACK FOG is grounded survival horror, not stylized low-poly or toy-like horror. Keep one coherent material response and scale across the cast and environments. Use restrained, weathered colors; physically plausible roughness; believable anatomy; grounded feet and contact shadows; and environmental storytelling. Do not substitute primitive blocks for final character or architecture assets and do not claim a visual upgrade based only on a successful build.
+All models below are by vinish.dev; commercial use is permitted under CC BY 4.0 with attribution:
+
+- Hospital Bed, IV Drip Stand, Patient Monitor, Wheelchair, Crash Cart and Ventilator: https://vinish-models.pages.dev/hospital-room/
+- Metro Car: https://vinish-models.pages.dev/trains/metro-car.glb
+- Desktop Computer Set: https://vinish-models.pages.dev/computers/desktop-computer-set.glb
+- Office Desk and Office Chair: https://models.vinish.dev/furniture/
+
+These replace selected procedural props in the police station, metro, hospital and HELIOS. The building shells, walls, floors, some furniture, containment pods and architectural details are still partly procedural; the project must not claim that every interior has become a fully authored architectural environment.
+
+## Existing environment and PBR sources
+
+- Village House, Red Cottage, Timber Frame House, Norway Spruce and Spooky Tree from Tevy: source catalogue states CC0 1.0.
+- Road001, Concrete049 and WoodFloor051 from ambientCG: CC0 1.0.
+
+## Automated release gates
+
+1. Download every model from the pinned source URLs and record SHA-256 sums in assets/SHA256SUMS.txt.
+2. Run scripts/audit_glb_assets.py: all five human characters, three animated zombies and ten interior props must be present, have valid GLB containers, meshes/materials, and the required skins/animation clips.
+3. Run scripts/testing/character_asset_smoke.gd in Godot: every character and creature must instantiate with a Skeleton3D and AnimationPlayer; every prop must instantiate with mesh geometry.
+4. Launch the project under Godot Forward+ and Mobile renderers and check for parse/import/runtime errors.
+5. Inspect rendered screenshots and animation playback for anatomy, proportions, facial features, material response, clipping, feet grounding and lighting.
+6. Test the final Android build on physical devices for FPS, memory, heat, controls, touch layout and long-session stability.
+7. For Play Store release, configure the owner's permanent Android signing key and verify the signed release APK/AAB. CI's debug APK is not a commercial release.
+
+## Visual target and known limits
+
+BLACK FOG is grounded survival horror. Keep human anatomy believable, materials restrained and weathered, scale consistent, feet grounded and silhouettes readable in low light. No chibi, toy-like or visibly blocky models are acceptable.
+
+A passing GLB parser or CI smoke test proves structural validity, not photorealism. The new Ara-generated cast and CC BY zombie models must still be visually inspected in Godot. Imported furniture and medical/metro equipment improve scene specificity, but the project still contains procedural architecture and has not been certified on a physical Android device.
 
 ## Story continuity
 
-All art and level work must preserve the established canon in `STORY_BIBLE.md` and `STORY_AND_LEVEL_DIRECTION.md`: Adam Cole, Emily Cole, Graven, the 2009 HELIOS incident, Subject 001, Subject 014, Dr. Victor Hall, and the four existing endings. New content must deepen these events rather than overwrite them.
+Preserve Adam Cole, Emily Cole, Graven, the 2009 HELIOS incident, Subject 001, Subject 014, Dr. Victor Hall, Mara Voss, Elias Rook and the four endings. Emily's stable full-body appearance is reserved for Room 014; Hall remains a memory projection rather than a conventional live boss; Mara and Elias remain evidence/recording characters, not playable party members.
