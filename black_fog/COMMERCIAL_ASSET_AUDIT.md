@@ -40,6 +40,7 @@ All models below are by vinish.dev; commercial use is permitted under CC BY 4.0 
 - Metro Car: https://vinish-models.pages.dev/trains/metro-car.glb
 - Desktop Computer Set: https://vinish-models.pages.dev/computers/desktop-computer-set.glb
 - Office Desk and Office Chair: https://models.vinish.dev/furniture/
+- Fire Exit Doors and Steel Security Door: https://vinish.dev/free-3d-models/doors/
 
 These replace selected procedural props in the police station, metro, hospital and HELIOS. The building shells, walls, floors, some furniture, containment pods and architectural details are still partly procedural; the project must not claim that every interior has become a fully authored architectural environment.
 
@@ -51,7 +52,7 @@ These replace selected procedural props in the police station, metro, hospital a
 ## Automated release gates
 
 1. Download every model from the pinned source URLs and record SHA-256 sums in assets/SHA256SUMS.txt.
-2. Run scripts/audit_glb_assets.py: all five human characters, three animated zombies and ten interior props must be present, have valid GLB containers, meshes/materials, and the required skins/animation clips.
+2. Run scripts/audit_glb_assets.py: all five human characters, three animated zombies and twelve interior props must be present, have valid GLB containers, meshes/materials, and the required skins/animation clips.
 3. Run scripts/testing/character_asset_smoke.gd in Godot: every character and creature must instantiate with a Skeleton3D and AnimationPlayer; every prop must instantiate with mesh geometry.
 4. Launch the project under Godot Forward+ and Mobile renderers and check for parse/import/runtime errors.
 5. Inspect rendered screenshots and animation playback for anatomy, proportions, facial features, material response, clipping, feet grounding and lighting.
