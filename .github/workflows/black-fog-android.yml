@@ -202,6 +202,8 @@ jobs:
           grep -Fq 'enemy_state_stack' "$campaign"
           grep -Fq 'enemy_attack_windup=0.48' black_fog/scripts/game.gd
           grep -Fq 'enemy_hearing_cooldown' black_fog/scripts/game.gd
+          grep -Fq 'enemy_investigate_timer=10.0' black_fog/scripts/game.gd
+          grep -Fq 'enemy_search_clock=3.2' black_fog/scripts/game.gd
           grep -Fq 'noise_radius = 25.0' black_fog/scripts/game.gd
           grep -Fq 'visibility_threshold := 0.08 if flashlight_on else 0.28' black_fog/scripts/game.gd
           grep -Fq 'hit.get("collider") == enemy' black_fog/scripts/game.gd
