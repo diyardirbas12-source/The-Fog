@@ -8,6 +8,7 @@
     "ageYears": 32,
     "gender": 1,
     "hairTint": "#211b18",
-    "expression": "determined"
+    "expression": "determined",
+    "seed": 14032
   }
 }
