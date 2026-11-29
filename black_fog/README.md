@@ -58,3 +58,12 @@ The player can toggle crouch from the on-screen **تسلل** control (or hold Ct
 - Narrative scenes use in-engine text overlays and camera movement, not full character performance capture or voice acting.
 - The enemy uses direct movement and a single-creature encounter model; no navigation mesh, multi-enemy director, or advanced cover-search system is implemented.
 - CI validates import, script parsing, runtime startup, feature markers and Android export. It does not certify performance on a physical Android handset.
+
+
+## Other Town and Hall confrontation
+
+The Nightmare Corridor now leads to a separate Other Town memory-space. A saved story gate requires Adam to confront Dr. Victor Hall's unstable memory projection before Room 014 can be entered. The encounter reveals the external backup and second-core clue while preserving Emily's agency and the four existing endings.
+
+## Character and creature asset audit
+
+CI now runs `scripts/audit_glb_assets.py` after downloading and converting the current GLB assets. It reports whether each dedicated cast/creature file exists and whether it contains glTF skin and animation data. The report is diagnostic: missing Emily, Hall, Mara, Elias and dedicated monster assets are not silently substituted with low-quality models. See `CHARACTER_CREATURE_ASSET_GATE.md` for the acceptance rules and current gaps.
