@@ -61,3 +61,12 @@ The exterior pass now adds mobile-scaled rain, distant storm flashes, procedural
 ## PBR asset provenance
 
 The project build fetches Road001, Concrete049 and WoodFloor051 2K JPG PBR sets from ambientCG. Each set includes color, OpenGL normal and roughness maps and is distributed under ambientCG's CC0 license. Godot applies these maps to asphalt, concrete and wood surfaces, with procedural fallback materials when the maps are not present in an editor-only checkout.
+
+
+## The Other Town — new playable transition
+
+After the Nightmare Corridor echo sequence (Emily → Adam → 014), Adam no longer enters Room 014 directly. The corridor now opens into the Other Town: a reversed Graven memory-space with an altered street layout, dark shop fronts, broken overhead structures, and a distinct cold palette. The new room has its own saved progression state and a return route.
+
+The central interaction is a confrontation with Dr. Victor Hall. Hall appears as a deliberately unstable memory projection, not a confirmed living body. He reveals that HELIOS copied experimental records to a backup outside the main facility and that the Other Town was built to conceal the second core's location. Adam rejects Hall's claim of ownership over Subject 001 and demands the route to Emily. Only after this confrontation does the route to Room 014 open. The existing confession and four endings remain in their original order.
+
+This is a new procedural chapter built from the current Godot geometry system. It is not yet a bespoke scanned city environment or a photorealistic character performance.
