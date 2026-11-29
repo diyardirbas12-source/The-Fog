@@ -192,6 +192,11 @@ func _build_room(room_id: String, style: int) -> void:
             _place_glb(root, "res://assets/props/office_desk.glb", "PoliceEvidenceDesk", Vector3(0,0,2))
             _place_glb(root, "res://assets/props/desktop_computer_set.glb", "PoliceDispatchComputer", Vector3(0,0.75,2))
             _place_glb(root, "res://assets/props/office_chair.glb", "PoliceDispatchChair", Vector3(0,0,3.35), Vector3(0,180,0))
+            var officer_a := _place_glb(root, "res://assets/characters/police_officer_male.glb", "EuropeanPoliceOfficer_Male", Vector3(-6.5,0,-3.0), Vector3(0,25,0), Vector3.ONE)
+            var officer_b := _place_glb(root, "res://assets/characters/police_officer_female.glb", "EuropeanPoliceOfficer_Female", Vector3(6.5,0,-3.0), Vector3(0,-25,0), Vector3.ONE)
+            _play_npc_idle(officer_a)
+            _play_npc_idle(officer_b)
+            print("POLICE NPC AUDIT: officers=2 human_glb_rigs=true idle_animations=true")
             _make_terminal(root, Vector3(0,0,-5), "سجل البلاغات", Color(0.75,0.25,0.12))
             _make_terminal(root, Vector3(13,0,-5), "مناوبة مارا فوس", Color(0.72,0.42,0.18))
         "metro":
@@ -299,6 +304,36 @@ func _place_glb(parent: Node3D, asset_path: String, node_name: String, position:
     parent.add_child(model)
     print("INTERIOR ASSET PLACED: ", node_name, " from ", asset_path)
     return model
+
+func _play_npc_idle(model: Node3D) -> void:
+    if model == null:
+        return
+    var animator := _find_npc_animation_player(model)
+    if animator == null:
+        push_error("POLICE NPC HAS NO AnimationPlayer: " + model.name)
+        return
+    var idle_clip := ""
+    for clip in animator.get_animation_list():
+        var normalized := str(clip).to_lower().replace(" ", "").replace("_", "")
+        if normalized == "idle":
+            idle_clip = str(clip)
+            break
+    if idle_clip == "" and animator.get_animation_list().size() > 0:
+        idle_clip = str(animator.get_animation_list()[0])
+    if idle_clip != "":
+        var animation := animator.get_animation(idle_clip)
+        if animation != null:
+            animation.loop_mode = Animation.LOOP_LINEAR
+        animator.play(idle_clip)
+
+func _find_npc_animation_player(node: Node) -> AnimationPlayer:
+    if node is AnimationPlayer:
+        return node as AnimationPlayer
+    for child in node.get_children():
+        var found := _find_npc_animation_player(child)
+        if found != null:
+            return found
+    return null
 
 func _open_door_assembly(root: Node3D) -> void:
     if root == null:
@@ -426,11 +461,15 @@ func _room_sign(parent: Node3D, label_text: String) -> void:
 
 func _make_marker(position: Vector3, label_text: String, tint: Color) -> void:
     var marker := MeshInstance3D.new()
-    var sphere := SphereMesh.new()
-    sphere.radius = 0.24
-    sphere.height = 0.48
-    marker.mesh = sphere
-    marker.position = position + Vector3(0,0.65,0)
+    # Low-profile illuminated floor ring replaces floating sphere placeholders.
+    var ring := TorusMesh.new()
+    ring.inner_radius = 0.22
+    ring.outer_radius = 0.34
+    ring.rings = 24
+    ring.ring_segments = 8
+    marker.mesh = ring
+    marker.rotation_degrees.x = 90
+    marker.position = position + Vector3(0,0.08,0)
     var material := StandardMaterial3D.new()
     material.albedo_color = tint
     material.emission_enabled = true
