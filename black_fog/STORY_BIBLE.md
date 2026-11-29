@@ -55,3 +55,8 @@ The project now contains a playable exterior evidence loop plus a campaign progr
 ## Environment realism update
 
 The exterior pass now adds mobile-scaled rain, distant storm flashes, procedural noise breakup on asphalt, worn road paint, curb stones and storm drains. The six campaign interiors receive distinct prop dressing and surface wear. These are procedural scene enhancements built from Godot geometry and materials; they are not scans, photogrammetry, or a substitute for authored high-resolution PBR asset packs.
+
+
+## PBR asset provenance
+
+The project build fetches Road001, Concrete049 and WoodFloor051 2K JPG PBR sets from ambientCG. Each set includes color, OpenGL normal and roughness maps and is distributed under ambientCG's CC0 license. Godot applies these maps to asphalt, concrete and wood surfaces, with procedural fallback materials when the maps are not present in an editor-only checkout.
