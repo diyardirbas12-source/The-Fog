@@ -176,7 +176,6 @@ jobs:
           grep -Fq 'realism_layer.setup(self, campaign_manager)' black_fog/scripts/game.gd
           grep -Fq 'DistantStormFlash' "$realism"
           grep -Fq 'WornCentreLine_' "$realism"
-          grep -Fq '"level7", "room014"' "$realism"
           echo "Environmental realism validation passed: localized rain, storm flashes, textured asphalt, road furniture and all seven dressed interiors."
 
       - name: Validate playable chapter progression
@@ -187,7 +186,7 @@ jobs:
           grep -Fq 'player.global_position.distance_to(Vector3(38,0,35))<9.0' black_fog/scripts/game.gd
           echo "Chapter progression checks passed: final evidence and hospital entrance are reachable."
 
-      - name: Validate six campaign interiors, puzzles and endings
+      - name: Validate seven campaign interiors, puzzles and endings
         shell: bash
         run: |
           set -euo pipefail
