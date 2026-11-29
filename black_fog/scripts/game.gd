@@ -18,6 +18,7 @@ var enemy_attack_windup := 0.0
 var enemy_hearing_cooldown := 0.0
 var enemy_search_clock := 0.0
 var enemy_search_phase := 0.0
+var enemy_investigate_timer := 0.0
 var player_health := 100.0
 var ammo := 12
 var batteries := 2
@@ -984,6 +985,7 @@ func _update_enemy(delta: float) -> void:
     if can_see_player:
         enemy_target_position=player.global_position
         enemy_alert_timer=3.8
+        enemy_investigate_timer=9.0
         enemy_search_clock=0.0
     else:
         # Noise perception: a sprint is audible at long range, walking nearby,
@@ -996,23 +998,28 @@ func _update_enemy(delta: float) -> void:
         if noise_radius > 0.0 and distance <= noise_radius and enemy_hearing_cooldown <= 0.0:
             enemy_target_position=player.global_position
             enemy_alert_timer=5.8 if noise_radius > 15.0 else 2.6
+            enemy_investigate_timer=10.0 if noise_radius > 15.0 else 6.0
             enemy_hearing_cooldown=1.1
         elif enemy_alert_timer>0.0:
             enemy_alert_timer=maxf(0.0,enemy_alert_timer-delta)
     var target_offset := enemy_target_position-enemy.global_position
     target_offset.y=0.0
-    if enemy_alert_timer>0.0 and target_offset.length()>1.4:
+    if enemy_investigate_timer>0.0 and target_offset.length()>1.4:
+        enemy_investigate_timer=maxf(0.0,enemy_investigate_timer-delta)
         enemy_search_clock=0.0
         var direction := target_offset.normalized()
-        var chase_speed := 3.8 if distance<8.0 else 2.55
+        var chase_speed := 3.8 if enemy_alert_timer>0.0 and distance<8.0 else (2.55 if enemy_alert_timer>0.0 else 2.05)
         enemy.velocity.x=direction.x*chase_speed
         enemy.velocity.z=direction.z*chase_speed
         enemy.look_at(Vector3(enemy_target_position.x,enemy.global_position.y,enemy_target_position.z),Vector3.UP)
         enemy.velocity.y-=18.0*delta
         enemy.move_and_slide()
-    elif enemy_alert_timer<=0.0 and target_offset.length()<=1.8 and enemy_search_clock<=0.0:
+    elif enemy_investigate_timer>0.0 or enemy_search_clock<=0.0:
+        enemy_investigate_timer=0.0
         enemy_search_clock=3.2
         enemy_search_phase=0.0
+        enemy.velocity.x=0.0
+        enemy.velocity.z=0.0
     elif enemy_search_clock>0.0:
         enemy_search_clock=maxf(0.0,enemy_search_clock-delta)
         enemy_search_phase+=delta*2.7
