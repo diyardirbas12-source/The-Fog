@@ -130,7 +130,7 @@ func _add_road_markings() -> void:
         var mesh := BoxMesh.new()
         mesh.size = Vector3(0.10, 0.018, 3.2)
         dash.mesh = mesh
-        dash.position = Vector3(0.0, 0.035, -78.0 + float(i) * 7.2)
+        dash.position = Vector3(0.0, 0.066, -78.0 + float(i) * 7.2)
         var mat := StandardMaterial3D.new()
         mat.albedo_color = Color(0.48, 0.39, 0.20, 0.72)
         mat.roughness = 0.95
@@ -143,7 +143,7 @@ func _add_road_markings() -> void:
         var edge_mesh := BoxMesh.new()
         edge_mesh.size = Vector3(0.07, 0.012, 164.0)
         edge.mesh = edge_mesh
-        edge.position = Vector3(side * 3.15, 0.032, 0.0)
+        edge.position = Vector3(side * 3.15, 0.066, 0.0)
         var edge_mat := StandardMaterial3D.new()
         edge_mat.albedo_color = Color(0.40, 0.42, 0.41, 0.48)
         edge_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
