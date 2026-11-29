@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "The Soldier",
+  "params": {
+    "name": "European Police Officer",
+    "ageYears": 34,
+    "gender": 1,
+    "hairTint": "#28231f",
+    "expression": "determined",
+    "seed": 14101,
+    "top": "uniform_shirt_long",
+    "jacket": "none",
+    "bottom": "uniform_trousers",
+    "shoes": "combat_boots",
+    "accessories": [
+      "utility_belt",
+      "tactical_vest",
+      "earpiece"
+    ],
+    "outfitTint": "#182b42"
+  }
+}
