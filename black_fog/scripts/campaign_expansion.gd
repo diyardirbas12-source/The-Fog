@@ -167,6 +167,7 @@ func _build_room(room_id: String, style: int) -> void:
                 _solid_box(root, "Desk lamp", Vector3(x,1.9,3.8), Vector3(0.18,0.8,0.18), Color(0.22,0.20,0.15), false)
             _solid_box(root, "Overturned office chair", Vector3(5,0.45,7), Vector3(1.0,0.35,1.0), Color(0.07,0.08,0.09), false)
             _make_terminal(root, Vector3(0,0,-5), "سجل البلاغات", Color(0.75,0.25,0.12))
+            _make_terminal(root, Vector3(13,0,-5), "مناوبة مارا فوس", Color(0.72,0.42,0.18))
         "metro":
             _make_terminal(root, Vector3(-9,0,-5), "A", Color(0.85,0.5,0.12))
             _make_terminal(root, Vector3(0,0,-7), "B", Color(0.85,0.5,0.12))
@@ -177,6 +178,7 @@ func _build_room(room_id: String, style: int) -> void:
             _solid_box(root, "Platform bench", Vector3(13.5,0.65,4), Vector3(5.0,0.22,1.0), Color(0.16,0.18,0.19), false)
             _solid_box(root, "Bench support", Vector3(13.5,0.3,4), Vector3(0.18,0.55,0.8), Color(0.10,0.12,0.13), false)
             _solid_box(root, "Abandoned service trolley", Vector3(-13.0,0.6,8), Vector3(1.8,1.0,1.0), Color(0.12,0.14,0.15), false)
+            _make_terminal(root, Vector3(13,0,-9), "تسجيل مارا الأخير", Color(0.72,0.42,0.18))
         "hospital":
             for x in [-11.0,0.0,11.0]:
                 _solid_box(root, "Patient bed", Vector3(x,0.65,-1), Vector3(4.5,0.35,2.2), Color(0.48,0.51,0.52), false)
@@ -198,6 +200,7 @@ func _build_room(room_id: String, style: int) -> void:
                 _solid_box(root, "Pod status display", Vector3(x,3.9,-4.0), Vector3(1.4,0.75,0.12), Color(0.06,0.22,0.25), false)
                 _solid_box(root, "Pod floor cable", Vector3(x,0.12,2.0), Vector3(0.18,0.18,5.0), Color(0.025,0.045,0.05), false)
             _make_terminal(root, Vector3(0,0,-12), "نواة الذاكرة", Color(0.8,0.12,0.18))
+            _make_terminal(root, Vector3(-15,0,8), "مذكرة إلياس روك", Color(0.22,0.68,0.82))
         "level7":
             _solid_box(root, "Reconstructed family bed", Vector3(0,0.65,4), Vector3(6,0.45,3), Color(0.25,0.19,0.16), false)
             _solid_box(root, "Family photograph frame", Vector3(-7,2.1,-15.35), Vector3(2.8,2.0,0.12), Color(0.12,0.09,0.07), false)
@@ -361,15 +364,18 @@ func _build_interactions() -> void:
         var center: Vector3 = ROOM_CENTERS[room_id]
         items.append(_interaction(center + Vector3(0,0,14), "العودة إلى الخارج", "exit_" + room_id))
     items.append(_interaction(ROOM_CENTERS["police"] + Vector3(0,0,-5), "فحص سجل الشرطة", "police_terminal"))
+    items.append(_interaction(ROOM_CENTERS["police"] + Vector3(13,0,-5), "قراءة مناوبة مارا فوس", "mara_roster"))
     items.append(_interaction(ROOM_CENTERS["metro"] + Vector3(-9,0,-5), "مفتاح الطاقة A", "metro_A"))
     items.append(_interaction(ROOM_CENTERS["metro"] + Vector3(0,0,-7), "مفتاح الطاقة B", "metro_B"))
     items.append(_interaction(ROOM_CENTERS["metro"] + Vector3(9,0,-5), "مفتاح الطاقة C", "metro_C"))
+    items.append(_interaction(ROOM_CENTERS["metro"] + Vector3(13,0,-9), "تشغيل تسجيل مارا الأخير", "mara_dispatch"))
     items.append(_interaction(ROOM_CENTERS["hospital"] + Vector3(0,0,-7), "ملف المريضة 014", "hospital_archive"))
     items.append(_interaction(ROOM_CENTERS["hospital"] + Vector3(0,0,-12), "الانتقال إلى HELIOS", "enter_helios"))
     items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(-10,0,-7), "مرحل Subject 001", "relay_001"))
     items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(0,0,-7), "مرحل Subject 014", "relay_014"))
     items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(10,0,-7), "مرحل سنة 2009", "relay_2009"))
     items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(0,0,-12), "نواة الذاكرة", "helios_core"))
+    items.append(_interaction(ROOM_CENTERS["helios"] + Vector3(-15,0,8), "قراءة مذكرة إلياس روك", "elias_note"))
     items.append(_interaction(ROOM_CENTERS["level7"] + Vector3(0,0,-7), "ملف الجسد الأصلي", "level7_archive"))
     items.append(_interaction(ROOM_CENTERS["level7"] + Vector3(0,0,-12), "دخول الغرفة 014", "enter_room014"))
     items.append(_interaction(ROOM_CENTERS["room014"] + Vector3(0,0,-7), "اعتراف الدكتور هول", "room014_archive"))
@@ -489,6 +495,15 @@ func _activate_nearest() -> void:
             _enter_room("helios", "خلف الزجاج أجساد محفوظة. تعرض الشاشة: SUBJECT 001 — ADAM COLE. وعلى لوحة التحكم ترتيب المرحلات: 001 ثم 014 ثم 2009.")
         "exit_police","exit_metro","exit_hospital","exit_helios","exit_level7","exit_room014":
             _exit_room()
+        "mara_roster":
+            _record_evidence("مناوبة مارا فوس", "كانت مارا فوس مسؤولة الاتصالات ليلة اختفاء غرايفن. دوّنت أن بعض البلاغات الواردة أُجيبت بأصوات أشخاص سبق تسجيلهم كمفقودين. آخر ملاحظة: لا تثقوا بالنداء الذي يأتي من غرفة الإرسال بعد انقطاع الكهرباء.")
+            _show_cinematic("دفتر المناوبة", "بين أسماء المناوبين، يجد آدم سطراً بخط مارا: «سمعت صوت أمي على القناة، مع أنها ماتت قبل عشر سنوات». ينتهي السطر عند توقيت 11:46.")
+        "mara_dispatch":
+            _record_evidence("آخر إرسال لمارا", "تسجيل متقطع: «إذا وصل هذا إلى الشرطة، لا تتبعوا الأصوات إلى النفق. إنها تستخدم أصواتنا لتقودنا إلى...». ينقطع التسجيل قبل اكتمال الجملة.")
+            _show_cinematic("القناة الأخيرة", "يُسمع طرق سريع على باب غرفة الإرسال، ثم صوت مارا يهمس: «إنه يناديني بصوتي أنا». لا يُعثر على تأكيد لمصيرها.")
+        "elias_note":
+            _record_evidence("مذكرة إلياس روك", "مهندس الصيانة إلياس روك يوضح أن مرحلات HELIOS يجب أن تعمل بالترتيب 001 ثم 014 ثم 2009. ويحذر من فصل التغذية الرئيسية قبل تثبيت مرحل 2009، لأن ذلك سيعيد تشغيل النواة تلقائياً.")
+            _show_cinematic("مذكرة الصيانة", "«أنا إلياس روك. لم أصمم هذا النظام ليعيد الموتى. صممته كي يحفظ آخر نشاط عصبي. إذا كنت تقرأ هذا، فلا تثق بالشاشة التي تقول إن التجربة نجحت».")
         "police_terminal":
             police_done = true
             _record_evidence("سجل مركز الشرطة", "بلاغ اختفاء غرايفن أُغلق قبل وصول آدم بسبعة عشر عاماً. توقيع الضابط: آدم كول.")
@@ -550,6 +565,9 @@ func _is_available(action: String) -> bool:
         "level7_archive": return current_room == "level7" and not level7_done
         "room014_archive": return current_room == "room014" and level7_done and not room014_done
         "final_core": return current_room == "room014" and room014_done
+        "mara_roster": return current_room == "police"
+        "mara_dispatch": return current_room == "metro"
+        "elias_note": return current_room == "helios"
         "police_terminal": return current_room == "police" and not police_done
         "metro_A","metro_B","metro_C": return current_room == "metro" and not metro_done
         "hospital_archive": return current_room == "hospital" and not hospital_done
