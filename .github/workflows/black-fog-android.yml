@@ -253,6 +253,13 @@ jobs:
           grep -Fq 'PhysicsRayQueryParameters3D.create(origin, endpoint)' black_fog/scripts/enemy_navigation.gd
           echo "Creature navigation validation passed: five-direction obstacle probes and target-body exclusion are integrated."
 
+      - name: Audit dedicated character and creature rigs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 black_fog/scripts/audit_glb_assets.py | tee character-creature-audit.txt
+          cat character-creature-audit.txt >> "$GITHUB_STEP_SUMMARY"
+
       - name: Prepare Android signing
         id: signing
         shell: bash
