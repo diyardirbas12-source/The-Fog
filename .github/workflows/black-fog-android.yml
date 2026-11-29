@@ -141,6 +141,7 @@ jobs:
             exit 1
           fi
           grep -q "HERO MODEL LOADED" black-fog-runtime.log
+          grep -q "HERO ANIMATION AUDIT:" black-fog-runtime.log
           grep -q "MODEL GEOMETRY VERIFIED" black-fog-runtime.log
           grep -q "PBR AUDIT: concrete=true wood=true" black-fog-runtime.log
           grep -q "PBR AUDIT: road color=true normal=true roughness=true" black-fog-runtime.log
