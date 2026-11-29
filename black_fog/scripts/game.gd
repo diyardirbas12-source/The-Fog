@@ -546,7 +546,7 @@ func _configure_hero_animations(root: Node) -> void:
     # This avoids AnimationTree blend graphs freezing imported GLB rigs whose
     # animation tracks are nested under different skeleton paths.
     hero_animation_tree = null
-    print("HERO ANIMATION AUDIT: clips=", clips, " idle=", hero_idle_clip.to_lower(), " walk=", hero_walk_clip.to_lower(), " run=", hero_run_clip.to_lower(), " direct_player=true")
+    print("HERO ANIMATION AUDIT: clips=", clips, " idle=", hero_idle_clip.to_lower(), " walk=", hero_walk_clip.to_lower(), " run=", hero_run_clip.to_lower(), " direct_player=true looping=true")
 
 func _build_hero_animation_tree() -> void:
     if not is_instance_valid(hero_animator):
