@@ -818,7 +818,6 @@ func _spawn_memory_echo(room_id: String, echo_name: String, asset_path: String, 
         return root
     model.name = "HumanMemoryReconstruction"
     model.scale = Vector3.ONE
-    model.rotation.y = PI
     root.add_child(model)
     _apply_memory_echo_overlay(model, tint)
     var animator := _find_character_animation_player(model)
