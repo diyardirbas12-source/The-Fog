@@ -144,7 +144,7 @@ jobs:
           grep -Fq 'player.global_position.distance_to(Vector3(38,0,35))<9.0' black_fog/scripts/game.gd
           echo "Chapter progression checks passed: final evidence and hospital entrance are reachable."
 
-      - name: Validate campaign locations, puzzles and endings
+      - name: Validate six campaign interiors, puzzles and endings
         shell: bash
         run: |
           set -euo pipefail
