@@ -176,10 +176,20 @@ func _room_decor(root: Node3D, style: int) -> void:
     elif style == 2:
         for x in [-16.0,16.0]:
             _solid_box(root, "Ward curtain rail", Vector3(x,3.2,0), Vector3(0.12,0.12,24), Color(0.52,0.53,0.51), false)
-    else:
+    elif style == 3:
         for z in [-10.0,0.0,10.0]:
             _solid_box(root, "Server rack", Vector3(-16,1.8,z), Vector3(2.5,3.6,2.8), Color(0.025,0.10,0.14), false)
             _solid_box(root, "Server rack", Vector3(16,1.8,z), Vector3(2.5,3.6,2.8), Color(0.025,0.10,0.14), false)
+    elif style == 4:
+        for x in [-15.0,15.0]:
+            _solid_box(root, "Family bookshelf", Vector3(x,1.7,-8), Vector3(1.8,3.4,5.0), Color(0.18,0.12,0.09), false)
+        _solid_box(root, "Family dining table", Vector3(0,0.9,-1), Vector3(5.5,0.18,2.2), Color(0.22,0.15,0.10), false)
+    else:
+        for x in [-16.0,16.0]:
+            _solid_box(root, "Neural conduit bank", Vector3(x,3.8,0), Vector3(0.35,0.35,26), Color(0.04,0.16,0.19), false)
+        for z in [-10.0,0.0,10.0]:
+            _solid_box(root, "Memory server", Vector3(-16,1.8,z), Vector3(2.5,3.6,2.8), Color(0.025,0.10,0.14), false)
+            _solid_box(root, "Memory server", Vector3(16,1.8,z), Vector3(2.5,3.6,2.8), Color(0.025,0.10,0.14), false)
 
 func _solid_box(parent: Node3D, title: String, pos: Vector3, dimensions: Vector3, tint: Color, collision := true) -> void:
     var visual := MeshInstance3D.new()
@@ -397,7 +407,7 @@ func _activate_nearest() -> void:
             _enter_room("hospital", "رائحة المطهر لا تخفي آثار التجارب. ابحث عن ملف المريضة 014.")
         "enter_helios":
             _enter_room("helios", "خلف الزجاج أجساد محفوظة. تعرض الشاشة: SUBJECT 001 — ADAM COLE. وعلى لوحة التحكم ترتيب المرحلات: 001 ثم 014 ثم 2009.")
-        "exit_police","exit_metro","exit_hospital","exit_helios":
+        "exit_police","exit_metro","exit_hospital","exit_helios","exit_level7","exit_room014":
             _exit_room()
         "police_terminal":
             police_done = true
