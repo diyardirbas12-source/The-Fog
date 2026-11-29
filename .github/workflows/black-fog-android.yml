@@ -197,6 +197,7 @@ jobs:
             grep -Fq "$marker" "$campaign" || { echo "Missing campaign feature: $marker"; exit 1; }
           done
           grep -Fq 'المهمة: ادخل ممرات الكابوس واستعد الأصوات الثلاثة' "$campaign"
+          grep -Fq 'Narrow nightmare wall", Vector3(side*10.6,2.5,0), Vector3(0.45,5.0,31.0), Color(0.075,0.025,0.04))' "$campaign"
           grep -Fq 'campaign_manager.setup(self)' black_fog/scripts/game.gd
           grep -Fq 'PhysicsRayQueryParameters3D.new()' black_fog/scripts/game.gd
           grep -Fq 'inside_campaign_room' black_fog/scripts/game.gd
