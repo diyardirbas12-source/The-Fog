@@ -68,9 +68,9 @@ func _build_rain() -> void:
         return
     rain = GPUParticles3D.new()
     rain.name = "LocalizedRain"
-    rain.amount = 650 if OS.has_feature("mobile") else 1400
-    rain.lifetime = 1.7
-    rain.fixed_fps = 30
+    rain.amount = 260 if OS.has_feature("mobile") else 900
+    rain.lifetime = 1.25 if OS.has_feature("mobile") else 1.7
+    rain.fixed_fps = 20 if OS.has_feature("mobile") else 30
     rain.explosiveness = 0.0
     rain.emitting = true
     rain.visibility_aabb = AABB(Vector3(-28, -14, -28), Vector3(56, 32, 56))
@@ -78,7 +78,7 @@ func _build_rain() -> void:
     process.direction = Vector3(0, -1, 0)
     process.spread = 4.0
     process.initial_velocity_min = 17.0
-    process.initial_velocity_max = 23.0
+    process.initial_velocity_max = 20.0 if OS.has_feature("mobile") else 23.0
     process.gravity = Vector3(0, -1.5, 0)
     process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
     process.emission_box_extents = Vector3(24, 1, 24)
