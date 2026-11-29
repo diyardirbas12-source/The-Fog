@@ -133,7 +133,7 @@ def main() -> int:
         for error in errors:
             print(" - " + error)
         return 1
-    print("ASSET RELEASE GATE PASSED: all five human characters, three animated creatures and ten imported interior props are present and structurally valid.")
+    print("ASSET RELEASE GATE PASSED: all five human characters, three animated creatures and twelve imported interior props are present and structurally valid.")
     return 0
 
 
