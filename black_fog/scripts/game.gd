@@ -231,7 +231,7 @@ func _place_house(pos: Vector3, color: Color, index: int) -> void:
                 var house_triangles := _count_mesh_triangles(model)
                 # A detailed building may be a single combined mesh; judge geometry,
                 # not the number of MeshInstance3D nodes.
-                if house_mesh_count >= 1 and house_triangles >= 3000:
+                if house_mesh_count >= 1 and house_triangles >= 1800:
                     model.position = pos
                     model.scale = Vector3.ONE * 1.35
                     add_child(model)
@@ -525,15 +525,17 @@ func _configure_hero_animations(root: Node) -> void:
             hero_idle_clip = clip
         elif hero_idle_clip == "" and (lower.contains("idle") or lower.contains("stand")):
             hero_idle_clip = clip
-        if normalized == "pistolwalk":
+        # Prefer unarmed walk/run for natural arm swing while the weapon is holstered.
+        # Keep pistol locomotion as a fallback for rigs without standard clips.
+        if normalized == "walk":
             hero_walk_clip = clip
-        elif hero_walk_clip == "" and lower == "walk":
+        elif hero_walk_clip == "" and normalized == "pistolwalk":
             hero_walk_clip = clip
         elif hero_walk_clip == "" and lower.contains("walk"):
             hero_walk_clip = clip
-        if normalized == "pistolrun":
+        if normalized == "run":
             hero_run_clip = clip
-        elif hero_run_clip == "" and lower == "run":
+        elif hero_run_clip == "" and normalized == "pistolrun":
             hero_run_clip = clip
         elif hero_run_clip == "" and (lower.contains("run") or lower.contains("jog")):
             hero_run_clip = clip
