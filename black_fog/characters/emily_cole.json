@@ -5,10 +5,10 @@
   "preset": "The Photographer",
   "params": {
     "name": "Emily Cole",
-    "ageYears": 23,
+    "age": 0.46,
     "expression": "neutral",
     "hair": "ponytail01",
-    "hairColor": "#241a16",
+    "hairTint": "#241a16",
     "facialHair": "none",
     "top": "camp_shirt",
     "bottom": "cargo_pants",
