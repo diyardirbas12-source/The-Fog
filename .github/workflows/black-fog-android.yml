@@ -240,7 +240,7 @@ jobs:
           grep -q "idle=pistol idle" black-fog-runtime.log
           grep -q "walk=pistol walk" black-fog-runtime.log
           grep -q "run=pistol run" black-fog-runtime.log
-          grep -q "tree=true" black-fog-runtime.log
+          grep -q "direct_player=true" black-fog-runtime.log
           grep -q "CREATURE MODEL LOADED: walker" black-fog-runtime.log
           grep -q "GLB BUILDING ACCEPTED:" black-fog-runtime.log
           grep -q "PERFORMANCE PROFILE:" black-fog-runtime.log
