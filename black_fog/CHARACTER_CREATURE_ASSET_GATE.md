@@ -28,10 +28,10 @@ The three creatures use the same humanoid skeleton naming, allowing the existing
 
 | Area | Imported models |
 |---|---|
-| Police station | Office Desk, Office Chair, Desktop Computer Set |
-| Metro | Metro Car |
-| St. Mary Hospital | Hospital Bed, IV Drip Stand, Patient Monitor, Wheelchair, Crash Cart, Ventilator |
-| HELIOS | Office Desk, Office Chair, Desktop Computer Set |
+| Police station | Office Desk, Office Chair, Desktop Computer Set, Fire Exit Doors |
+| Metro | Metro Car, Fire Exit Doors |
+| St. Mary Hospital | Hospital Bed, IV Drip Stand, Patient Monitor, Wheelchair, Crash Cart, Ventilator, Fire Exit Doors |
+| HELIOS | Office Desk, Office Chair, Desktop Computer Set, Steel Security Door |
 
 These assets replace several former box/capsule props. Room shells, floors, some cabinets, containment pods, corridors and many architectural surfaces remain procedural; this gate does not claim the entire building architecture has been replaced.
 
