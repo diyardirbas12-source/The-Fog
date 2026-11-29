@@ -2,45 +2,9 @@
   "$schema": "https://ara3dgen.com/schemas/character.v1.json",
   "kind": "ara-character",
   "version": 1,
-  "preset": "The Soldier",
+  "preset": "The Doctor",
   "params": {
     "name": "Dr. Victor Hall",
-    "age": 0.78,
-    "expression": "determined",
-    "hair": "short02",
-    "hairTint": "#77736d",
-    "facialHair": "short_beard",
-    "beardColor": "#77736d",
-    "top": "scrub_top",
-    "jacket": "overcoat",
-    "bottom": "suit_trousers",
-    "shoes": "shoes02",
-    "accessories": [
-      "watch_silver"
-    ],
-    "garmentStyles": {
-      "scrub_top": {
-        "pattern": "solid",
-        "color": "#26313a",
-        "color2": "#1d2831"
-      },
-      "overcoat": {
-        "pattern": "solid",
-        "color": "#d6d5cf",
-        "color2": "#bfc0bb"
-      },
-      "suit_trousers": {
-        "pattern": "suiting",
-        "color": "#272b30",
-        "color2": "#20252a"
-      }
-    },
-    "rig": "game",
-    "restPose": "A",
-    "faceBones": true,
-    "faceShapes": true,
-    "speechShapes": true,
-    "animations": true,
-    "gender": 1
+    "ageYears": 63
   }
 }
