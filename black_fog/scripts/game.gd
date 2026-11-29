@@ -6,6 +6,7 @@ const WALK_SPEED := 3.2
 const RUN_SPEED := 5.0
 const MAP_LIMIT := 540.0
 const CLUE_TOTAL := 5
+const SAVE_PATH := "user://black_fog_save.cfg"
 
 var player: CharacterBody3D
 var player_collision_shape: CollisionShape3D
@@ -28,6 +29,8 @@ var batteries := 2
 var clues_found := 0
 var clue_nodes: Array[Node3D] = []
 var clue_data: Array[Dictionary] = []
+var collected_clue_ids: Array[String] = []
+var collected_pickups: Array[String] = []
 var pickup_nodes: Array[Node3D] = []
 var nearby_clue: Node3D
 var nearby_pickup: Node3D
@@ -98,6 +101,7 @@ func _ready() -> void:
     var realism_layer := realism_script.new()
     add_child(realism_layer)
     realism_layer.setup(self, campaign_manager)
+    _load_game()
     # Final scene-wide sanitation catches empty mesh placeholders added by nested scenes.
     var removed_mesh_placeholders := _remove_empty_mesh_instances(self)
     print("SCENE AUDIT: removed empty mesh placeholders=", removed_mesh_placeholders)
@@ -573,6 +577,7 @@ func _build_clues() -> void:
 
 func _spawn_pickup(pos: Vector3, label: String) -> void:
     var root := Node3D.new()
+    root.name = "Pickup_" + label
     root.position=pos
     root.set_meta("pickup_label",label)
     add_child(root)
@@ -792,7 +797,90 @@ func _resume_game() -> void:
 
 func _restart() -> void:
     get_tree().paused=false
+    var save_absolute_path := ProjectSettings.globalize_path(SAVE_PATH)
+    if FileAccess.file_exists(SAVE_PATH):
+        DirAccess.remove_absolute(save_absolute_path)
     get_tree().reload_current_scene()
+
+
+func _save_game() -> void:
+    if not is_instance_valid(player) or not chapter_started:
+        return
+    var config := ConfigFile.new()
+    config.set_value("game", "version", 1)
+    config.set_value("game", "chapter_started", chapter_started)
+    config.set_value("game", "player_position", player.global_position)
+    config.set_value("game", "player_health", player_health)
+    config.set_value("game", "ammo", ammo)
+    config.set_value("game", "batteries", batteries)
+    config.set_value("game", "clues_found", clues_found)
+    config.set_value("game", "evidence_log", evidence_log)
+    config.set_value("game", "collected_clue_ids", collected_clue_ids)
+    config.set_value("game", "collected_pickups", collected_pickups)
+    config.set_value("game", "flashlight_on", flashlight_on)
+    config.set_value("game", "enemy_active", enemy_active)
+    config.set_value("game", "enemy_health", enemy_health)
+    if is_instance_valid(enemy):
+        config.set_value("game", "enemy_position", enemy.global_position)
+        config.set_value("game", "enemy_target_position", enemy_target_position)
+    if is_instance_valid(campaign_manager) and campaign_manager.has_method("get_save_data"):
+        config.set_value("campaign", "state", campaign_manager.call("get_save_data"))
+    var error := config.save(SAVE_PATH)
+    if error != OK:
+        push_warning("BLACK FOG save failed: %s" % error)
+
+
+func _load_game() -> void:
+    if not FileAccess.file_exists(SAVE_PATH):
+        return
+    var config := ConfigFile.new()
+    var error := config.load(SAVE_PATH)
+    if error != OK:
+        push_warning("BLACK FOG save could not be loaded: %s" % error)
+        return
+    if int(config.get_value("game", "version", 0)) != 1:
+        push_warning("BLACK FOG save version is not supported.")
+        return
+    chapter_started = bool(config.get_value("game", "chapter_started", false))
+    player_health = clampf(float(config.get_value("game", "player_health", 100.0)), 1.0, 100.0)
+    ammo = maxi(0, int(config.get_value("game", "ammo", 12)))
+    batteries = maxi(0, int(config.get_value("game", "batteries", 2)))
+    clues_found = clampi(int(config.get_value("game", "clues_found", 0)), 0, CLUE_TOTAL)
+    flashlight_on = bool(config.get_value("game", "flashlight_on", true))
+    flashlight.visible = flashlight_on
+    enemy_active = bool(config.get_value("game", "enemy_active", false))
+    enemy_health = maxi(1, int(config.get_value("game", "enemy_health", 4)))
+    enemy_target_position = config.get_value("game", "enemy_target_position", Vector3.ZERO)
+    var saved_position: Variant = config.get_value("game", "player_position", player.global_position)
+    if saved_position is Vector3:
+        player.global_position = saved_position
+    var saved_enemy_position: Variant = config.get_value("game", "enemy_position", enemy.global_position)
+    if saved_enemy_position is Vector3:
+        enemy.global_position = saved_enemy_position
+    enemy.visible = enemy_active
+    collected_clue_ids.clear()
+    for clue_id in config.get_value("game", "collected_clue_ids", []):
+        collected_clue_ids.append(str(clue_id))
+    for i in range(clue_nodes.size() - 1, -1, -1):
+        if collected_clue_ids.has(str(clue_nodes[i].name)):
+            clue_nodes[i].queue_free()
+            clue_nodes.remove_at(i)
+            clue_data.remove_at(i)
+    collected_pickups.clear()
+    for pickup_id in config.get_value("game", "collected_pickups", []):
+        collected_pickups.append(str(pickup_id))
+    for i in range(pickup_nodes.size() - 1, -1, -1):
+        if collected_pickups.has(str(pickup_nodes[i].name)):
+            pickup_nodes[i].queue_free()
+            pickup_nodes.remove_at(i)
+    evidence_log.clear()
+    for entry in config.get_value("game", "evidence_log", []):
+        evidence_log.append(str(entry))
+    if is_instance_valid(campaign_manager) and campaign_manager.has_method("restore_save_data"):
+        campaign_manager.call("restore_save_data", config.get_value("campaign", "state", {}))
+    _update_stats()
+    print("SAVE AUDIT: checkpoint restored; clues=", clues_found, " evidence=", evidence_log.size(), " room=", campaign_manager.get("current_room") if is_instance_valid(campaign_manager) else "")
+
 
 func _set_message(text_value: String) -> void:
     if message_label:
@@ -899,6 +987,9 @@ func _interact() -> void:
     if nearby_pickup and is_instance_valid(nearby_pickup):
         _play_hero_action("PickUp")
         var label: String=nearby_pickup.get_meta("pickup_label","مورد")
+        var pickup_id := str(nearby_pickup.name)
+        if not collected_pickups.has(pickup_id):
+            collected_pickups.append(pickup_id)
         if label=="بطارية":
             batteries+=1
             _set_message("التقطت بطارية احتياطية. يمكنك استعادة طاقة المصباح.")
@@ -909,12 +1000,16 @@ func _interact() -> void:
         nearby_pickup.queue_free()
         nearby_pickup=null
         _update_stats()
+        _save_game()
         return
     if nearby_clue and is_instance_valid(nearby_clue):
         _play_hero_action("Interact")
         var idx := clue_nodes.find(nearby_clue)
         if idx<0: return
         var data: Dictionary=clue_data[idx]
+        var clue_id := str(nearby_clue.name)
+        if not collected_clue_ids.has(clue_id):
+            collected_clue_ids.append(clue_id)
         evidence_log.append(str(data["name"])+": "+str(data["text"]))
         _set_message(str(data["text"]))
         clue_nodes[idx].queue_free()
@@ -933,6 +1028,7 @@ func _interact() -> void:
             objective_label.text="المهمة: ادخل مستشفى سانت ماري"
             _set_message("لديك كل الأدلة. اتجه إلى المستشفى عند الطرف الشرقي.")
         _update_stats()
+        _save_game()
         return
     if campaign_manager == null and clues_found==CLUE_TOTAL and player.global_position.distance_to(Vector3(38,0,35))<9.0:
         _finish_chapter()
