@@ -16,8 +16,9 @@
     "bottom": "trousers",
     "shoes": "oxfords",
     "accessories": [
-      "police_badge",
-      "police_nameplate"
-    ]
+      "earpiece",
+      "sunglasses"
+    ],
+    "outfitTint": "#263445"
   }
 }
