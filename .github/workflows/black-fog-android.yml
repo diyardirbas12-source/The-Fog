@@ -209,6 +209,36 @@ jobs:
               echo "Unsupported glTF extension in $asset"; exit 1
             fi
           done < <(find black_fog/assets -type f -name '*.glb' -print0)
+          cat > scripts/convert-polyhaven.mjs <<'EOF'
+          import { NodeIO } from '@gltf-transform/core';
+          import { EXTMeshoptCompression, KHRONOS_EXTENSIONS } from '@gltf-transform/extensions';
+          import { dequantize, simplify } from '@gltf-transform/functions';
+          import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
+          const [input, output, ratioText] = process.argv.slice(2);
+          const ratio = Number(ratioText || 0);
+          await MeshoptDecoder.ready;
+          await MeshoptSimplifier.ready;
+          const io = new NodeIO().registerExtensions([...KHRONOS_EXTENSIONS, EXTMeshoptCompression]).registerDependencies({'meshopt.decoder': MeshoptDecoder});
+          const doc = await io.read(input);
+          await doc.transform(dequantize());
+          if (ratio > 0) await doc.transform(simplify({simplifier: MeshoptSimplifier, ratio, error: 0.001}));
+          for (const ext of doc.getRoot().listExtensionsUsed()) if (ext.extensionName === 'EXT_meshopt_compression') ext.dispose();
+          await io.write(output, doc);
+          EOF
+          convert_polyhaven() {
+            local slug="$1"
+            local ratio="$2"
+            local source
+            source="$(find "black_fog/assets/polyhaven/$slug" -maxdepth 1 -type f -name '*.gltf' -print -quit)"
+            test -n "$source"
+            node scripts/convert-polyhaven.mjs "$source" "black_fog/assets/$slug.glb" "$ratio"
+            test "$(head -c 4 "black_fog/assets/$slug.glb")" = "glTF"
+            echo "POLY HAVEN GLB READY: $slug ($(du -h "black_fog/assets/$slug.glb" | cut -f1))"
+          }
+          convert_polyhaven modular_factory_facade 0
+          convert_polyhaven modular_urban_apartments_facade 0
+          # Decimate the scanned broadleaf tree for Android while preserving its PBR textures.
+          convert_polyhaven tree_small_02 0.003
           find black_fog/assets -type f -name '*.glb' -print0 | sort -z | xargs -0 sha256sum > black_fog/assets/SHA256SUMS.txt
 
       - name: Set up Java and Android SDK
