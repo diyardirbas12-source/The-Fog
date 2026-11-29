@@ -260,6 +260,19 @@ jobs:
           python3 black_fog/scripts/audit_glb_assets.py | tee character-creature-audit.txt
           cat character-creature-audit.txt >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Validate Other Town and Hall story progression
+        shell: bash
+        run: |
+          set -euo pipefail
+          campaign="black_fog/scripts/campaign_expansion.gd"
+          grep -Fq '"other_town": Vector3(850, 0, 0)' "$campaign"
+          grep -Fq '_build_room("other_town", 7)' "$campaign"
+          grep -Fq '"hall_confrontation"' "$campaign"
+          grep -Fq 'func _spawn_hall_projection' "$campaign"
+          grep -Fq 'hall_confrontation_done' "$campaign"
+          grep -Fq '"enter_room014": return current_room == "other_town" and other_town_done' "$campaign"
+          echo "Other Town and Hall progression gate passed."
+          
       - name: Prepare Android signing
         id: signing
         shell: bash
