@@ -227,7 +227,12 @@ jobs:
           grep -Fq 'hit.get("collider") == enemy' black_fog/scripts/game.gd
           grep -Fq '"crouch":false' black_fog/scripts/game.gd
           grep -Fq '"crouch":' black_fog/scripts/game.gd
-          echo "Campaign validation passed: seven interiors, nested room navigation, puzzle gates, four endings, stealth, perception, attack telegraphing and line-of-sight combat are present."
+          grep -Fq 'player_collision_shape = capsule' black_fog/scripts/game.gd
+          grep -Fq 'capsule_shape.height = 1.16 if crouching else 1.8' black_fog/scripts/game.gd
+          grep -Fq 'camera_pivot.position.y = move_toward' black_fog/scripts/game.gd
+          grep -Fq '0.68 if player_is_crouched else 1.1' black_fog/scripts/game.gd
+          grep -Fq 'camera.global_position + (-camera.global_transform.basis.z * 28.0)' black_fog/scripts/game.gd
+          echo "Campaign validation passed: seven interiors, nested room navigation, puzzle gates, four endings, physical crouch, reduced crouch visibility, reticle-based combat and perception are present."
           test -s black_fog/scripts/enemy_navigation.gd
           grep -Fq 'const EnemyNavigation = preload("res://scripts/enemy_navigation.gd")' black_fog/scripts/game.gd
           grep -Fq 'EnemyNavigation.steer(get_world_3d(), enemy, enemy_target_position, player)' black_fog/scripts/game.gd
