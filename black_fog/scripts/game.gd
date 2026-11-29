@@ -792,6 +792,60 @@ func _build_menus() -> void:
     add_child(layer)
     title_overlay=_make_overlay(layer)
     _menu_panel(title_overlay,"BLACK FOG","غرايفن، 2009. بلدة اختفت من الخرائط. رسالة من أختك الميتة تقودك إلى مستشفى سانت ماري. ابحث عن الأدلة، حافظ على ذخيرتك، ولا تثق بكل صوت تسمعه في الضباب.","ابدأ اللعبة",Callable(self,"_start_game"))
+    var title_panel := title_overlay.get_child(0) as PanelContainer
+    if title_panel != null:
+        title_panel.offset_top = -225
+        title_panel.offset_bottom = 225
+        var title_column := title_panel.get_child(0) as VBoxContainer
+        if title_column != null:
+            var credits_button := Button.new()
+            credits_button.text = "اعتمادات الأصول والتراخيص"
+            credits_button.custom_minimum_size = Vector2(230,52)
+            credits_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+            title_column.add_child(credits_button)
+            var credits_overlay := _make_overlay(layer)
+            credits_overlay.visible = false
+            var credits_panel := PanelContainer.new()
+            credits_panel.anchor_left = 0.5
+            credits_panel.anchor_top = 0.5
+            credits_panel.anchor_right = 0.5
+            credits_panel.anchor_bottom = 0.5
+            credits_panel.offset_left = -360
+            credits_panel.offset_top = -310
+            credits_panel.offset_right = 360
+            credits_panel.offset_bottom = 310
+            credits_overlay.add_child(credits_panel)
+            var credits_column := VBoxContainer.new()
+            credits_column.add_theme_constant_override("separation", 14)
+            credits_panel.add_child(credits_column)
+            var credits_heading := Label.new()
+            credits_heading.text = "اعتمادات الأصول والتراخيص"
+            credits_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+            credits_heading.add_theme_font_size_override("font_size", 25)
+            credits_column.add_child(credits_heading)
+            var credits_scroll := ScrollContainer.new()
+            credits_scroll.custom_minimum_size = Vector2(650, 485)
+            credits_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+            credits_column.add_child(credits_scroll)
+            var credits_text := Label.new()
+            credits_text.text = FileAccess.get_file_as_string("res://ASSET_CREDITS.txt")
+            credits_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+            credits_text.custom_minimum_size = Vector2(620, 0)
+            credits_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            credits_scroll.add_child(credits_text)
+            var credits_back := Button.new()
+            credits_back.text = "العودة"
+            credits_back.custom_minimum_size = Vector2(180, 48)
+            credits_back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+            credits_back.pressed.connect(func():
+                credits_overlay.visible = false
+                title_overlay.visible = true
+            )
+            credits_column.add_child(credits_back)
+            credits_button.pressed.connect(func():
+                title_overlay.visible = false
+                credits_overlay.visible = true
+            )
     pause_overlay=_make_overlay(layer)
     pause_overlay.visible=false
     _menu_panel(pause_overlay,"توقف مؤقت","يمكنك متابعة التحقيق أو إعادة الفصل من البداية.","متابعة",Callable(self,"_resume_game"))
