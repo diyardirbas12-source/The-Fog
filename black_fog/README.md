@@ -5,7 +5,7 @@ A separate Godot 4.3 project based on the original story "الضباب الأس�
 ## Target
 - Android ARM64, landscape, Godot 4.3 / Forward Mobile on Android; Forward+ for desktop validation.
 - Third-person exploration, flashlight, sprint, evidence journal, limited ammunition, mobile controls and Arabic story text.
-- Campaign route: Graven exterior → Police Station → abandoned Metro → St. Mary Hospital → HELIOS facility → Level Seven reconstructed family home → Room 014 neural interface.
+- Campaign route: Graven exterior → Police Station → abandoned Metro → St. Mary Hospital → HELIOS facility → Level Seven reconstructed family home → Nightmare Corridor → Room 014 neural interface.
 - Puzzle gates: police records, metro switch sequence A-C-B, patient archive evidence check, and HELIOS relay sequence 001-014-2009.
 - Extended story chapters: Level Seven, the reconstructed family home, and Room 014, Emily's neural interface.
 - Expanded environment pass: seamless procedural grime on concrete surfaces, faded lane markings, curbs, storm drains, mobile-scaled rain and distant lightning flashes.
@@ -44,13 +44,17 @@ The HELIOS memory core now opens two additional explorable interiors. Level Seve
 The Android build now packages 2K PBR maps for asphalt (Road001), weathered concrete (Concrete049), and family-home wood flooring (WoodFloor051), including color, OpenGL normal and roughness maps. These source materials are released by ambientCG under CC0, so they can be used and redistributed without attribution. Texture downloads are part of the reproducible CI build and increase the APK size.
 
 
+## Nightmare Corridor chapter
+
+A seventh explorable interior now sits between Level Seven and Room 014. Its red-lit corridor uses broken memory arches, exposed conduits and fractured mirror props. Three echo terminals must be activated in the order Emily (E) → Adam (A) → 014 before the Room 014 gate opens. The corridor is an authored procedural layout, not a fully modeled surreal environment.
+
 ## Stealth and combat update
 
 The player can toggle crouch from the on-screen **تسلل** control (or hold Ctrl on desktop). Crouching reduces movement speed and suppresses movement-noise detection. Walking creates a short-range sound stimulus; sprinting creates a longer-range stimulus. The Hollow uses a forward field of view and a ray test against level geometry; an active flashlight makes Adam easier to detect. After losing sight or reaching a sound source, the creature searches briefly before dropping alert. Melee attacks now telegraph before applying damage, allowing the player to retreat. Firearm hits are checked against physical line of sight so walls can block shots.
 
 ## Current limitations
 
-- The six interiors are still assembled from procedural geometry and props; the project does not yet contain a complete set of bespoke, scanned architectural assets.
+- The seven interiors are still assembled from procedural geometry and props; the project does not yet contain a complete set of bespoke, scanned architectural assets.
 - Narrative scenes use in-engine text overlays and camera movement, not full character performance capture or voice acting.
 - The enemy uses direct movement and a single-creature encounter model; no navigation mesh, multi-enemy director, or advanced cover-search system is implemented.
 - CI validates import, script parsing, runtime startup, feature markers and Android export. It does not certify performance on a physical Android handset.
