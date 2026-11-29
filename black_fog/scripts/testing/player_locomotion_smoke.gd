@@ -51,32 +51,48 @@ func _run_locomotion_test() -> void:
         quit(1)
         return
     var leg_bones: Array[int] = []
+    var arm_bones: Array[int] = []
+    var hand_bones: Array[int] = []
     for bone_index in range(skeleton.get_bone_count()):
-        var bone_name := skeleton.get_bone_name(bone_index).to_lower()
+        var bone_name := skeleton.get_bone_name(bone_index).to_lower().replace("_", "").replace("-", "")
         if bone_name.contains("leg") or bone_name.contains("thigh") or bone_name.contains("calf") or bone_name.contains("foot"):
             leg_bones.append(bone_index)
-    if leg_bones.is_empty():
-        push_error("PLAYER LOCOMOTION TEST: no leg/foot bones were found in the hero rig")
+        if bone_name.contains("upperarm") or bone_name.contains("lowerarm") or bone_name.contains("forearm") or bone_name.ends_with("arm"):
+            arm_bones.append(bone_index)
+        if bone_name.contains("hand") or bone_name.contains("wrist"):
+            hand_bones.append(bone_index)
+    if leg_bones.is_empty() or arm_bones.is_empty() or hand_bones.is_empty():
+        push_error("PLAYER LOCOMOTION TEST: rig must contain leg, arm and hand bones; legs=%s arms=%s hands=%s" % [leg_bones.size(), arm_bones.size(), hand_bones.size()])
         quit(1)
         return
     var initial_leg_pose: Array[Quaternion] = []
+    var initial_arm_pose: Array[Quaternion] = []
+    var initial_hand_pose: Array[Quaternion] = []
     for bone_index in leg_bones:
         initial_leg_pose.append(skeleton.get_bone_pose_rotation(bone_index))
-    for frame in range(24):
+    for bone_index in arm_bones:
+        initial_arm_pose.append(skeleton.get_bone_pose_rotation(bone_index))
+    for bone_index in hand_bones:
+        initial_hand_pose.append(skeleton.get_bone_pose_rotation(bone_index))
+    for frame in range(30):
         await physics_frame
-    var leg_pose_changed := false
-    for i in range(leg_bones.size()):
-        var current_rotation: Quaternion = skeleton.get_bone_pose_rotation(leg_bones[i])
-        if initial_leg_pose[i].angle_to(current_rotation) > 0.01:
-            leg_pose_changed = true
-            break
-    if not leg_pose_changed:
-        push_error("PLAYER LOCOMOTION TEST: leg/foot bones did not animate during movement")
+    var leg_pose_changed := _any_bone_pose_changed(skeleton, leg_bones, initial_leg_pose)
+    var arm_pose_changed := _any_bone_pose_changed(skeleton, arm_bones, initial_arm_pose)
+    var hand_pose_changed := _any_bone_pose_changed(skeleton, hand_bones, initial_hand_pose)
+    if not leg_pose_changed or not arm_pose_changed or not hand_pose_changed:
+        push_error("PLAYER LOCOMOTION TEST: expected leg, arm and hand animation; legs=%s arms=%s hands=%s" % [leg_pose_changed, arm_pose_changed, hand_pose_changed])
         quit(1)
         return
     game.touch_actions["forward"] = false
-    print("PLAYER LOCOMOTION AUDIT: moved=true distance=", snappedf(travelled, 0.01), " walk_clip=", game.hero_walk_clip, " looping=true playing=true leg_bones_moving=true")
+    print("PLAYER LOCOMOTION AUDIT: moved=true distance=", snappedf(travelled, 0.01), " walk_clip=", game.hero_walk_clip, " looping=true playing=true leg_bones_moving=true arm_bones_moving=true hand_bones_moving=true")
     quit()
+
+func _any_bone_pose_changed(skeleton: Skeleton3D, bone_indices: Array[int], initial_pose: Array[Quaternion]) -> bool:
+    for i in range(bone_indices.size()):
+        var current_rotation: Quaternion = skeleton.get_bone_pose_rotation(bone_indices[i])
+        if initial_pose[i].angle_to(current_rotation) > 0.01:
+            return true
+    return false
 
 func _find_skeleton(node: Node) -> Skeleton3D:
     if node is Skeleton3D:
