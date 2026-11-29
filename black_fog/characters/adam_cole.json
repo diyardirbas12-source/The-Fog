@@ -7,8 +7,16 @@
     "name": "Adam Cole",
     "ageYears": 32,
     "gender": 1,
-    "hairTint": "#211b18",
+    "hairTint": "#c4a878",
     "expression": "determined",
-    "seed": 14032
+    "seed": 14032,
+    "top": "techwear_jacket",
+    "jacket": "none",
+    "bottom": "trousers",
+    "shoes": "shoes02",
+    "accessories": [
+      "belt"
+    ],
+    "outfitTint": "#332c28"
   }
 }
