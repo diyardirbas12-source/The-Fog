@@ -389,7 +389,7 @@ func _configure_hero_animations(root: Node) -> void:
         var lower := clip.to_lower()
         var normalized := _normalize_animation_name(str(clip))
         # Adam carries a pistol, so prefer the matching armed locomotion set.
-        if normalized == "pistolidle":
+        if normalized.begins_with("pistolidle"):
             hero_idle_clip = clip
         elif hero_idle_clip == "" and lower == "idle":
             hero_idle_clip = clip
