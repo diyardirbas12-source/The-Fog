@@ -2,12 +2,13 @@
   "$schema": "https://ara3dgen.com/schemas/character.v1.json",
   "kind": "ara-character",
   "version": 1,
-  "preset": "The Soldier",
+  "preset": "The Nurse",
   "params": {
     "name": "Emily Cole",
     "ageYears": 23,
     "gender": 0,
     "hairTint": "#241a16",
-    "expression": "neutral"
+    "expression": "worried",
+    "seed": 14023
   }
 }
