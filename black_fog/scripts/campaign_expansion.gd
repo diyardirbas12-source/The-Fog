@@ -54,11 +54,13 @@ var cinematic_count := 0
 var cinematic_camera: Camera3D
 var camera_position_before := Vector3.ZERO
 var camera_rotation_before := Vector3.ZERO
+var surface_noise_texture: NoiseTexture2D
 
 func setup(owner_game: Node) -> void:
     game = owner_game
     player = game.get("player") as CharacterBody3D
     process_mode = Node.PROCESS_MODE_ALWAYS
+    _create_surface_texture()
     _build_all_interiors()
     _build_interactions()
     _build_ui()
@@ -83,6 +85,23 @@ func _process(_delta: float) -> void:
         var legacy_button := game.get("interact_button") as Button
         if is_instance_valid(legacy_button):
             legacy_button.visible = false
+
+func _create_surface_texture() -> void:
+    var noise := FastNoiseLite.new()
+    noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+    noise.frequency = 0.035
+    noise.fractal_octaves = 4
+    noise.fractal_lacunarity = 2.1
+    noise.fractal_gain = 0.48
+    var ramp := Gradient.new()
+    ramp.set_color(0, Color(0.52, 0.52, 0.52))
+    ramp.set_color(1, Color(1.0, 1.0, 1.0))
+    surface_noise_texture = NoiseTexture2D.new()
+    surface_noise_texture.width = 256
+    surface_noise_texture.height = 256
+    surface_noise_texture.seamless = true
+    surface_noise_texture.noise = noise
+    surface_noise_texture.color_ramp = ramp
 
 func _build_all_interiors() -> void:
     _build_room("police", 0)
@@ -201,7 +220,12 @@ func _solid_box(parent: Node3D, title: String, pos: Vector3, dimensions: Vector3
     visual.position = pos
     var material := StandardMaterial3D.new()
     material.albedo_color = tint
-    material.roughness = 0.88
+    material.roughness = 0.91
+    # A shared seamless noise map breaks up flat, perfectly clean concrete and painted walls.
+    var surface_name := title.to_lower()
+    if surface_noise_texture != null and (surface_name.contains("wall") or surface_name.contains("floor") or surface_name.contains("concrete") or surface_name.contains("pipe") or surface_name.contains("ceiling")):
+        material.albedo_texture = surface_noise_texture
+        material.uv1_scale = Vector3(3.2, 3.2, 3.2)
     visual.material_override = material
     parent.add_child(visual)
     if collision:
