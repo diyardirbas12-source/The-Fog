@@ -143,7 +143,16 @@ jobs:
           grep -q "HERO MODEL LOADED" black-fog-runtime.log
           grep -q "HERO ANIMATION AUDIT:" black-fog-runtime.log
           grep -q "idle=idle walk=walk run=run" black-fog-runtime.log
+          grep -q "tree=true" black-fog-runtime.log
           grep -q "MODEL GEOMETRY VERIFIED" black-fog-runtime.log
+          # Launch the isolated material/lighting scene using the same renderer as Android.
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --path black_fog res://scenes/testing/lookdev_test.tscn --quit-after 4 2>&1 | tee black-fog-lookdev.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource|ERROR:" black-fog-lookdev.log; then
+            echo "LookDev scene emitted an engine/script error."
+            exit 1
+          fi
+          grep -q "LOOKDEV AUDIT: environment=true calibration_spheres=4 renderer=GL_COMPATIBILITY" black-fog-lookdev.log
+          grep -q "LOOKDEV HERO AUDIT: skeletons=" black-fog-lookdev.log
           grep -q "PBR AUDIT: concrete=true wood=true" black-fog-runtime.log
           grep -q "PBR AUDIT: road color=true normal=true roughness=true" black-fog-runtime.log
           grep -Eq "ASSET AUDIT: houses=([6-9]|[1-9][0-9]+)" black-fog-runtime.log
