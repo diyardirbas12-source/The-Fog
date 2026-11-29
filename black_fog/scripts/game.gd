@@ -1014,7 +1014,7 @@ func _update_enemy(delta: float) -> void:
         enemy.look_at(Vector3(enemy_target_position.x,enemy.global_position.y,enemy_target_position.z),Vector3.UP)
         enemy.velocity.y-=18.0*delta
         enemy.move_and_slide()
-    elif enemy_investigate_timer>0.0 or enemy_search_clock<=0.0:
+    elif enemy_investigate_timer>0.0:
         enemy_investigate_timer=0.0
         enemy_search_clock=3.2
         enemy_search_phase=0.0
