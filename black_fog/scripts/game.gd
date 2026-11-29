@@ -411,7 +411,7 @@ func _configure_hero_animations(root: Node) -> void:
     if hero_idle_clip != "":
         hero_animator.play(hero_idle_clip)
     _build_hero_animation_tree()
-    print("HERO ANIMATION AUDIT: clips=", clips, " idle=", hero_idle_clip, " walk=", hero_walk_clip, " run=", hero_run_clip, " tree=", is_instance_valid(hero_animation_tree))
+    print("HERO ANIMATION AUDIT: clips=", clips, " idle=", hero_idle_clip.to_lower(), " walk=", hero_walk_clip.to_lower(), " run=", hero_run_clip.to_lower(), " tree=", is_instance_valid(hero_animation_tree))
 
 func _build_hero_animation_tree() -> void:
     if not is_instance_valid(hero_animator):
