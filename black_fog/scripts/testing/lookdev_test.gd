@@ -140,7 +140,6 @@ func _load_cast_and_creatures() -> void:
         if model == null:
             continue
         model.position = Vector3(character_positions[i], 0.0, 0.0)
-        model.rotation.y = PI
         add_child(model)
         _play_idle(model)
         var skeletons := _count_skeletons(model)
@@ -157,7 +156,6 @@ func _load_cast_and_creatures() -> void:
         if model == null:
             continue
         model.position = Vector3(creature_positions[i], 0.0, -5.2)
-        model.rotation.y = PI
         add_child(model)
         _play_idle(model)
         var skeletons := _count_skeletons(model)
