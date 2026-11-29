@@ -272,25 +272,14 @@ jobs:
               "keystore/release_user": alias,
               "keystore/release_password": password,
           }
+          lines = content.splitlines()
           for key, value in values.items():
-              import re
-              content, count = re.subn(
-                  rf'^{re.escape(key)}=.*
-      - name: Upload BLACK FOG APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: BLACK-FOG-Android-APK
-          path: black_fog/build/BlackFog.apk
-          if-no-files-found: error
-          retention-days: 30
-,
-                  f'{key}={json.dumps(value)}',
-                  content,
-                  flags=re.MULTILINE,
-              )
-              if count != 1:
-                  raise SystemExit(f"Expected one export setting for {key}, found {count}")
-          preset.write_text(content)
+              prefix = key + "="
+              matches = [index for index, line in enumerate(lines) if line.startswith(prefix)]
+              if len(matches) != 1:
+                  raise SystemExit(f"Expected one export setting for {key}, found {len(matches)}")
+              lines[matches[0]] = prefix + json.dumps(value)
+          preset.write_text("\n".join(lines) + "\n")
           PY
             echo "release=true" >> "$GITHUB_OUTPUT"
             echo "Release signing key validated and configured."
