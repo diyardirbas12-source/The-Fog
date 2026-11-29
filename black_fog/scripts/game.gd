@@ -493,6 +493,13 @@ func _configure_hero_animations(root: Node) -> void:
         hero_walk_clip = hero_run_clip if hero_run_clip != "" else hero_idle_clip
     if hero_run_clip == "":
         hero_run_clip = hero_walk_clip
+    # Locomotion clips must loop; imported GLB clips often arrive as one-shots.
+    # Without this, Adam's legs complete one cycle and freeze while the body keeps moving.
+    for locomotion_clip in [hero_idle_clip, hero_walk_clip, hero_run_clip]:
+        if locomotion_clip != "":
+            var locomotion_animation := hero_animator.get_animation(locomotion_clip)
+            if locomotion_animation != null:
+                locomotion_animation.loop_mode = Animation.LOOP_LINEAR
     hero_current_clip = hero_idle_clip
     if hero_idle_clip != "":
         hero_animator.play(hero_idle_clip)
