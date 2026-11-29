@@ -1,4 +1,5 @@
 extends RefCounted
+class_name EnemyNavigation
 
 # Lightweight steering for the existing creature controller.
 # Uses short physics probes instead of requiring a baked NavigationMesh,
