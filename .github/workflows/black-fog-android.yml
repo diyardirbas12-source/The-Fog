@@ -64,6 +64,8 @@ jobs:
           curl -fL --retry 3 "https://vinish-models.pages.dev/computers/desktop-computer-set.glb" -o black_fog/assets/props/desktop_computer_set.glb
           curl -fL --retry 3 "https://models.vinish.dev/furniture/office-desk.glb" -o black_fog/assets/props/office_desk.glb
           curl -fL --retry 3 "https://models.vinish.dev/furniture/office-chair.glb" -o black_fog/assets/props/office_chair.glb
+          curl -fL --retry 3 "https://vinish-models.pages.dev/doors/fire-exit-doors.glb" -o black_fog/assets/props/fire_exit_doors.glb
+          curl -fL --retry 3 "https://vinish-models.pages.dev/doors/steel-security-door.glb" -o black_fog/assets/props/steel_security_door.glb
           while IFS= read -r -d '' asset; do
             test -s "$asset"
             test "$(head -c 4 "$asset")" = "glTF"
