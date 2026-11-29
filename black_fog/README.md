@@ -8,6 +8,8 @@ A separate Godot 4.3 project based on the original story "الضباب الأس�
 - Campaign route: Graven exterior → Police Station → abandoned Metro → St. Mary Hospital → HELIOS facility → Level Seven reconstructed family home → Room 014 neural interface.
 - Puzzle gates: police records, metro switch sequence A-C-B, patient archive evidence check, and HELIOS relay sequence 001-014-2009.
 - Extended story chapters: Level Seven, the reconstructed family home, and Room 014, Emily's neural interface.
+- Expanded environment pass: seamless procedural grime on concrete surfaces, faded lane markings, curbs, storm drains, mobile-scaled rain and distant lightning flashes.
+- Six distinct interior dress passes with room-specific hospital equipment, police records furniture, metro platform props, family-home furniture and neural interface beds.
 - Four finale choices: RESTORE, PURGE, TRANSFER, and SEPARATE.
 - Enemy awareness includes line-of-sight checks and investigation of the last known player position.
 
