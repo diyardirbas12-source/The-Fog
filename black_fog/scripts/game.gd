@@ -578,10 +578,13 @@ func _update_hero_animation(is_moving: bool, is_running: bool) -> void:
         desired = hero_run_clip if is_running else hero_walk_clip
     if desired == "":
         return
-    if desired != hero_current_clip:
-        hero_animator.play(desired, 0.22)
+    var locomotion_animation := hero_animator.get_animation(desired)
+    if locomotion_animation != null:
+        locomotion_animation.loop_mode = Animation.LOOP_LINEAR
+    if desired != hero_current_clip or not hero_animator.is_playing():
+        hero_animator.play(desired, 0.18)
         hero_current_clip = desired
-    hero_animator.speed_scale = 1.12 if is_running else (0.82 if is_moving else 1.0)
+    hero_animator.speed_scale = 1.12 if is_running else (0.92 if is_moving else 1.0)
 
 func _play_hero_action(action_name: String) -> void:
     if not is_instance_valid(hero_animator):
