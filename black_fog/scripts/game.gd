@@ -1320,8 +1320,6 @@ func _interact() -> void:
         _update_stats()
         _save_game()
         return
-    if campaign_manager == null and clues_found==CLUE_TOTAL and player.global_position.distance_to(Vector3(38,0,35))<9.0:
-        _finish_chapter()
 
 func _shoot() -> void:
     if ammo<=0:
