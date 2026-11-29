@@ -35,3 +35,8 @@ These are procedural Godot 4.3 effects designed for the GL Compatibility rendere
 ## Extended story chapters
 
 The HELIOS memory core now opens two additional explorable interiors. Level Seven reconstructs Adam's family home and reveals that Subject 001 is his original body while the playable Adam is a memory reconstruction. Room 014 exposes Dr. Victor Hall's confession and Emily's repeated memory copies. The final choice is locked until both story records are examined. These are new procedural narrative spaces, not photogrammetric environments or fully motion-captured cinematics.
+
+
+## PBR texture assets
+
+The Android build now packages 2K PBR maps for asphalt (Road001), weathered concrete (Concrete049), and family-home wood flooring (WoodFloor051), including color, OpenGL normal and roughness maps. These source materials are released by ambientCG under CC0, so they can be used and redistributed without attribution. Texture downloads are part of the reproducible CI build and increase the APK size.
