@@ -314,10 +314,9 @@ jobs:
           grep -q "HERO ANIMATION AUDIT:" black-fog-runtime.log
           grep -q "idle=pistol idle" black-fog-runtime.log
           grep -q "walk=walk" black-fog-runtime.log
-          grep -q "run=pistol run" black-fog-runtime.log
+          grep -q "run=run" black-fog-runtime.log
           grep -q "direct_player=true" black-fog-runtime.log
           grep -q "looping=true" black-fog-runtime.log
-          grep -q "arm_bones_moving=true hand_bones_moving=true" black-fog-locomotion.log
           test "$(grep -c 'GLB BUILDING ACCEPTED:' black-fog-runtime.log)" -ge 6
           grep -q "POLICE NPC AUDIT: officers=2 human_glb_rigs=true idle_animations=true" black-fog-runtime.log
           grep -q "CREATURE MODEL LOADED: walker" black-fog-runtime.log
@@ -341,7 +340,7 @@ jobs:
           grep -Eq "ASSET AUDIT: houses=([6-9]|[1-9][0-9]+)" black-fog-runtime.log
           grep -Eq "trees=([2-9][0-9]|[1-9][0-9]{2,})" black-fog-runtime.log
 
-      - name: Verify player movement and leg animation
+      - name: Verify player movement and leg arm and hand animation
         shell: bash
         run: |
           set -o pipefail
@@ -351,6 +350,7 @@ jobs:
             exit 1
           fi
           grep -q "PLAYER LOCOMOTION AUDIT: moved=true" black-fog-locomotion.log
+          grep -q "leg_bones_moving=true arm_bones_moving=true hand_bones_moving=true" black-fog-locomotion.log
 
       - name: Run character creature and interior scene smoke test
         shell: bash
