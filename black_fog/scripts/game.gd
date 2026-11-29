@@ -16,6 +16,11 @@ var camera: Camera3D
 var flashlight: SpotLight3D
 var enemy: CharacterBody3D
 var enemy_active := false
+var enemy_models: Dictionary = {}
+var enemy_animators: Dictionary = {}
+var enemy_animator: AnimationPlayer
+var enemy_current_clip := ""
+var enemy_variant := ""
 var enemy_health := 4
 var enemy_attack_clock := 0.0
 var enemy_attack_windup := 0.0
@@ -327,18 +332,18 @@ func _build_player() -> void:
     player.add_child(capsule)
     player_collision_shape = capsule
     var hero: Node3D
-    if DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/hero_casual_man.glb"):
-        var packed := load("res://assets/hero_casual_man.glb") as PackedScene
+    if DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/characters/adam_cole.glb"):
+        var packed := load("res://assets/characters/adam_cole.glb") as PackedScene
         if packed:
             hero=packed.instantiate() as Node3D
             if hero:
                 _remove_empty_mesh_instances(hero)
-                hero.scale=Vector3.ONE*0.01
+                hero.scale=Vector3.ONE
                 hero.position.y=0.0
                 player.add_child(hero)
                 hero_model = hero
                 _configure_hero_animations(hero)
-                print("HERO MODEL LOADED")
+                print("HERO MODEL LOADED: Ara 3D Gen Adam Cole, real-scale GLB")
     if hero==null:
         var body := MeshInstance3D.new()
         var body_mesh := CapsuleMesh.new()
@@ -474,6 +479,13 @@ func _play_hero_action(action_name: String) -> void:
             selected = clip
             break
     if selected == "":
+        var wanted := _normalize_animation_name(action_name)
+        for clip in hero_animator.get_animation_list():
+            var normalized := _normalize_animation_name(str(clip))
+            if (wanted == "pickup" and normalized.contains("pickup")) or (wanted == "pistolfire" and (normalized.contains("pistol") and (normalized.contains("fire") or normalized.contains("shoot")))):
+                selected = str(clip)
+                break
+    if selected == "":
         return
     var animation := hero_animator.get_animation(selected)
     if animation == null:
@@ -493,58 +505,92 @@ func _build_enemy() -> void:
     add_child(enemy)
     var capsule := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
-    shape.radius=0.48
-    shape.height=2.2
+    shape.radius=0.43
+    shape.height=2.0
     capsule.shape=shape
-    capsule.position.y=1.1
+    capsule.position.y=1.0
     enemy.add_child(capsule)
-    var model: Node3D
-    if DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/casual_walker_lod0.glb"):
-        var packed := load("res://assets/casual_walker_lod0.glb") as PackedScene
-        if packed:
-            model=packed.instantiate() as Node3D
-            if model:
-                _remove_empty_mesh_instances(model)
-                model.scale=Vector3.ONE*0.012
-                enemy.add_child(model)
-                _darken_model(model)
-                print("MODEL GEOMETRY VERIFIED: res://assets/casual_walker_lod0.glb")
-    if model==null:
-        var torso := MeshInstance3D.new()
-        var torso_mesh := CapsuleMesh.new()
-        torso_mesh.radius=0.43
-        torso_mesh.height=1.9
-        torso.mesh=torso_mesh
-        torso.position.y=1.1
-        torso.material_override=_material(Color(0.025,0.028,0.032))
-        enemy.add_child(torso)
-        var head := MeshInstance3D.new()
-        var head_mesh := SphereMesh.new()
-        head_mesh.radius=0.31
-        head.mesh=head_mesh
-        head.position=Vector3(0,2.2,0)
-        head.material_override=_material(Color(0.012,0.014,0.017))
-        enemy.add_child(head)
-    # Add elongated forearms and hooked claws to break the ordinary human silhouette.
-    for side in [-1.0,1.0]:
-        var arm := MeshInstance3D.new()
-        var arm_mesh := CapsuleMesh.new()
-        arm_mesh.radius=0.16
-        arm_mesh.height=1.55
-        arm.mesh=arm_mesh
-        arm.position=Vector3(side*0.52,1.05,-0.02)
-        arm.rotation_degrees.z=side*17.0
-        arm.material_override=_material(Color(0.018,0.02,0.025))
-        enemy.add_child(arm)
-        var claw := MeshInstance3D.new()
-        var claw_mesh := SphereMesh.new()
-        claw_mesh.radius=0.19
-        claw.mesh=claw_mesh
-        claw.position=Vector3(side*0.68,0.38,-0.03)
-        claw.scale=Vector3(0.8,1.3,0.7)
-        claw.material_override=_material(Color(0.008,0.01,0.014))
-        enemy.add_child(claw)
+    var variants := {
+        "walker":"res://assets/creatures/zombie_walker.glb",
+        "runner":"res://assets/creatures/zombie_runner.glb",
+        "brute":"res://assets/creatures/zombie_brute.glb"
+    }
+    for variant_name in variants:
+        var asset_path: String = variants[variant_name]
+        if not ResourceLoader.exists(asset_path):
+            push_error("CREATURE MODEL MISSING: " + asset_path)
+            continue
+        var packed := load(asset_path) as PackedScene
+        if packed == null:
+            push_error("CREATURE MODEL FAILED TO IMPORT: " + asset_path)
+            continue
+        var model := packed.instantiate() as Node3D
+        if model == null:
+            push_error("CREATURE ROOT IS NOT Node3D: " + asset_path)
+            continue
+        model.name = "Creature_" + variant_name
+        model.scale = Vector3.ONE
+        # The GLBs face +Z; CharacterBody3D.look_at faces -Z.
+        model.rotation.y = PI
+        _remove_empty_mesh_instances(model)
+        enemy.add_child(model)
+        enemy_models[variant_name] = model
+        var animator := _find_animation_player(model)
+        if animator == null:
+            push_error("CREATURE HAS NO AnimationPlayer: " + asset_path)
+        else:
+            enemy_animators[variant_name] = animator
+        model.visible = false
+        print("CREATURE MODEL LOADED: ", variant_name, " meshes=", _count_meshes(model), " clips=", animator.get_animation_list() if animator != null else [])
+    _set_enemy_variant(_enemy_variant_for_clues())
     enemy.visible=false
+    if enemy_models.is_empty():
+        push_error("No rigged creature model could be loaded; refusing to create a capsule monster.")
+
+func _enemy_variant_for_clues() -> String:
+    if clues_found >= 4:
+        return "brute"
+    if clues_found >= 2:
+        return "runner"
+    return "walker"
+
+func _set_enemy_variant(variant_name: String) -> void:
+    if not is_instance_valid(enemy) or not enemy_models.has(variant_name):
+        return
+    for key in enemy_models:
+        var model := enemy_models[key] as Node3D
+        if is_instance_valid(model):
+            model.visible = key == variant_name
+    enemy_variant = variant_name
+    enemy_animator = enemy_animators.get(variant_name) as AnimationPlayer
+    enemy_current_clip = ""
+    _play_enemy_animation("Idle")
+    print("CREATURE VARIANT SELECTED: ", variant_name)
+
+func _normalize_animation_name(value: String) -> String:
+    return value.to_lower().replace("_","").replace(" ","").replace("-","").replace("(","").replace(")","")
+
+func _play_enemy_animation(action_name: String, one_shot: bool = false) -> void:
+    if not is_instance_valid(enemy_animator):
+        return
+    var wanted := _normalize_animation_name(action_name)
+    var selected := ""
+    for clip in enemy_animator.get_animation_list():
+        if _normalize_animation_name(str(clip)) == wanted:
+            selected = str(clip)
+            break
+    if selected == "":
+        return
+    if selected == enemy_current_clip and enemy_animator.is_playing():
+        return
+    var animation := enemy_animator.get_animation(selected)
+    if animation == null:
+        return
+    if one_shot:
+        animation.loop_mode = Animation.LOOP_NONE
+    enemy_animator.speed_scale = 1.0
+    enemy_animator.play(selected, 0.12)
+    enemy_current_clip = selected
 
 func _darken_model(node: Node) -> void:
     for child in node.get_children():
@@ -868,6 +914,7 @@ func _load_game() -> void:
     ammo = maxi(0, int(config.get_value("game", "ammo", 12)))
     batteries = maxi(0, int(config.get_value("game", "batteries", 2)))
     clues_found = clampi(int(config.get_value("game", "clues_found", 0)), 0, CLUE_TOTAL)
+    _set_enemy_variant(_enemy_variant_for_clues())
     flashlight_on = bool(config.get_value("game", "flashlight_on", true))
     flashlight.visible = flashlight_on
     enemy_active = bool(config.get_value("game", "enemy_active", false))
@@ -1017,7 +1064,7 @@ func _update_nearby() -> void:
 
 func _interact() -> void:
     if nearby_pickup and is_instance_valid(nearby_pickup):
-        _play_hero_action("PickUp")
+        _play_hero_action("pickup")
         var label: String=nearby_pickup.get_meta("pickup_label","مورد")
         var pickup_id := str(nearby_pickup.name)
         if not collected_pickups.has(pickup_id):
@@ -1048,6 +1095,7 @@ func _interact() -> void:
         clue_nodes.remove_at(idx)
         clue_data.remove_at(idx)
         clues_found+=1
+        _set_enemy_variant(_enemy_variant_for_clues())
         if clues_found==1:
             enemy_active=true
             enemy.visible=true
@@ -1070,7 +1118,7 @@ func _shoot() -> void:
         _set_message("لا توجد ذخيرة. ابحث عن صندوق ذخيرة.")
         return
     ammo-=1
-    _play_hero_action("1H_Ranged_Shoot")
+    _play_hero_action("pistolfire")
     var hit_enemy := false
     if enemy_active and is_instance_valid(enemy):
         # Fire along the camera reticle, not directly toward the creature. Cover
@@ -1086,11 +1134,15 @@ func _shoot() -> void:
         enemy_health-=1
         enemy_stun=1.15
         enemy_attack_windup=0.0
+        _play_enemy_animation("Hit", true)
         enemy_alert_timer=maxf(enemy_alert_timer,2.0)
         _set_message("أصبت المخلوق. الطلقة أوقفته مؤقتاً!")
         if enemy_health<=0:
             enemy_active=false
-            enemy.queue_free()
+            _play_enemy_animation("Death", true)
+            enemy.collision_layer = 0
+            enemy.collision_mask = 0
+            get_tree().create_timer(1.8).timeout.connect(Callable(enemy, "queue_free"))
             _set_message("سقط المخلوق، لكن الصوت القادم من المستشفى أقرب الآن.")
     else:
         _set_message("لم تخترق الطلقة العائق أو أخطأت الهدف. صوت الرصاصة جذب المخلوق!")
@@ -1106,6 +1158,8 @@ func _update_enemy(delta: float) -> void:
         enemy_stun-=delta
         enemy.velocity=Vector3.ZERO
         enemy_attack_windup=0.0
+        if _normalize_animation_name(enemy_current_clip) != "hit":
+            _play_enemy_animation("Hit", true)
         return
     var offset := player.global_position-enemy.global_position
     offset.y=0
@@ -1159,6 +1213,7 @@ func _update_enemy(delta: float) -> void:
             enemy.look_at(enemy.global_position + direction, Vector3.UP)
         enemy.velocity.y-=18.0*delta
         enemy.move_and_slide()
+        _play_enemy_animation("Run" if chase_speed >= 3.0 else "Walk")
     elif enemy_investigate_timer>0.0:
         enemy_investigate_timer=0.0
         enemy_search_clock=3.2
@@ -1171,17 +1226,22 @@ func _update_enemy(delta: float) -> void:
         enemy.rotation.y+=sin(enemy_search_phase)*delta*1.8
         enemy.velocity.x=move_toward(enemy.velocity.x,0.0,7.0*delta)
         enemy.velocity.z=move_toward(enemy.velocity.z,0.0,7.0*delta)
+        _play_enemy_animation("Walk")
     else:
         enemy.velocity.x=move_toward(enemy.velocity.x,0.0,6.0*delta)
         enemy.velocity.z=move_toward(enemy.velocity.z,0.0,6.0*delta)
+        _play_enemy_animation("Idle")
     enemy_attack_clock=maxf(0.0,enemy_attack_clock-delta)
     if distance<1.7 and enemy_attack_clock<=0.0:
         if enemy_attack_windup<=0.0:
             enemy_attack_windup=0.48
+            _play_enemy_animation("Attack", true)
             _set_message("المخلوق يستعد للهجوم! تراجع بسرعة.")
         else:
+            _play_enemy_animation("Attack", true)
             enemy_attack_windup=maxf(0.0,enemy_attack_windup-delta)
             if enemy_attack_windup<=0.0:
+                _play_enemy_animation("Bite", true)
                 player_health-=18.0
                 enemy_attack_clock=1.45
                 enemy_attack_windup=0.0
@@ -1190,6 +1250,8 @@ func _update_enemy(delta: float) -> void:
                     _game_over()
     else:
         enemy_attack_windup=0.0
+        if distance < 1.7:
+            _play_enemy_animation("Idle")
 
 func _show_journal() -> void:
     for child in journal_content.get_children():
