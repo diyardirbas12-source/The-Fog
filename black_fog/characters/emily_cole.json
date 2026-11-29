@@ -11,11 +11,12 @@
     "expression": "afraid",
     "seed": 14023,
     "outfit": "none",
-    "top": "scrub_top",
+    "top": "uniform_shirt",
     "bottom": "trousers",
     "shoes": "shoes02",
+    "outfitTint": "#d9e7e8",
     "accessories": [
-      "medical_emblem"
+      "watch"
     ]
   }
 }
