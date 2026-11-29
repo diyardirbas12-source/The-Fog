@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: black-fog-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-android:
     runs-on: ubuntu-22.04
@@ -99,7 +103,7 @@ jobs:
           ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
         run: |
           set -euo pipefail
-          mkdir -p black_fog/assets/characters "$RUNNER_TEMP/ara3d"
+          mkdir -p black_fog/assets/characters black_fog/licenses/ara3d "$RUNNER_TEMP/ara3d"
           build_character() {
             local id="$1"
             local param="black_fog/characters/$id.json"
@@ -111,13 +115,30 @@ jobs:
             if [[ "$id" == "adam_cole" ]]; then
               animations="idle,walk,run,emotes,combat,shooter"
             fi
-            npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats glb --detail medium --animations "$animations" --out "$temp"
-            mapfile -t files < <(find "$temp" -maxdepth 2 -type f -iname '*.glb' -print)
-            if [[ "${#files[@]}" -ne 1 ]]; then
-              echo "Expected exactly one GLB for $id, found ${#files[@]}"
+            npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail medium --animations "$animations" --out "$temp"
+            mapfile -t bundles < <(find "$temp" -maxdepth 1 -type f -iname '*.zip' -print)
+            if [[ "${#bundles[@]}" -ne 1 ]]; then
+              echo "Expected exactly one Ara licence bundle for $id, found ${#bundles[@]}"
               find "$temp" -maxdepth 3 -type f -print
               exit 1
             fi
+            mkdir -p "$temp/unpacked"
+            unzip -q "${bundles[0]}" -d "$temp/unpacked"
+            mapfile -t files < <(find "$temp/unpacked" -type f -iname '*.glb' -print)
+            if [[ "${#files[@]}" -ne 1 ]]; then
+              echo "Expected exactly one GLB in Ara export bundle for $id, found ${#files[@]}"
+              find "$temp/unpacked" -maxdepth 4 -type f -print
+              exit 1
+            fi
+            mapfile -t notices < <(find "$temp/unpacked" -type f \( -iname 'LICENSE*' -o -iname '*LICENCE*' -o -iname 'CREDITS*' \) -print)
+            if [[ "${#notices[@]}" -lt 1 ]]; then
+              echo "Ara export bundle did not include third-party licence notices for $id"
+              find "$temp/unpacked" -maxdepth 4 -type f -print
+              exit 1
+            fi
+            for notice in "${notices[@]}"; do
+              cp "$notice" "black_fog/licenses/ara3d/$id-$(basename "$notice")"
+            done
             cp "${files[0]}" "$output"
             test "$(head -c 4 "$output")" = "glTF"
             echo "ARA CHARACTER READY: $id ($(du -h "$output" | cut -f1))"
