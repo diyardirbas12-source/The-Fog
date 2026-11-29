@@ -1,0 +1,37 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "The Paramedic",
+  "params": {
+    "name": "Mara Voss",
+    "ageYears": 37,
+    "expression": "determined",
+    "hair": "ponytail01",
+    "hairColor": "#211a16",
+    "top": "uniform_camp_shirt",
+    "bottom": "suit_trousers",
+    "shoes": "combat_boots",
+    "carry": "none",
+    "accessories": [
+      "earpiece",
+      "watch_silver"
+    ],
+    "garmentStyles": {
+      "uniform_camp_shirt": {
+        "pattern": "solid",
+        "color": "#26394b",
+        "color2": "#1d2c3b"
+      },
+      "suit_trousers": {
+        "pattern": "suiting",
+        "color": "#242d39",
+        "color2": "#1a222d"
+      },
+      "combat_boots": {
+        "pattern": "leather",
+        "color": "#242321"
+      }
+    }
+  }
+}
