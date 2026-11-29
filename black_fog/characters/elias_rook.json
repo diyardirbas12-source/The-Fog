@@ -1,0 +1,40 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "The Road Worker",
+  "params": {
+    "name": "Elias Rook",
+    "ageYears": 46,
+    "expression": "determined",
+    "hair": "buzz",
+    "hairColor": "#3d3731",
+    "facialHair": "stubble",
+    "beardColor": "#3d3731",
+    "top": "fatigue_shirt",
+    "bottom": "cargo_pants",
+    "shoes": "combat_boots",
+    "hat": "none",
+    "accessories": [
+      "utility_belt",
+      "watch_silver",
+      "gloves"
+    ],
+    "garmentStyles": {
+      "fatigue_shirt": {
+        "pattern": "solid",
+        "color": "#41443e",
+        "color2": "#30352f"
+      },
+      "cargo_pants": {
+        "pattern": "solid",
+        "color": "#343a34",
+        "color2": "#282f29"
+      },
+      "combat_boots": {
+        "pattern": "leather",
+        "color": "#292622"
+      }
+    }
+  }
+}
