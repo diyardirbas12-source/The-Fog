@@ -273,7 +273,7 @@ func _room_decor(root: Node3D, style: int) -> void:
         _solid_box(root, "Curtain rail", Vector3(0,3.9,-15.3), Vector3(12,0.12,0.12), Color(0.13,0.10,0.08), false)
     elif style == 6:
         for side in [-1.0,1.0]:
-            _solid_box(root, "Narrow nightmare wall", Vector3(side*10.6,2.5,0), Vector3(0.45,5.0,31.0), Color(0.075,0.025,0.04), false)
+            _solid_box(root, "Narrow nightmare wall", Vector3(side*10.6,2.5,0), Vector3(0.45,5.0,31.0), Color(0.075,0.025,0.04))
             for z in [-12.0,-4.0,4.0,12.0]:
                 _solid_box(root, "Exposed nightmare conduit", Vector3(side*9.8,4.45,z), Vector3(0.12,0.12,4.0), Color(0.28,0.045,0.065), false)
         for z in [-10.0,0.0,10.0]:
