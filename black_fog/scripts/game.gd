@@ -386,6 +386,7 @@ func _build_hero_animation_tree() -> void:
         return
     hero_animation_tree = AnimationTree.new()
     hero_animation_tree.name = "AnimationTree"
+    player.add_child(hero_animation_tree)
     hero_animation_tree.anim_player = hero_animation_tree.get_path_to(hero_animator)
     hero_blend_space = AnimationNodeBlendSpace1D.new()
     hero_blend_space.min_space = 0.0
@@ -404,7 +405,6 @@ func _build_hero_animation_tree() -> void:
     blend_tree.add_node("Locomotion", hero_blend_space, Vector2(260, 120))
     blend_tree.connect_node("output", 0, "Locomotion")
     hero_animation_tree.tree_root = blend_tree
-    add_child(hero_animation_tree)
     hero_animation_tree.active = true
     hero_animation_tree.set("parameters/Locomotion/blend_position", 0.0)
     hero_animator.stop()
