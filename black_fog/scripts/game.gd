@@ -272,7 +272,7 @@ func _make_landmark(pos: Vector3, size: Vector3, color: Color, label: String) ->
     var window_count := 2 if size.x < 16.0 else 3
     for side in [-1.0,1.0]:
         for index in range(window_count):
-            var x := side*(1.65 + float(index)*maxf(2.0,(size.x*0.5-2.8)/float(window_count)))
+            var x: float = float(side)*(1.65 + float(index)*maxf(2.0,(size.x*0.5-2.8)/float(window_count)))
             var y := minf(size.y*0.66, maxf(1.8,size.y-1.6))
             _box(root,"Window recess",Vector3(x,y,-size.z*0.515),Vector3(1.22,1.34,0.10),trim_mat.albedo_color)
             _box(root,"Window glass",Vector3(x,y,-size.z*0.58),Vector3(0.96,1.08,0.035),glass_mat.albedo_color)
@@ -297,8 +297,7 @@ func _make_landmark(pos: Vector3, size: Vector3, color: Color, label: String) ->
     for side in [-1.0,1.0]:
         _box(root,"Facade corner trim",Vector3(side*size.x*0.47,size.y*0.5,-size.z*0.50),Vector3(0.22,size.y,0.20),stone_mat.albedo_color)
     var sign := Label3D.new()
-    sign.text = label
-    sign.position = Vector3(0,size.y+0.75,-size.z*0.62)
+    sign.text = label    sign.position = Vector3(0,size.y+0.75,-size.z*0.62)
     sign.font_size = 30
     sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
     sign.modulate = Color(0.78,0.82,0.82)
@@ -597,8 +596,7 @@ func _play_hero_action(action_name: String) -> void:
     if animation == null:
         return
     animation.loop_mode = Animation.LOOP_NONE
-    if is_instance_valid(hero_animation_tree):
-        hero_animation_tree.active = false
+    if is_instance_valid(hero_animation_tree):        hero_animation_tree.active = false
     hero_animator.speed_scale = 1.0
     hero_animator.play(selected, 0.08)
     hero_current_clip = selected
@@ -897,8 +895,7 @@ func _button_action(action: String) -> void:
             _update_stats()
             _save_game()
         "shoot": _shoot()
-        "crouch":
-            touch_actions["crouch"]=not bool(touch_actions["crouch"])
+        "crouch":            touch_actions["crouch"]=not bool(touch_actions["crouch"])
             if touch_buttons.has("crouch") and is_instance_valid(touch_buttons["crouch"]):
                 touch_buttons["crouch"].text="تسلل: ON" if touch_actions["crouch"] else "تسلل"
         "journal": _show_journal()
@@ -1167,7 +1164,7 @@ func _input(event: InputEvent) -> void:
     elif event is InputEventScreenDrag:
         var viewport_size := get_viewport().get_visible_rect().size
         if event.index == move_touch_id:
-            var drag := (event.position - move_touch_origin) / 72.0
+            var drag: Vector2 = (event.position - move_touch_origin) / 72.0
             touch_move = Vector2(clampf(drag.x,-1.0,1.0),clampf(drag.y,-1.0,1.0))
         elif event.position.x > viewport_size.x * 0.48:
             yaw-=event.relative.x*0.0028
@@ -1197,8 +1194,7 @@ func _physics_process(delta: float) -> void:
     var speed := 1.55 if crouching else (RUN_SPEED if running else WALK_SPEED)
     if is_instance_valid(player_collision_shape):
         var capsule_shape := player_collision_shape.shape as CapsuleShape3D
-        if is_instance_valid(capsule_shape):
-            capsule_shape.height = 1.16 if crouching else 1.8
+        if is_instance_valid(capsule_shape):            capsule_shape.height = 1.16 if crouching else 1.8
             player_collision_shape.position.y = 0.58 if crouching else 0.9
     if is_instance_valid(camera_pivot):
         camera_pivot.position.y = move_toward(camera_pivot.position.y, 1.02 if crouching else 1.45, 4.8 * delta)
@@ -1498,13 +1494,3 @@ func _game_over() -> void:
     is_game_over=true
     game_over_overlay.visible=true
     get_tree().paused=true
-
-func _finish_chapter() -> void:
-    get_tree().paused=true
-    ending_overlay.visible=true
-    objective_label.text="الفصل الأول مكتمل"
-
-func _process(delta: float) -> void:
-    if world_env and enemy_active and is_instance_valid(enemy):
-        var pressure := clampf(1.0-player.global_position.distance_to(enemy.global_position)/30.0,0.0,1.0)
-        world_env.environment.fog_density=0.012+pressure*0.009+sin(Time.get_ticks_msec()*0.0007)*0.001
