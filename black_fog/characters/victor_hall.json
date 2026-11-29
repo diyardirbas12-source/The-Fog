@@ -2,12 +2,13 @@
   "$schema": "https://ara3dgen.com/schemas/character.v1.json",
   "kind": "ara-character",
   "version": 1,
-  "preset": "The Soldier",
+  "preset": "The Doctor",
   "params": {
     "name": "Dr. Victor Hall",
     "ageYears": 63,
     "gender": 1,
     "hairTint": "#77736d",
-    "expression": "determined"
+    "expression": "stern",
+    "seed": 14063
   }
 }
