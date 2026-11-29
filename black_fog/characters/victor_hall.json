@@ -34,6 +34,12 @@
         "color": "#272b30",
         "color2": "#20252a"
       }
-    }
+    },
+    "rig": "game",
+    "restPose": "A",
+    "faceBones": true,
+    "faceShapes": true,
+    "speechShapes": true,
+    "animations": true
   }
 }
