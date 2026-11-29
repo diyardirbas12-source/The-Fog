@@ -318,7 +318,7 @@ jobs:
           for marker in 'root.name = "Interior_" + room_id' '"police": Vector3' '"metro": Vector3' '"hospital": Vector3' '"helios": Vector3' '"level7": Vector3' '"nightmare": Vector3' '"room014": Vector3' '"other_town": Vector3' 'METRO_ORDER := ["A", "C", "B"]' 'HELIOS_ORDER := ["001", "014", "2009"]' 'NIGHTMARE_ORDER := ["E", "A", "014"]' 'nightmare_echo_E' 'nightmare_done' '"level7_archive"' '"room014_archive"' 'RESTORE' 'PURGE' 'TRANSFER' 'SEPARATE'; do
             grep -Fq "$marker" "$campaign" || { echo "Missing campaign feature: $marker"; exit 1; }
           done
-          for asset_marker in 'res://assets/props/metro_car.glb' 'res://assets/props/hospital_bed.glb' 'res://assets/props/desktop_computer_set.glb' 'res://assets/characters/victor_hall.glb' 'res://assets/characters/emily_cole.glb' 'res://assets/characters/mara_voss.glb' 'res://assets/characters/elias_rook.glb'; do
+          for asset_marker in 'res://assets/props/metro_car.glb' 'res://assets/props/hospital_bed.glb' 'res://assets/props/desktop_computer_set.glb' 'res://assets/props/fire_exit_doors.glb' 'res://assets/props/steel_security_door.glb' 'res://assets/characters/victor_hall.glb' 'res://assets/characters/emily_cole.glb' 'res://assets/characters/mara_voss.glb' 'res://assets/characters/elias_rook.glb'; do
             grep -Fq "$asset_marker" "$campaign" || { echo "Missing imported scene placement: $asset_marker"; exit 1; }
           done
           grep -Fq 'المهمة: ادخل ممرات الكابوس واستعد الأصوات الثلاثة' "$campaign"
