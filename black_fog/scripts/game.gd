@@ -55,6 +55,8 @@ var journal_content: VBoxContainer
 var campaign_manager: Node
 var hero_model: Node3D
 var hero_animator: AnimationPlayer
+var hero_animation_tree: AnimationTree
+var hero_blend_space: AnimationNodeBlendSpace1D
 var hero_idle_clip := ""
 var hero_walk_clip := ""
 var hero_run_clip := ""
@@ -322,12 +324,18 @@ func _build_player() -> void:
     camera_pivot=Node3D.new()
     camera_pivot.position=Vector3(0,1.45,0)
     player.add_child(camera_pivot)
+    var spring_arm := SpringArm3D.new()
+    spring_arm.name = "SpringArm3D"
+    spring_arm.spring_length = 4.4
+    spring_arm.margin = 0.18
+    spring_arm.collision_mask = 1
+    camera_pivot.add_child(spring_arm)
     camera=Camera3D.new()
-    camera.position=Vector3(0,0.55,4.4)
+    camera.name = "Camera3D"
+    camera.position=Vector3.ZERO
     camera.fov=72
     camera.current=true
-    camera_pivot.add_child(camera)
-    camera.look_at(Vector3(0,1.1,0))
+    spring_arm.add_child(camera)
     flashlight=SpotLight3D.new()
     flashlight.position=Vector3(0,0.1,0)
     flashlight.rotation_degrees=Vector3(-4,0,0)
@@ -370,7 +378,37 @@ func _configure_hero_animations(root: Node) -> void:
     hero_current_clip = hero_idle_clip
     if hero_idle_clip != "":
         hero_animator.play(hero_idle_clip)
-    print("HERO ANIMATION AUDIT: clips=", clips, " idle=", hero_idle_clip, " walk=", hero_walk_clip, " run=", hero_run_clip)
+    _build_hero_animation_tree()
+    print("HERO ANIMATION AUDIT: clips=", clips, " idle=", hero_idle_clip, " walk=", hero_walk_clip, " run=", hero_run_clip, " tree=", is_instance_valid(hero_animation_tree))
+
+func _build_hero_animation_tree() -> void:
+    if not is_instance_valid(hero_animator):
+        return
+    hero_animation_tree = AnimationTree.new()
+    hero_animation_tree.name = "AnimationTree"
+    hero_animation_tree.anim_player = hero_animation_tree.get_path_to(hero_animator)
+    hero_blend_space = AnimationNodeBlendSpace1D.new()
+    hero_blend_space.min_space = 0.0
+    hero_blend_space.max_space = RUN_SPEED
+    hero_blend_space.snap = 0.05
+    var idle_node := AnimationNodeAnimation.new()
+    idle_node.animation = hero_idle_clip
+    var walk_node := AnimationNodeAnimation.new()
+    walk_node.animation = hero_walk_clip
+    var run_node := AnimationNodeAnimation.new()
+    run_node.animation = hero_run_clip
+    hero_blend_space.add_blend_point(idle_node, 0.0)
+    hero_blend_space.add_blend_point(walk_node, WALK_SPEED)
+    hero_blend_space.add_blend_point(run_node, RUN_SPEED)
+    var blend_tree := AnimationNodeBlendTree.new()
+    blend_tree.add_node("Locomotion", hero_blend_space, Vector2(260, 120))
+    blend_tree.connect_node("output", 0, "Locomotion")
+    hero_animation_tree.tree_root = blend_tree
+    add_child(hero_animation_tree)
+    hero_animation_tree.active = true
+    hero_animation_tree.set("parameters/Locomotion/blend_position", 0.0)
+    hero_animator.stop()
+
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
     if node is AnimationPlayer:
@@ -383,6 +421,12 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 
 func _update_hero_animation(is_moving: bool, is_running: bool) -> void:
     if not is_instance_valid(hero_animator) or hero_action_timer > 0.0:
+        return
+    if is_instance_valid(hero_animation_tree):
+        if not hero_animation_tree.active:
+            hero_animation_tree.active = true
+        var blend_speed := Vector2(player.velocity.x, player.velocity.z).length()
+        hero_animation_tree.set("parameters/Locomotion/blend_position", clampf(blend_speed, 0.0, RUN_SPEED))
         return
     var desired := hero_idle_clip
     if is_moving:
@@ -408,6 +452,8 @@ func _play_hero_action(action_name: String) -> void:
     if animation == null:
         return
     animation.loop_mode = Animation.LOOP_NONE
+    if is_instance_valid(hero_animation_tree):
+        hero_animation_tree.active = false
     hero_animator.speed_scale = 1.0
     hero_animator.play(selected, 0.08)
     hero_current_clip = selected
@@ -783,7 +829,12 @@ func _physics_process(delta: float) -> void:
     player.velocity.y-=18.0*delta
     player.move_and_slide()
     hero_action_timer = maxf(0.0, hero_action_timer - delta)
-    _update_hero_animation(input_vector.length() > 0.08, running)
+    if hero_action_timer <= 0.0 and is_instance_valid(hero_animation_tree) and not hero_animation_tree.active:
+        hero_animator.stop()
+        hero_animation_tree.active = true
+    var actual_horizontal_speed := Vector2(player.velocity.x, player.velocity.z).length()
+    var actually_moving := actual_horizontal_speed > 0.12
+    _update_hero_animation(actually_moving, running and actually_moving)
     # Interior chapters are intentionally placed beyond the exterior map bounds.
     # Clamp only while Adam is outside; otherwise Level Seven and Room 014 get cut off.
     var inside_campaign_room := campaign_manager != null and str(campaign_manager.get("current_room")) != ""
