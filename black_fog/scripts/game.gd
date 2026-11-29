@@ -1197,7 +1197,8 @@ func _physics_process(delta: float) -> void:
     var speed := 1.55 if crouching else (RUN_SPEED if running else WALK_SPEED)
     if is_instance_valid(player_collision_shape):
         var capsule_shape := player_collision_shape.shape as CapsuleShape3D
-        if is_instance_valid(capsule_shape):            capsule_shape.height = 1.16 if crouching else 1.8
+        if is_instance_valid(capsule_shape):
+            capsule_shape.height = 1.16 if crouching else 1.8
             player_collision_shape.position.y = 0.58 if crouching else 0.9
     if is_instance_valid(camera_pivot):
         camera_pivot.position.y = move_toward(camera_pivot.position.y, 1.02 if crouching else 1.45, 4.8 * delta)
