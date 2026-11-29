@@ -116,9 +116,9 @@ jobs:
             local animations="idle,walk,run,emotes,interaction"
             if [[ "$id" == "adam_cole" ]]; then
               animations="idle,walk,run,emotes,interaction,combat,shooter"
-              npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail medium --animations "$animations" --weapon pistol --out "$temp"
+              npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail high --animations "$animations" --weapon pistol --out "$temp"
             else
-              npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail medium --animations "$animations" --out "$temp"
+              npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail high --animations "$animations" --out "$temp"
             fi
             mapfile -t bundles < <(find "$temp" -maxdepth 1 -type f -iname '*.zip' -print)
             if [[ "${#bundles[@]}" -ne 1 ]]; then
