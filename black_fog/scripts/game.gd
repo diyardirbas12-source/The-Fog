@@ -4,7 +4,9 @@ extends Node3D
 const EnemyNavigation = preload("res://scripts/enemy_navigation.gd")
 const WALK_SPEED := 3.2
 const RUN_SPEED := 5.0
-const MAP_LIMIT := 540.0
+# The exterior ground plane is 180 m wide; keep the player inside its safe 84 m radius.
+# Campaign interiors use separate room coordinates and bypass this exterior clamp.
+const MAP_LIMIT := 84.0
 const CLUE_TOTAL := 5
 const SAVE_PATH := "user://black_fog_save.cfg"
 
