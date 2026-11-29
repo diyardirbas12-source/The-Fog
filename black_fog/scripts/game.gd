@@ -53,6 +53,12 @@ var touch_buttons: Dictionary = {}
 var journal_overlay: ColorRect
 var journal_content: VBoxContainer
 var campaign_manager: Node
+var hero_model: Node3D
+var hero_animator: AnimationPlayer
+var hero_idle_clip := ""
+var hero_walk_clip := ""
+var hero_run_clip := ""
+var hero_current_clip := ""
 
 const CLUES := [
     {"name":"بطاقة شرطة غرايفن","text":"الملف مختوم بتاريخ 2009. الضابط المكلّف: آدم كول. ملاحظة بخط أحمر: أُغلق التحقيق بعد اختفاء البلدة. في أسفل البطاقة بصمة دم لا تخص صاحبها."},
@@ -300,6 +306,8 @@ func _build_player() -> void:
                 hero.scale=Vector3.ONE*0.01
                 hero.position.y=0.0
                 player.add_child(hero)
+                hero_model = hero
+                _configure_hero_animations(hero)
                 print("HERO MODEL LOADED")
     if hero==null:
         var body := MeshInstance3D.new()
@@ -328,6 +336,53 @@ func _build_player() -> void:
     flashlight.spot_angle=34.0
     flashlight.shadow_enabled=true
     camera.add_child(flashlight)
+
+func _configure_hero_animations(root: Node) -> void:
+    hero_animator = _find_animation_player(root)
+    if not is_instance_valid(hero_animator):
+        print("HERO ANIMATION AUDIT: no AnimationPlayer found; procedural idle fallback")
+        return
+    var clips := hero_animator.get_animation_list()
+    for clip in clips:
+        var lower := clip.to_lower()
+        if hero_idle_clip == "" and (lower.contains("idle") or lower.contains("stand")):
+            hero_idle_clip = clip
+        elif hero_walk_clip == "" and lower.contains("walk"):
+            hero_walk_clip = clip
+        elif hero_run_clip == "" and (lower.contains("run") or lower.contains("jog")):
+            hero_run_clip = clip
+    if hero_idle_clip == "" and clips.size() > 0:
+        hero_idle_clip = clips[0]
+    if hero_walk_clip == "":
+        hero_walk_clip = hero_run_clip if hero_run_clip != "" else hero_idle_clip
+    if hero_run_clip == "":
+        hero_run_clip = hero_walk_clip
+    hero_current_clip = hero_idle_clip
+    if hero_idle_clip != "":
+        hero_animator.play(hero_idle_clip)
+    print("HERO ANIMATION AUDIT: clips=", clips, " idle=", hero_idle_clip, " walk=", hero_walk_clip, " run=", hero_run_clip)
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+    if node is AnimationPlayer:
+        return node as AnimationPlayer
+    for child in node.get_children():
+        var found := _find_animation_player(child)
+        if is_instance_valid(found):
+            return found
+    return null
+
+func _update_hero_animation(is_moving: bool, is_running: bool) -> void:
+    if not is_instance_valid(hero_animator):
+        return
+    var desired := hero_idle_clip
+    if is_moving:
+        desired = hero_run_clip if is_running else hero_walk_clip
+    if desired == "":
+        return
+    if desired != hero_current_clip:
+        hero_animator.play(desired, 0.22)
+        hero_current_clip = desired
+    hero_animator.speed_scale = 1.12 if is_running else (0.82 if is_moving else 1.0)
 
 func _build_enemy() -> void:
     enemy=CharacterBody3D.new()
@@ -698,6 +753,7 @@ func _physics_process(delta: float) -> void:
     player.velocity.z=move_toward(player.velocity.z,direction.z*speed,12.0*delta)
     player.velocity.y-=18.0*delta
     player.move_and_slide()
+    _update_hero_animation(input_vector.length() > 0.08, running)
     # Interior chapters are intentionally placed beyond the exterior map bounds.
     # Clamp only while Adam is outside; otherwise Level Seven and Room 014 get cut off.
     var inside_campaign_room := campaign_manager != null and str(campaign_manager.get("current_room")) != ""
