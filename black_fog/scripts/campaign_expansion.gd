@@ -153,9 +153,18 @@ func _build_room(room_id: String, style: int) -> void:
     _solid_box(root, "Back wall", Vector3(0,2.5,-16), Vector3(40,5,0.7), wall_color)
     _solid_box(root, "Left wall", Vector3(-20,2.5,0), Vector3(0.7,5,32), wall_color)
     _solid_box(root, "Right wall", Vector3(20,2.5,0), Vector3(0.7,5,32), wall_color)
-    _solid_box(root, "Front wall left", Vector3(-13,2.5,16), Vector3(14,5,0.7), wall_color)
-    _solid_box(root, "Front wall right", Vector3(13,2.5,16), Vector3(14,5,0.7), wall_color)
-    _solid_box(root, "Door lintel", Vector3(0,4.55,16), Vector3(12,0.9,0.7), wall_color)
+    if room_id in ["police","metro","hospital","helios"]:
+        _solid_box(root, "Front wall left", Vector3(-13,2.5,16), Vector3(14,5,0.7), wall_color)
+        _solid_box(root, "Front wall right", Vector3(13,2.5,16), Vector3(14,5,0.7), wall_color)
+        _solid_box(root, "Front door side wall left", Vector3(-3.5,2.5,16), Vector3(5,5,0.7), wall_color)
+        _solid_box(root, "Front door side wall right", Vector3(3.5,2.5,16), Vector3(5,5,0.7), wall_color)
+        _solid_box(root, "Front door header", Vector3(0,3.73,16), Vector3(2.0,2.54,0.7), wall_color)
+        var exit_door := _place_glb(root, "res://assets/props/fire_exit_doors.glb", "InstitutionalFireExitDoors", Vector3(0,0,15.55), Vector3(0,180,0))
+        _open_door_assembly(exit_door)
+    else:
+        _solid_box(root, "Front wall left", Vector3(-13,2.5,16), Vector3(14,5,0.7), wall_color)
+        _solid_box(root, "Front wall right", Vector3(13,2.5,16), Vector3(14,5,0.7), wall_color)
+        _solid_box(root, "Door lintel", Vector3(0,4.55,16), Vector3(12,0.9,0.7), wall_color)
     _solid_box(root, "Ceiling beam", Vector3(0,5.25,0), Vector3(40,0.5,32), wall_color, false)
     for x in [-12.0,0.0,12.0]:
         _solid_box(root, "Ceiling support", Vector3(x,4.9,-1), Vector3(0.35,0.7,29), Color(0.07,0.08,0.09), false)
@@ -211,6 +220,11 @@ func _build_room(room_id: String, style: int) -> void:
             _solid_box(root, "Torn privacy curtain", Vector3(-13,1.8,2), Vector3(0.08,2.4,6), Color(0.38,0.43,0.42), false)
             _make_marker(center + Vector3(0,0,-12), "بوابة HELIOS", Color(0.15,0.85,0.95))
         "helios":
+            _solid_box(root, "HELIOS security vestibule north wall", Vector3(14.5,2.5,-11.5), Vector3(0.35,5,7), wall_color, false)
+            _solid_box(root, "HELIOS security vestibule south wall", Vector3(14.5,2.5,-4.5), Vector3(0.35,5,7), wall_color, false)
+            _solid_box(root, "HELIOS security door header", Vector3(14.5,4.0,-8), Vector3(0.35,2.0,1.2), wall_color, false)
+            var security_door := _place_glb(root, "res://assets/props/steel_security_door.glb", "HeliosContainmentSecurityDoor", Vector3(14.3,0,-8), Vector3(0,90,0))
+            _open_door_assembly(security_door)
             _place_glb(root, "res://assets/props/office_desk.glb", "HeliosControlDesk", Vector3(0,0,5))
             _place_glb(root, "res://assets/props/desktop_computer_set.glb", "HeliosControlComputer", Vector3(0,0.75,5))
             _place_glb(root, "res://assets/props/office_chair.glb", "HeliosOperatorChair", Vector3(0,0,6.35), Vector3(0,180,0))
@@ -285,6 +299,29 @@ func _place_glb(parent: Node3D, asset_path: String, node_name: String, position:
     parent.add_child(model)
     print("INTERIOR ASSET PLACED: ", node_name, " from ", asset_path)
     return model
+
+func _open_door_assembly(root: Node3D) -> void:
+    if root == null:
+        return
+    var leaves: Array[Node3D] = []
+    _collect_door_leaves(root, leaves)
+    for index in range(leaves.size()):
+        var leaf := leaves[index]
+        var lower := leaf.name.to_lower()
+        if lower.contains("left") or lower.ends_with("_l"):
+            leaf.rotation.y = -1.12
+        elif lower.contains("right") or lower.ends_with("_r"):
+            leaf.rotation.y = 1.12
+        else:
+            leaf.rotation.y = -1.12 if index % 2 == 0 else 1.12
+
+func _collect_door_leaves(node: Node, leaves: Array[Node3D]) -> void:
+    for child in node.get_children():
+        if child is Node3D:
+            var lower := child.name.to_lower()
+            if lower.begins_with("door") and not lower.contains("frame"):
+                leaves.append(child as Node3D)
+        _collect_door_leaves(child, leaves)
 
 func _room_decor(root: Node3D, style: int) -> void:
     for x in [-16.0,16.0]:
