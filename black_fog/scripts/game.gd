@@ -50,6 +50,8 @@ var pause_overlay: ColorRect
 var ending_overlay: ColorRect
 var game_over_overlay: ColorRect
 var touch_move := Vector2.ZERO
+var move_touch_id := -1
+var move_touch_origin := Vector2.ZERO
 var touch_actions: Dictionary = {"forward":false,"back":false,"left":false,"right":false,"run":false,"crouch":false}
 var yaw := 0.0
 var pitch := -0.16
@@ -233,19 +235,68 @@ func _place_house(pos: Vector3, color: Color, index: int) -> void:
     imported_house_count += 1
 
 func _make_landmark(pos: Vector3, size: Vector3, color: Color, label: String) -> void:
+    # Modular facade: layered masonry, recessed openings, pitched roof and weathered trim.
+    # Interior gameplay remains in the dedicated campaign room, so the shell is a visual landmark.
     var root := Node3D.new()
     root.name = label
     root.position = pos
     add_child(root)
-    _box(root,"Building shell",Vector3(0,size.y*0.5,0),size,color,true)
-    _box(root,"Roof",Vector3(0,size.y+0.35,0),Vector3(size.x+1,0.7,size.z+1),Color(0.10,0.12,0.14))
+    var wall_mat := _material(color, 0.96)
+    var stone_mat := _material(Color(0.105,0.115,0.12),0.94)
+    var trim_mat := _material(Color(0.055,0.065,0.072),0.82)
+    var glass_mat := StandardMaterial3D.new()
+    glass_mat.albedo_color = Color(0.012,0.025,0.034)
+    glass_mat.roughness = 0.22
+    glass_mat.metallic = 0.32
+    glass_mat.emission_enabled = true
+    glass_mat.emission = Color(0.012,0.022,0.028)
+    _box(root,"Masonry foundation",Vector3(0,0.28,0),Vector3(size.x+0.45,0.56,size.z+0.45),stone_mat.albedo_color,true)
+    _box(root,"Rear masonry wall",Vector3(0,size.y*0.5, size.z*0.46),Vector3(size.x,size.y,size.z*0.08),color,true)
+    _box(root,"Left masonry wall",Vector3(-size.x*0.46,size.y*0.5,0),Vector3(size.x*0.08,size.y,size.z),color,true)
+    _box(root,"Right masonry wall",Vector3(size.x*0.46,size.y*0.5,0),Vector3(size.x*0.08,size.y,size.z),color,true)
+    # Front is split around a visible entrance instead of presenting a featureless solid cube.
+    var side_width := maxf(1.0,(size.x-2.2)*0.5)
+    _box(root,"Front facade left",Vector3(-(size.x-side_width)*0.5,size.y*0.5,-size.z*0.46),Vector3(side_width,size.y,size.z*0.08),color,true)
+    _box(root,"Front facade right",Vector3((size.x-side_width)*0.5,size.y*0.5,-size.z*0.46),Vector3(side_width,size.y,size.z*0.08),color,true)
+    _box(root,"Entrance lintel",Vector3(0,size.y-0.32,-size.z*0.46),Vector3(2.25,0.64,size.z*0.08),stone_mat.albedo_color,true)
+    _box(root,"Entrance recess",Vector3(0,1.18,-size.z*0.515),Vector3(1.72,2.36,0.12),trim_mat.albedo_color)
+    _box(root,"Entrance door",Vector3(0,1.12,-size.z*0.535),Vector3(1.35,2.20,0.10),Color(0.075,0.065,0.052))
+    _box(root,"Door glass slit",Vector3(0.30,1.55,-size.z*0.595),Vector3(0.22,0.72,0.025),glass_mat.albedo_color)
+    _box(root,"Door handle",Vector3(-0.43,1.05,-size.z*0.60),Vector3(0.055,0.32,0.055),Color(0.42,0.36,0.22))
+    # Recessed windows with frames and sills on both sides of the entrance.
+    var window_count := 2 if size.x < 16.0 else 3
     for side in [-1.0,1.0]:
-        _box(root,"Dark window",Vector3(side*size.x*0.28,size.y*0.62,-size.z*0.505),Vector3(1.3,1.5,0.08),Color(0.018,0.025,0.035))
+        for index in range(window_count):
+            var x := side*(1.65 + float(index)*maxf(2.0,(size.x*0.5-2.8)/float(window_count)))
+            var y := minf(size.y*0.66, maxf(1.8,size.y-1.6))
+            _box(root,"Window recess",Vector3(x,y,-size.z*0.515),Vector3(1.22,1.34,0.10),trim_mat.albedo_color)
+            _box(root,"Window glass",Vector3(x,y,-size.z*0.58),Vector3(0.96,1.08,0.035),glass_mat.albedo_color)
+            _box(root,"Window sill",Vector3(x,y-0.72,-size.z*0.59),Vector3(1.42,0.12,0.20),stone_mat.albedo_color)
+            _box(root,"Window lintel",Vector3(x,y+0.72,-size.z*0.59),Vector3(1.42,0.12,0.20),stone_mat.albedo_color)
+    # Pitched roof planes, fascia and gutter-like edges replace the flat slab roof.
+    var roof_width := size.x*0.58
+    var roof_depth := size.z+1.0
+    var roof_angle := deg_to_rad(27.0)
+    for side in [-1.0,1.0]:
+        var roof_panel := MeshInstance3D.new()
+        var roof_mesh := BoxMesh.new()
+        roof_mesh.size = Vector3(roof_width,0.28,roof_depth)
+        roof_panel.mesh = roof_mesh
+        roof_panel.position = Vector3(side*roof_width*0.38,size.y+roof_width*0.18,-0.02)
+        roof_panel.rotation.z = -side*roof_angle
+        roof_panel.material_override = _material(Color(0.055,0.067,0.078),0.88)
+        root.add_child(roof_panel)
+        _box(root,"Roof fascia",Vector3(side*size.x*0.48,size.y+0.25,0),Vector3(0.18,0.35,roof_depth),Color(0.035,0.045,0.052))
+    _box(root,"Roof ridge",Vector3(0,size.y+roof_width*0.36,0),Vector3(0.22,0.22,roof_depth),Color(0.035,0.045,0.052))
+    # Corroded corner trim and a weathered sign establish architectural scale.
+    for side in [-1.0,1.0]:
+        _box(root,"Facade corner trim",Vector3(side*size.x*0.47,size.y*0.5,-size.z*0.50),Vector3(0.22,size.y,0.20),stone_mat.albedo_color)
     var sign := Label3D.new()
     sign.text = label
-    sign.position = Vector3(0,size.y+1.4,-size.z*0.52)
-    sign.font_size = 34
+    sign.position = Vector3(0,size.y+0.75,-size.z*0.62)
+    sign.font_size = 30
     sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    sign.modulate = Color(0.78,0.82,0.82)
     root.add_child(sign)
 
 func _make_tree(pos: Vector3, scale_value: float) -> void:
@@ -264,26 +315,40 @@ func _make_tree(pos: Vector3, scale_value: float) -> void:
             imported_tree_count += 1
             imported_model_mesh_count += _count_meshes(tree)
             return
+    # Multi-layer conifer silhouette with irregular foliage clusters and visible branches.
     var trunk := MeshInstance3D.new()
     var cylinder := CylinderMesh.new()
-    cylinder.top_radius=0.16*scale_value
-    cylinder.bottom_radius=0.30*scale_value
-    cylinder.height=3.0*scale_value
+    cylinder.top_radius=0.13*scale_value
+    cylinder.bottom_radius=0.34*scale_value
+    cylinder.height=4.2*scale_value
     trunk.mesh=cylinder
-    trunk.position=pos+Vector3(0,1.5*scale_value,0)
-    trunk.material_override=_material(Color(0.12,0.09,0.07))
+    trunk.position=pos+Vector3(0,2.1*scale_value,0)
+    trunk.material_override=_material(Color(0.075,0.061,0.052),0.98)
     add_child(trunk)
-    var crown := MeshInstance3D.new()
-    var cone := CylinderMesh.new()
-    cone.top_radius=0.0
-    cone.bottom_radius=1.35*scale_value
-    cone.height=4.2*scale_value
-    crown.mesh=cone
-    crown.position=pos+Vector3(0,4.0*scale_value,0)
-    crown.material_override=_material(Color(0.035,0.075,0.065))
-    add_child(crown)
+    var foliage_colors := [Color(0.025,0.060,0.052),Color(0.035,0.078,0.064),Color(0.045,0.085,0.071)]
+    for tier in range(4):
+        var crown := MeshInstance3D.new()
+        var cone := CylinderMesh.new()
+        cone.top_radius=0.06*scale_value
+        cone.bottom_radius=(1.15-float(tier)*0.17)*scale_value
+        cone.height=(2.65-float(tier)*0.28)*scale_value
+        crown.mesh=cone
+        crown.position=pos+Vector3(0,(2.25+float(tier)*0.72)*scale_value,0)
+        crown.material_override=_material(foliage_colors[tier%foliage_colors.size()],0.98)
+        add_child(crown)
+        for branch_side in [-1.0,1.0]:
+            var branch := MeshInstance3D.new()
+            var branch_mesh := CylinderMesh.new()
+            branch_mesh.top_radius=0.035*scale_value
+            branch_mesh.bottom_radius=0.075*scale_value
+            branch_mesh.height=1.05*scale_value
+            branch.mesh=branch_mesh
+            branch.position=pos+Vector3(branch_side*(0.62-float(tier)*0.10)*scale_value,(2.45+float(tier)*0.72)*scale_value,0.0)
+            branch.rotation.z=branch_side*deg_to_rad(48.0)
+            branch.material_override=_material(Color(0.065,0.052,0.043),0.96)
+            add_child(branch)
     imported_tree_count += 1
-    imported_model_mesh_count += 2
+    imported_model_mesh_count += 13
 
 func _make_lamp(pos: Vector3) -> void:
     var pole := MeshInstance3D.new()
@@ -1057,12 +1122,25 @@ func _input(event: InputEvent) -> void:
             get_tree().paused=should_pause
             pause_overlay.visible=should_pause
     elif event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
-        yaw-=event.relative.x*0.003
-        pitch=clampf(pitch-event.relative.y*0.002,-0.8,0.25)
+        yaw-=event.relative.x*0.0024
+        pitch=clampf(pitch-event.relative.y*0.0018,-0.72,0.20)
+    elif event is InputEventScreenTouch:
+        var viewport_size := get_viewport().get_visible_rect().size
+        if event.pressed and move_touch_id == -1 and event.position.x < viewport_size.x * 0.43:
+            move_touch_id = event.index
+            move_touch_origin = event.position
+            touch_move = Vector2.ZERO
+        elif not event.pressed and event.index == move_touch_id:
+            move_touch_id = -1
+            touch_move = Vector2.ZERO
     elif event is InputEventScreenDrag:
-        if event.position.x>get_viewport().get_visible_rect().size.x*0.34:
-            yaw-=event.relative.x*0.004
-            pitch=clampf(pitch-event.relative.y*0.003,-0.8,0.25)
+        var viewport_size := get_viewport().get_visible_rect().size
+        if event.index == move_touch_id:
+            var drag := (event.position - move_touch_origin) / 72.0
+            touch_move = Vector2(clampf(drag.x,-1.0,1.0),clampf(drag.y,-1.0,1.0))
+        elif event.position.x > viewport_size.x * 0.48:
+            yaw-=event.relative.x*0.0028
+            pitch=clampf(pitch-event.relative.y*0.0022,-0.72,0.20)
     elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and not OS.has_feature("mobile"):
         if chapter_started and not get_tree().paused:
             _interact()
@@ -1079,6 +1157,7 @@ func _physics_process(delta: float) -> void:
     if touch_actions["right"]: input_vector.x+=1.0
     if touch_actions["forward"]: input_vector.y-=1.0
     if touch_actions["back"]: input_vector.y+=1.0
+    input_vector += touch_move
     input_vector=input_vector.limit_length(1.0)
     var direction := (Vector3(input_vector.x,0,input_vector.y)).rotated(Vector3.UP,yaw).normalized()
     var running: bool = (bool(touch_actions["run"]) or Input.is_key_pressed(KEY_SHIFT)) and not bool(touch_actions["crouch"]) and not Input.is_key_pressed(KEY_CTRL)
@@ -1092,9 +1171,13 @@ func _physics_process(delta: float) -> void:
             player_collision_shape.position.y = 0.58 if crouching else 0.9
     if is_instance_valid(camera_pivot):
         camera_pivot.position.y = move_toward(camera_pivot.position.y, 1.02 if crouching else 1.45, 4.8 * delta)
-    player.velocity.x=move_toward(player.velocity.x,direction.x*speed,12.0*delta)
-    player.velocity.z=move_toward(player.velocity.z,direction.z*speed,12.0*delta)
-    player.velocity.y-=18.0*delta
+    player.velocity.x=move_toward(player.velocity.x,direction.x*speed,18.0*delta)
+    player.velocity.z=move_toward(player.velocity.z,direction.z*speed,18.0*delta)
+    if player.is_on_floor():
+        if player.velocity.y < 0.0:
+            player.velocity.y = 0.0
+    else:
+        player.velocity.y-=18.0*delta
     player.move_and_slide()
     if is_instance_valid(hero_model) and direction.length_squared() > 0.01:
         hero_model.rotation.y = atan2(direction.x, direction.z)
