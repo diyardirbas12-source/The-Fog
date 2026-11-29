@@ -44,7 +44,7 @@ These assets replace several former box/capsule props. Room shells, floors, some
 
 ## Licence and release rules
 
-- Ara 3D Gen source is MIT; its MakeHuman base data is identified as CC0. Preserve the generated export's included third-party licence/credit material and verify the current CMU motion-data terms before commercial distribution.
+- Ara 3D Gen source is MIT; its MakeHuman base data is identified as CC0. Preserve each generated ZIP's included licence/credit material. CMU permits inclusion in commercially sold products but prohibits reselling its motion data itself, including converted data; the required acknowledgement is included in ASSET_CREDITS.txt.
 - Vinish zombie and interior assets are CC BY 4.0. Their attribution is included in ASSET_CREDITS.txt and the in-game اعتمادات الأصول والتراخيص panel.
 - Every release must retain ASSET_CREDITS_AND_PROVENANCE.md, the in-game credit text and the generated SHA-256 manifest.
 - Never substitute a missing human or creature with a capsule/low-poly toy model and then report the asset gate as passed.
