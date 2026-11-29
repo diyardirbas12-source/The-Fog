@@ -111,7 +111,7 @@ jobs:
           # A headless Godot process uses the dummy renderer, which cannot validate
           # MeshInstance3D resources and reports mesh_get_surface_count(null).
           # Run the actual scene with Mesa software OpenGL under Xvfb instead.
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --rendering-method gl_compatibility --path black_fog --quit-after 5 2>&1 | tee black-fog-runtime.log
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --path black_fog --quit-after 5 2>&1 | tee black-fog-runtime.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource|HERO MODEL FAILED|ERROR:" black-fog-runtime.log; then
             echo "Godot runtime emitted an engine/script error."
             exit 1
