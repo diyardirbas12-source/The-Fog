@@ -1119,7 +1119,10 @@ func _update_nearby() -> void:
             nearest=d
             nearby_pickup=pickup
             nearby_clue=null
-    interact_button.visible=nearby_clue!=null or nearby_pickup!=null or (clues_found==CLUE_TOTAL and player.global_position.distance_to(Vector3(38,0,35))<9.0)
+    # Campaign progression owns hospital entry through its dedicated interaction system.
+    # Do not expose the legacy button here: its _interact() path is intentionally disabled
+    # whenever campaign_manager exists, which otherwise leaves a visible dead control.
+    interact_button.visible = nearby_clue != null or nearby_pickup != null or (campaign_manager == null and clues_found == CLUE_TOTAL and player.global_position.distance_to(Vector3(38,0,35)) < 9.0)
     if nearby_clue: interact_button.text="افحص الدليل"
     elif nearby_pickup: interact_button.text="التقط"
     else: interact_button.text="ادخل المستشفى"
