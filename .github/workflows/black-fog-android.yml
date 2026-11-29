@@ -18,23 +18,54 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Node for Ara character generation
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cache Ara character source data
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-0.9.0
+
       - name: Download environment and character models
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p black_fog/assets
-          curl -fL --retry 3 "https://tevy.dev/models/casual-walker/v1/lod0.glb" -o black_fog/assets/casual_walker_lod0.glb
           curl -fL --retry 3 "https://tevy.dev/models/village-house/v2/lod1.glb" -o black_fog/assets/village_house_lod1.glb
           curl -fL --retry 3 "https://tevy.dev/models/red-cottage/v2/lod1.glb" -o black_fog/assets/red_cottage_lod1.glb
           curl -fL --retry 3 "https://tevy.dev/models/timber-frame-house/v1/lod2.glb" -o black_fog/assets/timber_frame_house_lod2.glb
           curl -fL --retry 3 "https://tevy.dev/models/norway-spruce/v1/lod2.glb" -o black_fog/assets/norway_spruce_lod2.glb
           curl -fL --retry 3 "https://tevy.dev/models/spooky-tree/v1/lod2.glb" -o black_fog/assets/spooky_tree_lod2.glb
-          curl -fL --retry 3 "https://raw.githubusercontent.com/UranusMinh/char-viewer/main/models/CHAR-02.glb" -o black_fog/assets/hero_casual_man.glb
           for asset in black_fog/assets/*.glb; do
             test -s "$asset"
             test "$(head -c 4 "$asset")" = "glTF"
             echo "Verified GLB: $asset ($(du -h "$asset" | cut -f1))"
           done
+          # Rigged horror creatures (CC BY 4.0): walker, runner and brute variants.
+          mkdir -p black_fog/assets/creatures black_fog/assets/props
+          curl -fL --retry 3 "https://vinish-models.pages.dev/zombies/zombie-walker.glb" -o black_fog/assets/creatures/zombie_walker.glb
+          curl -fL --retry 3 "https://vinish-models.pages.dev/zombies/zombie-runner.glb" -o black_fog/assets/creatures/zombie_runner.glb
+          curl -fL --retry 3 "https://vinish-models.pages.dev/zombies/zombie-brute.glb" -o black_fog/assets/creatures/zombie_brute.glb
+          # Real-scale hospital, metro, police and HELIOS set-dressing assets (CC BY 4.0).
+          curl -fL --retry 3 "https://vinish-models.pages.dev/hospital-room/hospital-bed.glb" -o black_fog/assets/props/hospital_bed.glb
+          curl -fL --retry 3 "https://vinish-models.pages.dev/hospital-room/iv-drip-stand.glb" -o black_fog/assets/props/iv_drip_stand.glb
+          curl -fL --retry 3 "https://vinish-models.pages.dev/hospital-room/patient-monitor.glb" -o black_fog/assets/props/patient_monitor.glb
+          curl -fL --retry 3 "https://vinish-models.pages.dev/hospital-room/wheelchair.glb" -o black_fog/assets/props/wheelchair.glb
+          curl -fL --retry 3 "https://vinish-models.pages.dev/hospital-room/crash-cart.glb" -o black_fog/assets/props/crash_cart.glb
+          curl -fL --retry 3 "https://vinish-models.pages.dev/hospital-room/ventilator.glb" -o black_fog/assets/props/ventilator.glb
+          curl -fL --retry 3 "https://vinish-models.pages.dev/trains/metro-car.glb" -o black_fog/assets/props/metro_car.glb
+          curl -fL --retry 3 "https://vinish-models.pages.dev/computers/desktop-computer-set.glb" -o black_fog/assets/props/desktop_computer_set.glb
+          curl -fL --retry 3 "https://models.vinish.dev/furniture/office-desk.glb" -o black_fog/assets/props/office_desk.glb
+          curl -fL --retry 3 "https://models.vinish.dev/furniture/office-chair.glb" -o black_fog/assets/props/office_chair.glb
+          while IFS= read -r -d '' asset; do
+            test -s "$asset"
+            test "$(head -c 4 "$asset")" = "glTF"
+            echo "Verified source GLB: $asset ($(du -h "$asset" | cut -f1))"
+          done < <(find black_fog/assets -type f -name '*.glb' -print0)
+
           # CC0 PBR surface sets from ambientCG (2K JPG): Road001, Concrete049, WoodFloor051.
           mkdir -p black_fog/assets/pbr/road black_fog/assets/pbr/concrete black_fog/assets/pbr/wood /tmp/black-fog-pbr
           fetch_pbr() {
@@ -59,7 +90,44 @@ jobs:
           fetch_pbr Concrete049 black_fog/assets/pbr/concrete
           fetch_pbr WoodFloor051 black_fog/assets/pbr/wood
           find black_fog/assets -type f -name '*.jpg' -print0 | xargs -0 sha256sum > black_fog/assets/PBR_SHA256SUMS.txt
-          sha256sum black_fog/assets/*.glb > black_fog/assets/SHA256SUMS.txt
+          find black_fog/assets -type f -name '*.glb' -print0 | sort -z | xargs -0 sha256sum > black_fog/assets/SHA256SUMS.txt
+
+      - name: Generate the five authored human cast models
+        shell: bash
+        env:
+          ARA3D_VERSION: "0.9.0"
+          ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+        run: |
+          set -euo pipefail
+          mkdir -p black_fog/assets/characters "$RUNNER_TEMP/ara3d"
+          build_character() {
+            local id="$1"
+            local param="black_fog/characters/$id.json"
+            local output="black_fog/assets/characters/$id.glb"
+            local temp="$RUNNER_TEMP/ara3d/$id"
+            test -s "$param"
+            mkdir -p "$temp"
+            local animations="idle,walk,run,emotes"
+            if [[ "$id" == "adam_cole" ]]; then
+              animations="idle,walk,run,emotes,combat,shooter"
+            fi
+            npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats glb --detail medium --animations "$animations" --out "$temp"
+            mapfile -t files < <(find "$temp" -maxdepth 2 -type f -iname '*.glb' -print)
+            if [[ "${#files[@]}" -ne 1 ]]; then
+              echo "Expected exactly one GLB for $id, found ${#files[@]}"
+              find "$temp" -maxdepth 3 -type f -print
+              exit 1
+            fi
+            cp "${files[0]}" "$output"
+            test "$(head -c 4 "$output")" = "glTF"
+            echo "ARA CHARACTER READY: $id ($(du -h "$output" | cut -f1))"
+          }
+          build_character adam_cole
+          build_character emily_cole
+          build_character victor_hall
+          build_character mara_voss
+          build_character elias_rook
+          find black_fog/assets -type f -name '*.glb' -print0 | sort -z | xargs -0 sha256sum > black_fog/assets/SHA256SUMS.txt
 
       - name: Convert compressed GLB assets for Godot
         shell: bash
@@ -80,13 +148,14 @@ jobs:
           for (const ext of doc.getRoot().listExtensionsUsed()) if (ext.extensionName==='EXT_meshopt_compression') ext.dispose();
           await io.write(output,doc);
           EOF
-          for asset in black_fog/assets/*.glb; do
+          while IFS= read -r -d '' asset; do
             node scripts/convert-glb.mjs "$asset" "$asset.converted"
             mv "$asset.converted" "$asset"
             if grep -aEq 'EXT_meshopt_compression|KHR_mesh_quantization' "$asset"; then
               echo "Unsupported glTF extension in $asset"; exit 1
             fi
-          done
+          done < <(find black_fog/assets -type f -name '*.glb' -print0)
+          find black_fog/assets -type f -name '*.glb' -print0 | sort -z | xargs -0 sha256sum > black_fog/assets/SHA256SUMS.txt
 
       - name: Set up Java and Android SDK
         uses: actions/setup-java@v4
