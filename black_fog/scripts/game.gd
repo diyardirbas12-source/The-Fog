@@ -83,6 +83,7 @@ const CLUES := [
 ]
 
 func _ready() -> void:
+    _configure_performance_profile()
     _build_environment()
     _build_world()
     _build_player()
@@ -108,6 +109,16 @@ func _ready() -> void:
     _set_message("غرايفن — 11:46 مساءً. افحص الدليل الأول ثم ادخل مركز الشرطة.")
     get_tree().paused = true
 
+func _configure_performance_profile() -> void:
+    if OS.has_feature("mobile"):
+        Engine.max_fps = 30
+        get_viewport().scaling_3d_scale = 0.75
+        print("PERFORMANCE PROFILE: Android low preset, 30 FPS cap, 0.75x 3D scale")
+    else:
+        Engine.max_fps = 60
+        print("PERFORMANCE PROFILE: desktop preset, 60 FPS cap")
+
+
 func _build_environment() -> void:
     world_env = WorldEnvironment.new()
     var env := Environment.new()
@@ -121,7 +132,7 @@ func _build_environment() -> void:
     sky.sky_material = sky_mat
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    env.ambient_light_energy = 0.52
+    env.ambient_light_energy = 0.42 if OS.has_feature("mobile") else 0.52
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.tonemap_exposure = 1.12
     env.fog_enabled = true
@@ -136,8 +147,8 @@ func _build_environment() -> void:
     var moon := DirectionalLight3D.new()
     moon.rotation_degrees = Vector3(-48,-28,0)
     moon.light_color = Color(0.58,0.68,0.82)
-    moon.light_energy = 0.62
-    moon.shadow_enabled = true
+    moon.light_energy = 0.46 if OS.has_feature("mobile") else 0.62
+    moon.shadow_enabled = not OS.has_feature("mobile")
     add_child(moon)
 
 func _material(color: Color, roughness := 0.92, metallic := 0.0) -> StandardMaterial3D:
@@ -181,7 +192,8 @@ func _build_world() -> void:
     _make_landmark(Vector3(-2,0,-39),Vector3(18,7,13),Color(0.19,0.22,0.25),"مركز الشرطة")
     _make_landmark(Vector3(38,0,48),Vector3(23,11,19),Color(0.22,0.24,0.26),"مستشفى سانت ماري")
     _make_landmark(Vector3(-48,0,36),Vector3(13,5,12),Color(0.16,0.18,0.20),"محطة المترو")
-    for i in range(90):
+    var tree_budget := 42 if OS.has_feature("mobile") else 90
+    for i in range(tree_budget):
         var x := float((i*71)%166)-83.0
         var z := float((i*43)%166)-83.0
         if absf(x)>24.0 or absf(z)>27.0:
@@ -203,7 +215,9 @@ func _place_house(pos: Vector3, color: Color, index: int) -> void:
                 model.scale = Vector3.ONE * 1.35
                 add_child(model)
                 imported_house_count += 1
-                imported_model_mesh_count += _count_meshes(model)
+                var house_mesh_count := _count_meshes(model)
+                imported_model_mesh_count += house_mesh_count
+                print("GLB BUILDING LOADED: ", path, " mesh_count=", house_mesh_count)
                 _box(self,"House collision",pos+Vector3(0,2.4,0),Vector3(10,5,9),Color(0,0,0,0),true).visible=false
                 return
     _make_landmark(pos,Vector3(10,5.2,9),color,"منزل مهجور")
@@ -356,7 +370,7 @@ func _build_player() -> void:
     flashlight.light_energy=3.2
     flashlight.spot_range=23.0
     flashlight.spot_angle=34.0
-    flashlight.shadow_enabled=true
+    flashlight.shadow_enabled = not OS.has_feature("mobile")
     camera.add_child(flashlight)
 
 func _configure_hero_animations(root: Node) -> void:
