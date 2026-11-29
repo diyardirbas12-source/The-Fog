@@ -395,7 +395,7 @@ func _build_interactions() -> void:
     _make_marker(Vector3(38,0,36), "ST. MARY", Color(0.2,0.62,0.72))
     for room_id in ["police","metro","hospital","helios","level7","nightmare","room014"]:
         var center: Vector3 = ROOM_CENTERS[room_id]
-        items.append(_interaction(center + Vector3(0,0,14), "العودة إلى الخارج", "exit_" + room_id))
+        items.append(_interaction(center + Vector3(0,0,14), "العودة إلى المنطقة السابقة", "exit_" + room_id))
     items.append(_interaction(ROOM_CENTERS["police"] + Vector3(0,0,-5), "فحص سجل الشرطة", "police_terminal"))
     items.append(_interaction(ROOM_CENTERS["police"] + Vector3(13,0,-5), "قراءة مناوبة مارا فوس", "mara_roster"))
     items.append(_interaction(ROOM_CENTERS["metro"] + Vector3(-9,0,-5), "مفتاح الطاقة A", "metro_A"))
@@ -583,7 +583,7 @@ func _activate_nearest() -> void:
             if not level7_done:
                 level7_done = true
                 _record_evidence("الجسد الأصلي — Subject 001", "الجسد المحفوظ هو آدم الأصلي. الشخصية التي تتحرك الآن أُعيد بناؤها من سجل الذاكرة. توقيع فيكتور هول يؤكد أن النسخة تعرف نفسها على أنها الأصل.")
-                _objective("المهمة: ادخل الغرفة 014 واكشف حقيقة إيميلي")
+                _objective("المهمة: ادخل ممرات الكابوس واستعد الأصوات الثلاثة")
                 _show_cinematic("النسخة والأصل", "تتوقف ساعة المنزل عند 11:46. يسمع آدم صوت هول: لم نعدك إلى الحياة. صنعنا شخصاً يتذكر أنه عاشها.")
         "enter_room014":
             if nightmare_done:
