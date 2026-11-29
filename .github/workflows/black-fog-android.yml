@@ -306,7 +306,9 @@ jobs:
           set -euo pipefail
           test -s black_fog/build/BlackFog.apk
           unzip -t black_fog/build/BlackFog.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging black_fog/build/BlackFog.apk | grep -F "package: name='org.diyardirbas.blackfog'"
+          app_id="$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id black_fog/build/BlackFog.apk)"
+          test "$app_id" = "org.diyardirbas.blackfog"
+          echo "Verified Android application ID: $app_id"
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose black_fog/build/BlackFog.apk
           ls -lh black_fog/build/BlackFog.apk
 
