@@ -110,6 +110,13 @@ func _apply_surface_noise() -> void:
     texture.seamless = true
     texture.noise = noise
     texture.color_ramp = ramp
+    var road_color: Texture2D
+    var road_normal: Texture2D
+    var road_roughness: Texture2D
+    if ResourceLoader.exists("res://assets/pbr/road/color.jpg"):
+        road_color = load("res://assets/pbr/road/color.jpg") as Texture2D
+        road_normal = load("res://assets/pbr/road/normal_gl.jpg") as Texture2D
+        road_roughness = load("res://assets/pbr/road/roughness.jpg") as Texture2D
     for node_name in ["Wet asphalt", "Main road", "Cross street", "Hospital approach"]:
         var surface := world.get_node_or_null(NodePath(node_name)) as MeshInstance3D
         if not is_instance_valid(surface):
@@ -118,7 +125,13 @@ func _apply_surface_noise() -> void:
         if mat == null:
             mat = StandardMaterial3D.new()
             surface.material_override = mat
-        mat.albedo_texture = texture
+        mat.albedo_texture = road_color if road_color != null else texture
+        if road_normal != null:
+            mat.normal_enabled = true
+            mat.normal_texture = road_normal
+            mat.normal_scale = 0.72
+        if road_roughness != null:
+            mat.roughness_texture = road_roughness
         mat.uv1_scale = Vector3(7.0, 7.0, 7.0)
         mat.roughness = 0.72
 
