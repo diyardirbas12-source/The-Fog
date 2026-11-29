@@ -32,6 +32,12 @@
         "pattern": "leather",
         "color": "#242321"
       }
-    }
+    },
+    "rig": "game",
+    "restPose": "A",
+    "faceBones": true,
+    "faceShapes": true,
+    "speechShapes": true,
+    "animations": true
   }
 }
