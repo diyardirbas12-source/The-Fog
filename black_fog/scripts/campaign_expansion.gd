@@ -64,7 +64,7 @@ func setup(owner_game: Node) -> void:
     _build_all_interiors()
     _build_interactions()
     _build_ui()
-    print("CAMPAIGN AUDIT: police, metro, hospital and HELIOS interiors generated")
+    print("CAMPAIGN AUDIT: police, metro, hospital, HELIOS, Level Seven and Room 014 interiors generated")
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(game) or not is_instance_valid(player):
@@ -147,6 +147,10 @@ func _build_room(room_id: String, style: int) -> void:
     _make_marker(center + Vector3(0,0.1,14), "الخروج", Color(0.2,0.72,0.9))
     match room_id:
         "police":
+            for x in [-8.0,8.0]:
+                _solid_box(root, "Evidence filing drawers", Vector3(x,0.9,-11), Vector3(3.2,1.8,2.0), Color(0.13,0.14,0.15), false)
+                _solid_box(root, "Desk lamp", Vector3(x,1.9,3.8), Vector3(0.18,0.8,0.18), Color(0.22,0.20,0.15), false)
+            _solid_box(root, "Overturned office chair", Vector3(5,0.45,7), Vector3(1.0,0.35,1.0), Color(0.07,0.08,0.09), false)
             _make_terminal(root, Vector3(0,0,-5), "سجل البلاغات", Color(0.75,0.25,0.12))
         "metro":
             _make_terminal(root, Vector3(-9,0,-5), "A", Color(0.85,0.5,0.12))
@@ -155,10 +159,17 @@ func _build_room(room_id: String, style: int) -> void:
             _solid_box(root, "Metro rails", Vector3(0,0.08,2), Vector3(8,0.16,25), Color(0.035,0.04,0.045), false)
             for x in [-3.1,3.1]:
                 _solid_box(root, "Steel rail", Vector3(x,0.28,2), Vector3(0.16,0.28,25), Color(0.22,0.24,0.26), false)
+            _solid_box(root, "Platform bench", Vector3(13.5,0.65,4), Vector3(5.0,0.22,1.0), Color(0.16,0.18,0.19), false)
+            _solid_box(root, "Bench support", Vector3(13.5,0.3,4), Vector3(0.18,0.55,0.8), Color(0.10,0.12,0.13), false)
+            _solid_box(root, "Abandoned service trolley", Vector3(-13.0,0.6,8), Vector3(1.8,1.0,1.0), Color(0.12,0.14,0.15), false)
         "hospital":
             for x in [-11.0,0.0,11.0]:
                 _solid_box(root, "Patient bed", Vector3(x,0.65,-1), Vector3(4.5,0.35,2.2), Color(0.48,0.51,0.52), false)
                 _solid_box(root, "Bed pillow", Vector3(x,0.92,-1.7), Vector3(1.1,0.22,1.3), Color(0.72,0.72,0.68), false)
+            for x in [-11.0,0.0,11.0]:
+                _solid_box(root, "Bedside monitor", Vector3(x+1.5,1.45,-2.0), Vector3(0.9,0.8,0.28), Color(0.045,0.12,0.14), false)
+                _solid_box(root, "Monitor glass", Vector3(x+1.5,1.48,-2.16), Vector3(0.72,0.5,0.035), Color(0.08,0.34,0.36), false)
+                _solid_box(root, "Medical cabinet", Vector3(x-1.6,1.0,-5.5), Vector3(0.8,2.0,0.9), Color(0.30,0.33,0.32), false)
             _make_terminal(root, Vector3(0,0,-7), "أرشيف المرضى 014", Color(0.2,0.62,0.72))
             _make_marker(center + Vector3(0,0,-12), "بوابة HELIOS", Color(0.15,0.85,0.95))
         "helios":
@@ -168,6 +179,9 @@ func _build_room(room_id: String, style: int) -> void:
             _make_terminal(root, Vector3(-10,0,-7), "001", Color(0.15,0.7,0.9))
             _make_terminal(root, Vector3(0,0,-7), "014", Color(0.15,0.7,0.9))
             _make_terminal(root, Vector3(10,0,-7), "2009", Color(0.15,0.7,0.9))
+            for x in [-10.0,0.0,10.0]:
+                _solid_box(root, "Pod status display", Vector3(x,3.9,-4.0), Vector3(1.4,0.75,0.12), Color(0.06,0.22,0.25), false)
+                _solid_box(root, "Pod floor cable", Vector3(x,0.12,2.0), Vector3(0.18,0.18,5.0), Color(0.025,0.045,0.05), false)
             _make_terminal(root, Vector3(0,0,-12), "نواة الذاكرة", Color(0.8,0.12,0.18))
         "level7":
             _solid_box(root, "Reconstructed family bed", Vector3(0,0.65,4), Vector3(6,0.45,3), Color(0.25,0.19,0.16), false)
@@ -178,6 +192,10 @@ func _build_room(room_id: String, style: int) -> void:
             for x in [-10.0,0.0,10.0]:
                 _solid_box(root, "Neural interface column", Vector3(x,2.0,-2), Vector3(1.0,4.0,1.0), Color(0.07,0.20,0.23), false)
                 _solid_box(root, "Suspended memory screen", Vector3(x,3.5,-5), Vector3(2.2,1.3,0.12), Color(0.08,0.34,0.40), false)
+            for x in [-10.0,0.0,10.0]:
+                _solid_box(root, "Patient interface bed", Vector3(x,0.65,5), Vector3(2.6,0.35,4.0), Color(0.12,0.16,0.18), false)
+                _solid_box(root, "Neural head cradle", Vector3(x,1.1,3.4), Vector3(1.4,0.45,0.8), Color(0.045,0.09,0.11), false)
+                _solid_box(root, "Ceiling data cable", Vector3(x,4.65,0), Vector3(0.08,0.08,25), Color(0.03,0.10,0.12), false)
             _make_terminal(root, Vector3(0,0,-7), "اعتراف الدكتور فيكتور هول", Color(0.72,0.20,0.16))
             _make_terminal(root, Vector3(0,0,-12), "النواة النهائية", Color(0.82,0.18,0.22))
 
@@ -204,6 +222,12 @@ func _room_decor(root: Node3D, style: int) -> void:
         for x in [-15.0,15.0]:
             _solid_box(root, "Family bookshelf", Vector3(x,1.7,-8), Vector3(1.8,3.4,5.0), Color(0.18,0.12,0.09), false)
         _solid_box(root, "Family dining table", Vector3(0,0.9,-1), Vector3(5.5,0.18,2.2), Color(0.22,0.15,0.10), false)
+        for x in [-2.0,2.0]:
+            for z in [-3.0,1.0]:
+                _solid_box(root, "Dining chair seat", Vector3(x,0.65,z), Vector3(0.9,0.16,0.9), Color(0.20,0.13,0.09), false)
+                _solid_box(root, "Dining chair back", Vector3(x,1.15,z+0.38), Vector3(0.9,0.9,0.14), Color(0.17,0.11,0.08), false)
+        _solid_box(root, "Fallen family picture", Vector3(-8,0.08,7), Vector3(1.4,0.06,1.0), Color(0.12,0.09,0.07), false)
+        _solid_box(root, "Curtain rail", Vector3(0,3.9,-15.3), Vector3(12,0.12,0.12), Color(0.13,0.10,0.08), false)
     else:
         for x in [-16.0,16.0]:
             _solid_box(root, "Neural conduit bank", Vector3(x,3.8,0), Vector3(0.35,0.35,26), Color(0.04,0.16,0.19), false)
