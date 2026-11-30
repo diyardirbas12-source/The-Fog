@@ -193,6 +193,7 @@ jobs:
           # Install the matching distro NumPy module required by Blender's glTF exporter.
           sudo apt-get install -y blender python3-numpy imagemagick
           export PYTHONPATH="/usr/lib/python3/dist-packages${PYTHONPATH:+:$PYTHONPATH}"
+          python3 -m py_compile black_fog/scripts/generate_lead_props.py black_fog/scripts/generate_modern_horror_assets.py black_fog/scripts/enhance_character_pbr.py
           blender --background --python-expr "import numpy; print('BLENDER NUMPY READY:', numpy.__version__)"
           blender --background --python black_fog/scripts/generate_lead_props.py
           blender --background --python black_fog/scripts/generate_modern_horror_assets.py
