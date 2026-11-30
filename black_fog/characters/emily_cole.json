@@ -58,7 +58,6 @@
     "outfitTint": "#762b2d",
     "detail": "high",
     "rig": "full",
-    "faceBones": true,
-    "weapon": "rifle"
+    "faceBones": true
   }
 }
