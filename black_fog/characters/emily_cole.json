@@ -24,7 +24,7 @@
     "hairTint": "#493027",
     "facialHair": "none",
     "outfit": "none",
-    "top": "tattered_shirt",
+    "top": "techwear_jacket",
     "bottom": "tattered_pants",
     "shoes": "combat_boots",
     "accessories": [
@@ -34,7 +34,7 @@
       "gloves"
     ],
     "garmentStyles": {
-      "tattered_shirt": {
+      "techwear_jacket": {
         "pattern": "solid",
         "color": "#762b2d",
         "color2": "#4b2929"
