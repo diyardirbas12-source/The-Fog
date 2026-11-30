@@ -502,7 +502,7 @@ func _build_player() -> void:
     camera=Camera3D.new()
     camera.name = "Camera3D"
     camera.position=Vector3.ZERO
-    camera.fov=66
+    camera.fov=58
     camera.current=true
     spring_arm.add_child(camera)
     flashlight=SpotLight3D.new()
