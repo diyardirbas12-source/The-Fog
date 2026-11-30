@@ -48,7 +48,7 @@ func _run_audit() -> void:
         for required_clip in clips:
             if not result["clips"].has(required_clip):
                 failures.append(label + ": missing animation " + required_clip)
-        print("CHARACTER SCENE AUDIT: ", label, " meshes=", result["meshes"], " skeletons=", result["skeletons"], " animation_players=", result["animation_players"], " clips=", result["clips"])
+        print("CHARACTER SCENE AUDIT: ", label, " meshes=", result["meshes"], " skeletons=", result["skeletons"], " animation_players=", result["animation_players"], " clips=", result["clips"], " bones=", result["skeleton_bones"])
     for label in STATIC_ASSETS:
         var result := await _inspect_asset(label, STATIC_ASSETS[label])
         if result.is_empty():
@@ -78,7 +78,7 @@ func _inspect_asset(label: String, path: String) -> Dictionary:
         push_error("ASSET INSTANTIATION FAILED: " + label)
         return {}
     root.add_child(instance)
-    var result := {"meshes":0, "skeletons":0, "animation_players":0, "clips":[]}
+    var result := {"meshes":0, "skeletons":0, "animation_players":0, "clips":[], "skeleton_bones":{}}
     _walk(instance, result)
     instance.queue_free()
     await process_frame
@@ -89,6 +89,11 @@ func _walk(node: Node, result: Dictionary) -> void:
         result["meshes"] += 1
     if node is Skeleton3D:
         result["skeletons"] += 1
+        var skeleton := node as Skeleton3D
+        var bone_names: Array[String] = []
+        for bone_index in range(skeleton.get_bone_count()):
+            bone_names.append(skeleton.get_bone_name(bone_index))
+        result["skeleton_bones"][str(skeleton.get_path())] = bone_names
     if node is AnimationPlayer:
         result["animation_players"] += 1
         for clip in (node as AnimationPlayer).get_animation_list():
