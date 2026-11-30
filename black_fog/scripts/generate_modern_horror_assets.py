@@ -137,9 +137,16 @@ def door_frame(name,x,y,z,width=1.0,height=2.15,depth=.22):
     cube(name+"_JambL",(x-width/2,y,z+height/2),(.09,depth,height),METAL,.012)
     cube(name+"_JambR",(x+width/2,y,z+height/2),(.09,depth,height),METAL,.012)
     cube(name+"_Lintel",(x,y+height,z+height/2),(width+.09,depth,.10),METAL,.012)
-    # Separate leaf, intentionally offset toward hinge: can be animated around its left edge in Godot.
-    leaf=cube(name+"_DoorLeaf",(x-width/2+width*.48,y+depth*.10,z+height/2),(width-.12,.055,height-.12),DARKCONC,.018)
-    leaf["interactive_door"]="true"
+    # Door leaf is a child of a hinge pivot at the left jamb; Godot can rotate this node.
+    hinge=bpy.data.objects.new(name+"_InteractiveHinge",None)
+    bpy.context.collection.objects.link(hinge)
+    hinge.location=(x-width/2+.06,y+depth*.10,z+.06)
+    hinge.empty_display_type="PLAIN_AXES"
+    hinge["interactive_door"]="true"
+    leaf=cube(name+"_DoorLeaf",(x,y+depth*.10,z+height/2),(width-.12,.055,height-.12),DARKCONC,.018)
+    world=leaf.matrix_world.copy()
+    leaf.parent=hinge
+    leaf.matrix_world=world
     cyl(name+"_Handle",(x+width*.34,y-.015,z+1.02),.018,.12,METAL,(math.pi/2,0,0),12)
 
 def window_frame(name,x,y,z,width=1.25,height=1.15,depth=.18):
@@ -169,11 +176,25 @@ def building(kind, label, width=14, depth=10, floors=1, layout="rooms"):
         # Exterior walls divided into segments with doors/windows; no paper-thin planes.
         for side in (-1,1):
             yy=side*(halfd-wall/2)
-            wall_segment("FacadeSideA", -halfw/2,yy,z+floor_h/2,width/2-1.0,wall,floor_h)
-            wall_segment("FacadeSideB", halfw/2,yy,z+floor_h/2,width/2-1.0,wall,floor_h)
-            door_frame("ExteriorDoor",0,yy-wall*.6,z,1.35,2.25,.18)
-            window_frame("FacadeWindow", -width*.28,yy,z+2.0,1.65,1.05)
-            window_frame("FacadeWindow", width*.28,yy,z+2.0,1.65,1.05)
+            # Build the facade around real window and doorway voids instead of placing glass over solid walls.
+            openings=[(-width*.28,1.65,"window"),(0.0,1.35,"door"),(width*.28,1.65,"window")]
+            cursor=-halfw
+            for opening_x,opening_w,opening_type in openings:
+                left=opening_x-opening_w/2
+                right=opening_x+opening_w/2
+                if left>cursor:
+                    wall_segment("FacadePier", (cursor+left)/2,yy,z+floor_h/2,left-cursor,wall,floor_h)
+                if opening_type=="window":
+                    sill=1.45; head=2.525
+                    wall_segment("WindowSillWall",opening_x,yy,z+sill/2,opening_w,wall,sill)
+                    wall_segment("WindowHeadWall",opening_x,yy,z+(head+floor_h)/2,opening_w,wall,floor_h-head)
+                    window_frame("FacadeWindow",opening_x,yy,z+2.0,opening_w,1.05)
+                else:
+                    door_frame("ExteriorDoor",opening_x,yy-wall*.6,z,opening_w,2.25,.18)
+                    wall_segment("DoorHeadWall",opening_x,yy,z+2.25+(floor_h-2.25)/2,opening_w,wall,floor_h-2.25)
+                cursor=right
+            if cursor<halfw:
+                wall_segment("FacadePier",(cursor+halfw)/2,yy,z+floor_h/2,halfw-cursor,wall,floor_h)
         for side in (-1,1):
             xx=side*(halfw-wall/2)
             wall_segment("FacadeEndA",xx,-halfd/2,z+floor_h/2,wall,depth/2-1.0,floor_h)
