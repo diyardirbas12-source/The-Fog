@@ -189,7 +189,7 @@ func _attach_emily_weapon(model: Node3D) -> void:
         push_error("EMILY WEAPON LOOKDEV FAILED: shotgun root invalid")
         return
     weapon.name = "EmilyPumpActionShotgun"
-    weapon.rotation.z = PI * 0.5
+    weapon.rotation = Vector3.ZERO
     attachment.add_child(weapon)
     print("EMILY WEAPON LOOKDEV: WeaponR attached; hand bones=", _all_hand_bones(skeleton))
 
@@ -305,9 +305,9 @@ func _capture_preview() -> void:
         return
 
     # Dedicated Adam portrait: face, hair, jacket and backpack straps are large enough to inspect.
-    camera.position = Vector3(-1.05, 1.65, 3.15)
-    camera.fov = 40.0
-    camera.look_at(Vector3(-1.05, 1.05, 0.0), Vector3.UP)
+    camera.position = Vector3(-1.05, 1.58, 2.4)
+    camera.fov = 28.0
+    camera.look_at(Vector3(-1.05, 1.48, 0.0), Vector3.UP)
     await RenderingServer.frame_post_draw
     var adam_image := get_viewport().get_texture().get_image()
     var adam_path := OS.get_environment("BLACK_FOG_ADAM_CLOSEUP_PATH")
@@ -320,9 +320,9 @@ func _capture_preview() -> void:
         return
 
     # Dedicated Emily portrait includes both hands and the complete shotgun silhouette.
-    camera.position = Vector3(1.05, 1.72, 3.65)
-    camera.fov = 43.0
-    camera.look_at(Vector3(1.05, 1.02, 0.0), Vector3.UP)
+    camera.position = Vector3(1.05, 1.58, 2.65)
+    camera.fov = 32.0
+    camera.look_at(Vector3(1.05, 1.30, 0.0), Vector3.UP)
     await RenderingServer.frame_post_draw
     var emily_image := get_viewport().get_texture().get_image()
     var emily_path := OS.get_environment("BLACK_FOG_EMILY_CLOSEUP_PATH")
