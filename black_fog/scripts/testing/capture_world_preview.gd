@@ -36,6 +36,11 @@ func _capture_world() -> void:
         return
     var camera_distance := active_camera.global_position.distance_to(player_node.global_position)
     var camera_pivot_node := game.get("camera_pivot") as Node3D
+    var spring_arm_node := active_camera.get_parent() as SpringArm3D
+    if spring_arm_node == null:
+        push_error("WORLD CAPTURE FAILED: SpringArm3D parent is missing")
+        quit(1)
+        return
     if camera_pivot_node == null:
         push_error("WORLD CAPTURE FAILED: camera pivot is missing")
         quit(1)
@@ -44,8 +49,9 @@ func _capture_world() -> void:
     var player_forward := -camera_pivot_node.global_transform.basis.z.normalized()
     var camera_forward := -active_camera.global_transform.basis.z.normalized()
     var forward_alignment := player_forward.dot(camera_forward)
-    print("CAMERA CLEARANCE AUDIT: distance_from_Adam=", snappedf(camera_distance, 0.01), " pivot_local_z=", snappedf(camera_local.z, 0.01), " forward_alignment=", snappedf(forward_alignment, 0.01))
-    if camera_distance < 3.5 or camera_local.z < 3.0 or forward_alignment < 0.7:
+    var spring_hit_length := spring_arm_node.get_hit_length()
+    print("CAMERA CLEARANCE AUDIT: distance_from_Adam=", snappedf(camera_distance, 0.01), " pivot_local_z=", snappedf(camera_local.z, 0.01), " spring_hit_length=", snappedf(spring_hit_length, 0.01), " forward_alignment=", snappedf(forward_alignment, 0.01))
+    if camera_distance < 3.5 or camera_local.z < 3.0 or spring_hit_length < 4.5 or forward_alignment < 0.7:
         push_error("WORLD CAPTURE FAILED: camera is not safely behind Adam and aimed forward")
         quit(1)
         return
