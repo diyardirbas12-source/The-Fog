@@ -496,10 +496,17 @@ func _build_player() -> void:
     spring_arm.margin = 0.22
     spring_arm.collision_mask = 1
     spring_arm.add_excluded_object(player.get_rid())
+    # The generated Adam rig faces local -Z (its GLB root is rotated by PI).
+    # Godot cameras look along local -Z, so turn the arm around to place it
+    # behind him (+Z), then counter-rotate the camera to keep its view aimed
+    # forward (-Z). Without both rotations the camera sits in front of Adam
+    # and looks directly into his face, even when the spring length is correct.
+    spring_arm.rotation.y = PI
     camera_pivot.add_child(spring_arm)
     camera=Camera3D.new()
     camera.name = "Camera3D"
     camera.position=Vector3.ZERO
+    camera.rotation.y = PI
     camera.fov=66
     camera.current=true
     spring_arm.add_child(camera)
