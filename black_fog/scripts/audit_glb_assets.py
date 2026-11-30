@@ -21,6 +21,9 @@ CREATURES = {
     "Zombie Brute": ("creatures/zombie_brute.glb", {"idle", "walk", "run", "attack", "bite", "hit", "death", "scream"}),
 }
 PROPS = {
+    "Emily Pump-Action Shotgun": "props/emily_pump_shotgun.glb",
+    "Adam Olive Backpack": "props/adam_olive_backpack.glb",
+    "Emily Olive Backpack": "props/emily_olive_backpack.glb",
     "Hospital Bed": "props/hospital_bed.glb",
     "IV Drip Stand": "props/iv_drip_stand.glb",
     "Patient Monitor": "props/patient_monitor.glb",
