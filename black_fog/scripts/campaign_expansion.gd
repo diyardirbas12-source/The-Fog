@@ -857,7 +857,7 @@ func _attach_emily_shotgun(character_root: Node3D) -> void:
         attachment.queue_free()
         return
     weapon.name = "EmilyPumpActionShotgun"
-    # The authored prop's barrel is local +X; rotate it onto Ara's WeaponR +Y grip axis.
+    # Preserve the authored local grip transform; the LookDev contact audit measures both wrists against the grip and pump positions.
     weapon.rotation = Vector3.ZERO
     attachment.add_child(weapon)
     print("EMILY EQUIPMENT ATTACHED: WeaponR socket, shotgun meshes=", _count_meshes(weapon))
