@@ -62,7 +62,10 @@ def shotgun():
     # shell port and small controls
     cube("Ejection port",(.045,-.045,.012),(.12,.008,.035),STEEL,.004)
     cyl("Safety button",(-.005,-.05,.025),.012,.012,STEEL,(math.pi/2,0,0))
+    # The right-hand socket must sit at the actual pistol-grip centre, not at
+    # the receiver centre. Shift the complete prop so Grip is exactly at origin.
     bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.transform.translate(value=(.055,0,.11))
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"emily_pump_shotgun.glb"),export_format='GLB',use_selection=True,export_apply=True)
     print("EXPORTED emily_pump_shotgun.glb")
 
