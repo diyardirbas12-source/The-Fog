@@ -485,18 +485,22 @@ func _build_player() -> void:
         body.material_override=_material(Color(0.12,0.15,0.18))
         player.add_child(body)
     camera_pivot=Node3D.new()
-    camera_pivot.position=Vector3(0,1.45,0)
+    camera_pivot.position=Vector3(0,1.58,0)
     player.add_child(camera_pivot)
     var spring_arm := SpringArm3D.new()
     spring_arm.name = "SpringArm3D"
-    spring_arm.spring_length = 4.4
-    spring_arm.margin = 0.18
+    # Keep a true over-the-shoulder distance. The player capsule is explicitly
+    # excluded: otherwise the spring-arm ray starts inside Adam's own collider
+    # and retracts the camera into his head/shoulders.
+    spring_arm.spring_length = 5.2
+    spring_arm.margin = 0.22
     spring_arm.collision_mask = 1
+    spring_arm.add_excluded_object(player.get_rid())
     camera_pivot.add_child(spring_arm)
     camera=Camera3D.new()
     camera.name = "Camera3D"
     camera.position=Vector3.ZERO
-    camera.fov=72
+    camera.fov=66
     camera.current=true
     spring_arm.add_child(camera)
     flashlight=SpotLight3D.new()
