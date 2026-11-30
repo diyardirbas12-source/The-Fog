@@ -96,7 +96,9 @@ func _run_audit() -> void:
             continue
         if result["meshes"] < 1:
             failures.append(label + ": no mesh instances")
-        print("INTERIOR PROP AUDIT: ", label, " meshes=", result["meshes"])
+        if str(STATIC_ASSETS[label]).begins_with("res://assets/buildings/") and int(result.get("door_hinges", 0)) < 1:
+            failures.append(label + ": no interactive door hinge nodes detected")
+        print("INTERIOR PROP AUDIT: ", label, " meshes=", result["meshes"], " door_hinges=", result.get("door_hinges", 0))
     if failures.size() > 0:
         for failure in failures:
             push_error("ASSET SCENE TEST FAILED: " + failure)
@@ -123,8 +125,6 @@ func _inspect_asset(label: String, path: String) -> Dictionary:
     if path.begins_with("res://assets/buildings/"):
         var building_report: Dictionary = BuildingRuntime.prepare_building(instance, false)
         result["door_hinges"] = building_report.get("door_hinges", 0)
-        if int(result["door_hinges"]) < 1:
-            failures.append(label + ": no interactive door hinge nodes detected")
         print("BUILDING RUNTIME AUDIT: ", label, " mesh_count=", building_report.get("mesh_count", 0), " door_hinges=", result["door_hinges"])
     instance.queue_free()
     await process_frame
