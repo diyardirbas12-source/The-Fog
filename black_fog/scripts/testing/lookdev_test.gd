@@ -372,6 +372,29 @@ func _capture_preview() -> void:
     print("EMILY CLOSEUP PREVIEW: saved=", emily_error == OK, " path=", emily_path, " size=", emily_image.get_size())
     if emily_error != OK:
         push_error("Could not save Emily closeup preview.")
+        return
+
+    # Six additional orthographic-style inspection frames: side and rear for each lead.
+    # These expose hair silhouette, hood/backpack geometry, garment clipping and weapon profile.
+    await _capture_character_angle(camera, -1.05, "ADAM", "SIDE", Vector3(-3.2, 1.48, 0.1), Vector3(-1.05, 1.15, 0.0), "BLACK_FOG_ADAM_SIDE_PATH")
+    await _capture_character_angle(camera, -1.05, "ADAM", "REAR", Vector3(-1.05, 1.48, -3.2), Vector3(-1.05, 1.15, 0.0), "BLACK_FOG_ADAM_REAR_PATH")
+    await _capture_character_angle(camera, 1.05, "EMILY", "SIDE", Vector3(3.2, 1.48, 0.1), Vector3(1.05, 1.15, 0.0), "BLACK_FOG_EMILY_SIDE_PATH")
+    await _capture_character_angle(camera, 1.05, "EMILY", "REAR", Vector3(1.05, 1.48, -3.2), Vector3(1.05, 1.15, 0.0), "BLACK_FOG_EMILY_REAR_PATH")
+
+func _capture_character_angle(camera: Camera3D, _character_x: float, character: String, angle: String, camera_position: Vector3, target: Vector3, env_name: String) -> void:
+    camera.position = camera_position
+    camera.fov = 42.0
+    camera.look_at(target, Vector3.UP)
+    await RenderingServer.frame_post_draw
+    var frame := get_viewport().get_texture().get_image()
+    var path := OS.get_environment(env_name)
+    if path.is_empty():
+        path = OS.get_user_data_dir().path_join(character.to_lower() + "-" + angle.to_lower() + ".png")
+    var save_error := frame.save_png(path)
+    print("TURNAROUND FRAME: character=", character, " angle=", angle, " saved=", save_error == OK, " path=", path)
+    if save_error != OK:
+        push_error("TURNAROUND CAPTURE FAILED: " + character + " " + angle)
+
 
 func _count_skeletons(node: Node) -> int:
     var total := 1 if node is Skeleton3D else 0
