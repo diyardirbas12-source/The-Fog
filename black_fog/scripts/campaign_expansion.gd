@@ -822,6 +822,47 @@ func _spawn_emily_projection() -> void:
         emily_projection.queue_free()
     emily_projection = _spawn_memory_echo("room014", "EmilyColeReconstruction", "res://assets/characters/emily_cole.glb", Vector3(0,0.0,0.0), "SUBJECT 014 / EMILY COLE", Color(0.16,0.48,0.62), "Talk")
 
+func _attach_emily_shotgun(character_root: Node3D) -> void:
+    var skeleton := _find_skeleton3d(character_root)
+    if skeleton == null:
+        push_error("EMILY EQUIPMENT: no Skeleton3D found; shotgun attachment skipped")
+        return
+    var socket_index := skeleton.find_bone("WeaponR")
+    if socket_index < 0:
+        push_error("EMILY EQUIPMENT: required WeaponR socket bone is missing")
+        return
+    var weapon_path := "res://assets/props/emily_pump_shotgun.glb"
+    if not ResourceLoader.exists(weapon_path):
+        push_error("EMILY EQUIPMENT: shotgun GLB missing: " + weapon_path)
+        return
+    var packed := load(weapon_path) as PackedScene
+    if packed == null:
+        push_error("EMILY EQUIPMENT: shotgun GLB failed to import")
+        return
+    var attachment := BoneAttachment3D.new()
+    attachment.name = "EmilyShotgunSocket"
+    attachment.bone_name = "WeaponR"
+    skeleton.add_child(attachment)
+    var weapon := packed.instantiate() as Node3D
+    if weapon == null:
+        push_error("EMILY EQUIPMENT: shotgun root is not Node3D")
+        attachment.queue_free()
+        return
+    weapon.name = "EmilyPumpActionShotgun"
+    # The authored prop's barrel is local +X; rotate it onto Ara's WeaponR +Y grip axis.
+    weapon.rotation.z = PI * 0.5
+    attachment.add_child(weapon)
+    print("EMILY EQUIPMENT ATTACHED: WeaponR socket, shotgun meshes=", _count_meshes(weapon))
+
+func _find_skeleton3d(node: Node) -> Skeleton3D:
+    if node is Skeleton3D:
+        return node as Skeleton3D
+    for child in node.get_children():
+        var found := _find_skeleton3d(child)
+        if found != null:
+            return found
+    return null
+
 func _spawn_mara_recording(room_id: String, local_position: Vector3) -> void:
     if is_instance_valid(mara_projection):
         mara_projection.queue_free()
@@ -858,6 +899,8 @@ func _spawn_memory_echo(room_id: String, echo_name: String, asset_path: String, 
     model.name = "HumanMemoryReconstruction"
     model.scale = Vector3.ONE
     root.add_child(model)
+    if echo_name == "EmilyColeReconstruction":
+        _attach_emily_shotgun(model)
     _apply_memory_echo_overlay(model, tint)
     var animator := _find_character_animation_player(model)
     if animator != null:
