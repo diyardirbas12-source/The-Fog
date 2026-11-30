@@ -369,16 +369,9 @@ def furniture_assets():
             cube("ToiletBase",(0,0,.22),(.42,.62,.42),CERAMIC,.12)
             cube("ToiletBowl",(0,-.04,.45),(.62,.72,.20),CERAMIC,.09)
             cube("Cistern",(0,.34,.95),(.58,.22,.78),CERAMIC,.04)
-    for obj in bpy.context.scene.objects:
-        if obj.type=="MESH":
-            # Smart UV unwrap is deterministic and prevents overlapping UV islands.
-            bpy.context.view_layer.objects.active=obj
-            obj.select_set(True)
-            try: bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(island_margin=.015); bpy.ops.object.mode_set(mode="OBJECT")
-            except: 
-                if bpy.context.object and bpy.context.object.mode!="OBJECT": bpy.ops.object.mode_set(mode="OBJECT")
-            obj.select_set(False)
-    export_glb(os.path.join(PROPS,name+".glb"))
+        # export_glb performs one deterministic multi-object UV unwrap and topology audit.
+        # Keep this call inside the asset loop so every one of the 20 props is exported.
+        export_glb(os.path.join(PROPS,name+".glb"))
 
 def main():
     bpy.context.scene.unit_settings.system="METRIC"
