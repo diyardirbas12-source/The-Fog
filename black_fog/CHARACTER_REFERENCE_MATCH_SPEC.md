@@ -1,46 +1,50 @@
 # Adam Cole & Emily Cole — visual reference lock
 
-Status: reference specification authored; production GLB match is NOT yet verified.
+Status: the newly supplied 1536×864 moonlit zombie-town image is now the authoritative visual reference for both characters. Production GLB likeness is NOT yet verified.
 
-This document locks the two supplied character references as the visual source of truth. The current Ara 3D Gen JSON presets are procedural character inputs; changing wardrobe IDs and tint values alone cannot reproduce the reference faces, hair silhouettes, garment construction, straps, props or exact proportions. Do not label the generated GLBs as exact matches until the visual gate below passes.
+## Reference assignment
 
-## Adam Cole — reference lock
+- The adult man in the foreground, on the LEFT, holding a handgun is **Adam Cole**.
+- The young woman in the foreground, on the RIGHT, wearing a red jacket and holding a shotgun is **Emily Cole**.
+- The zombies, cars, moonlit street and European-style town are environmental/composition references, not additional playable characters.
+- This reference supersedes the older Adam/Emily appearance descriptions in this document and in prior notes. Do not mix the former blond-haired Adam / mauve-clothed Emily design into the new design.
 
-- Adult male, lean/athletic build; realistic human anatomy and natural head-to-body proportions.
-- Light blond, medium-length hair, center-parted with two distinct front sections falling toward the temples; no short military cut.
-- Narrow, angular face; defined jaw and cheekbones; serious, focused expression.
-- Dark brown/near-black weathered leather jacket, raised collar, front zip, visible panel seams and two chest flap pockets.
-- Black/dark charcoal shirt underneath.
-- Dark brown/black practical trousers with natural folds; belt with a rectangular metal buckle.
-- Dark gloves; right-thigh holster and utility straps; dark brown worn tactical boots.
-- Overall palette: muted black, charcoal, deep brown and desaturated blond. No bright colors, sci-fi armor or cartoon exaggeration.
+## Adam Cole — new reference lock
 
-## Emily Cole — reference lock
+- Adult man, athletic/lean build, realistic anatomy and natural human proportions.
+- Thick, dark brown to near-black hair; medium length, naturally tousled and wavy, with volume over the forehead. No blond hair and no short military cut.
+- Light-to-medium skin tone, strong angular jaw, short dark stubble, focused and alert expression; subtle dirt, scratches and weathering.
+- Dark charcoal/black hooded field jacket with a raised hood/collar, visibly worn fabric and rolled/creased sleeves; dark inner shirt.
+- Olive-brown tactical backpack with broad shoulder straps crossing the chest; practical layered straps and a waist belt.
+- Dark trousers and rugged dark footwear.
+- Dark wristwatch on the left wrist; handgun is a separate held gameplay prop, not fused to the hand.
+- Palette: charcoal, black, muted olive and weathered brown.
 
-- Young adult woman, slim/athletic build; realistic human anatomy and natural proportions.
-- Medium/dark brown hair tied back, with loose face-framing strands and a natural side part.
-- Youthful face, soft features, natural skin texture and alert/concerned expression.
-- Dark burgundy/red patterned scarf wrapped around the neck; scarf must be a distinct modeled garment, not merely a red neck texture.
-- Light grey weathered shirt under a faded dusty mauve/brown open overshirt/jacket with visible seams, buttons and worn fabric.
-- Dark blue/charcoal fitted jeans/trousers.
-- Large worn brown backpack with visible shoulder straps; straps must sit over the shoulders and follow the torso.
-- Arm wraps / protective forearm pieces, wrist gear and a small radio clipped near the upper chest/strap.
-- A compact hand-held sidearm/prop may appear only where gameplay and animation permit; it must not be fused to the hand mesh.
-- Overall palette: dusty mauve, grey, burgundy, worn brown and dark denim. No clean bright clothing or fantasy armor.
+## Emily Cole — new reference lock
 
-## Required production work
+- Young adult woman, slim/athletic build, realistic anatomy and natural proportions.
+- Medium brown hair tied back loosely, with messy loose strands framing the face; no rigid salon styling.
+- Youthful face, natural skin texture, alert and frightened expression; subtle dirt and small scratches.
+- Distinctive worn deep-red/burgundy hooded jacket with visible seams, folds and weathering; dark inner shirt.
+- Brown/olive backpack with visible shoulder straps; straps must lie naturally over the shoulders and torso.
+- Dark trousers and practical dark footwear.
+- Holds a pump-action shotgun as a separate gameplay prop with both hands in the reference pose; weapon must not be fused to either hand.
+- Palette: deep red/burgundy, dark charcoal, muted brown and olive.
 
-1. Build or commission two custom, independently authored humanoid GLBs. The reference images are appearance guides, not multi-view photogrammetry; unseen rear/side geometry must be designed consistently.
-2. Sculpt facial landmarks, hair silhouette and garment shapes to match the references. Texture-only substitutions are insufficient for the scarf, jacket, backpack, holster and straps.
-3. Use a shared, animation-ready humanoid skeleton with clean deformation at shoulders, elbows, wrists, hips, knees and ankles. Preserve separate meshes/materials for layered clothing and accessories.
-4. Provide idle, walk, run, turn, crouch, interaction and combat clips for Adam; idle, walk, run, turn, crouch, interaction and appropriate reaction clips for Emily.
-5. Keep Emily's reveal timing consistent with the story: the full stable character appearance is reserved for Room 014 / the intended reconstruction scene.
-6. Import both GLBs in Godot and visually inspect front, 3/4, side, back and close-up views under the actual game lighting. Verify the models in motion, not only in a static preview.
+## Shared character production requirements
+
+1. Build or commission two custom, independently authored humanoid GLBs. This image is the appearance source for Adam and Emily; it is not multi-view photogrammetry, so unseen rear/side geometry must be designed consistently.
+2. Sculpt facial landmarks, hair silhouettes and garment shapes to match the new reference. Texture-only substitutions are insufficient for the hood, backpack, straps and layered clothing.
+3. Use animation-ready humanoid skeletons with clean deformation at shoulders, elbows, wrists, hips, knees and ankles. Keep clothing, straps, watch and weapons as separate meshes/props where appropriate.
+4. Provide idle, walk, run, turn, crouch, interaction and combat clips for Adam; idle, walk, run, turn, crouch, interaction and weapon-handling/reaction clips for Emily.
+5. The pistol and shotgun must be attachable/detachable gameplay props with correctly aligned hand grips and no permanent hand/weapon fusion.
+6. Import both GLBs in Godot and visually inspect front, 3/4, side, back and close-up views under actual game lighting. Verify the models in motion, not only in a static preview.
 
 ## Acceptance gate — all required
 
-- Face likeness and hair silhouette are visually reviewed against the supplied reference images.
-- Clothing layers, material wear, colors, scarf, backpack, holster, gloves, straps and footwear are present in the correct locations.
+- Adam is recognizably the dark-haired, stubbled man in the left foreground; Emily is recognizably the brown-haired woman in the red jacket on the right.
+- Face likeness, hair silhouette, clothing layers, backpack/straps, watch and color palette are visually reviewed against the supplied image.
+- Weapons are separate props and remain correctly gripped through idle, walk, aim, fire/reload and transition animations.
 - No missing, floating, intersecting or fused accessories during idle/walk/run/crouch/interaction.
 - Skinning has no visible shoulder, elbow, wrist, hip or knee collapse in the required animation set.
 - Both models are human-scale, grounded, correctly oriented and usable by the current third-person controller.
@@ -49,4 +53,4 @@ This document locks the two supplied character references as the visual source o
 
 ## Current limitation
 
-The repository's existing pipeline uses Ara 3D Gen presets and parameter JSON. That pipeline does not accept these two reference images as identity/shape conditioning in the current workflow. Therefore, the present generated GLBs cannot honestly be described as exact reproductions. Exact likeness requires custom sculpting/modeling (or a verified image-conditioned 3D workflow followed by artist cleanup), plus visual approval. No new Android build is triggered by this specification commit.
+The current repository pipeline uses Ara 3D Gen procedural presets and parameter JSON; it does not use this image as identity/shape conditioning. The JSON presets can approximate broad palette and wardrobe choices, but cannot establish facial likeness or exact clothing construction. Therefore, the current generated GLBs must not be described as exact reproductions. High visual similarity requires custom modeling/sculpting (or a verified image-conditioned 3D workflow followed by artist cleanup) and visual approval. No Android build is triggered by this reference update.
