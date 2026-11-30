@@ -2,14 +2,11 @@ extends Node3D
 ## BLACK FOG Ω — cast, creature and PBR look-development scene.
 ## Runs in CI with a real renderer so the generated models can be reviewed as images.
 
-const SPHERE_X := [-7.0, -2.3, 2.3, 7.0]
+const SPHERE_X := [-4.5, -1.5, 1.5, 4.5]
 const SPHERE_NAMES := ["METAL", "RUBBER", "WOOD", "SKIN"]
 const CAST := [
     {"name":"ADAM COLE", "path":"res://assets/characters/adam_cole.glb"},
-    {"name":"EMILY COLE", "path":"res://assets/characters/emily_cole.glb"},
-    {"name":"DR. VICTOR HALL", "path":"res://assets/characters/victor_hall.glb"},
-    {"name":"MARA VOSS", "path":"res://assets/characters/mara_voss.glb"},
-    {"name":"ELIAS ROOK", "path":"res://assets/characters/elias_rook.glb"}
+    {"name":"EMILY COLE", "path":"res://assets/characters/emily_cole.glb"}
 ]
 const CREATURES := [
     {"name":"ZOMBIE WALKER", "path":"res://assets/creatures/zombie_walker.glb"},
@@ -125,14 +122,14 @@ func _build_lighting_rig() -> void:
 
     var camera := Camera3D.new()
     camera.name = "LookDevCamera"
-    camera.position = Vector3(0.0, 4.5, 12.0)
-    camera.fov = 40.0
+    camera.position = Vector3(0.0, 2.6, 8.8)
+    camera.fov = 43.0
     add_child(camera)
-    camera.look_at(Vector3(0.0, 1.0, -1.7), Vector3.UP)
+    camera.look_at(Vector3(0.0, 1.0, -0.5), Vector3.UP)
     camera.current = true
 
 func _load_cast_and_creatures() -> void:
-    var character_positions := [-4.0, -2.0, 0.0, 2.0, 4.0]
+    var character_positions := [-1.05, 1.05]
     var total_cast_meshes := 0
     for i in range(CAST.size()):
         var spec: Dictionary = CAST[i]
@@ -141,6 +138,8 @@ func _load_cast_and_creatures() -> void:
             continue
         model.position = Vector3(character_positions[i], 0.0, 0.0)
         add_child(model)
+        if str(spec["name"]) == "EMILY COLE":
+            _attach_emily_weapon(model)
         _play_idle(model)
         var skeletons := _count_skeletons(model)
         var meshes := _count_meshes(model)
@@ -167,6 +166,49 @@ func _load_cast_and_creatures() -> void:
     if adam != null:
         print("LOOKDEV HERO AUDIT: skeletons=", _count_skeletons(adam), " meshes=", _count_meshes(adam))
     print("LOOKDEV CAST AUDIT: cast_meshes=", total_cast_meshes, " creature_meshes=", total_creature_meshes)
+
+func _attach_emily_weapon(model: Node3D) -> void:
+    var skeleton := _find_skeleton(model)
+    if skeleton == null:
+        push_error("EMILY WEAPON LOOKDEV FAILED: Skeleton3D missing")
+        return
+    var socket_index := skeleton.find_bone("WeaponR")
+    if socket_index < 0:
+        push_error("EMILY WEAPON LOOKDEV FAILED: WeaponR socket missing")
+        return
+    var weapon_scene := load("res://assets/props/emily_pump_shotgun.glb") as PackedScene
+    if weapon_scene == null:
+        push_error("EMILY WEAPON LOOKDEV FAILED: shotgun GLB unavailable")
+        return
+    var attachment := BoneAttachment3D.new()
+    attachment.name = "EmilyShotgunSocket"
+    attachment.bone_name = "WeaponR"
+    skeleton.add_child(attachment)
+    var weapon := weapon_scene.instantiate() as Node3D
+    if weapon == null:
+        push_error("EMILY WEAPON LOOKDEV FAILED: shotgun root invalid")
+        return
+    weapon.name = "EmilyPumpActionShotgun"
+    weapon.rotation.z = PI * 0.5
+    attachment.add_child(weapon)
+    print("EMILY WEAPON LOOKDEV: WeaponR attached; left-hand candidates=", _find_bone_names(skeleton, ["LeftHand", "Hand_L", "hand.L", "mixamorig:LeftHand"]))
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+    if node is Skeleton3D:
+        return node as Skeleton3D
+    for child in node.get_children():
+        var found := _find_skeleton(child)
+        if found != null:
+            return found
+    return null
+
+func _find_bone_names(skeleton: Skeleton3D, candidates: Array) -> Array[String]:
+    var found: Array[String] = []
+    for i in range(skeleton.get_bone_count()):
+        var bone_name := skeleton.get_bone_name(i)
+        if candidates.has(bone_name) or bone_name.to_lower().contains("lefthand") or bone_name.to_lower().contains("hand_l"):
+            found.append(bone_name)
+    return found
 
 func _load_model(path: String, model_name: String) -> Node3D:
     if not ResourceLoader.exists(path):
