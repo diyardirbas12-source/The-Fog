@@ -7,17 +7,31 @@
     "name": "Adam Cole",
     "ageYears": 32,
     "gender": 1,
+    "muscle": 0.62,
+    "weight": 0.42,
+    "hair": "short03",
+    "hairColor": "#211b19",
     "hairTint": "#211b19",
+    "facialHair": "stubble",
+    "beardColor": "#211b19",
+    "skin": "young_caucasian_male",
+    "eyes": "darkbrown",
     "expression": "determined",
     "seed": 14032,
     "top": "camp_shirt",
     "jacket": "overcoat",
-    "bottom": "trousers",
-    "shoes": "shoes02",
-    "accessories": [
-      "belt",
-      "gloves"
-    ],
-    "outfitTint": "#302b27"
+    "bottom": "cargo_pants",
+    "shoes": "combat_boots",
+    "accessories": ["belt", "gloves", "watch"],
+    "carry": "backpack",
+    "weapon": "pistol",
+    "outfitTint": "#302b27",
+    "detail": "high",
+    "rig": "full",
+    "faceBones": true,
+    "faceShapes": true,
+    "speechShapes": true,
+    "teeth": "teeth_base",
+    "tongue": true
   }
 }
