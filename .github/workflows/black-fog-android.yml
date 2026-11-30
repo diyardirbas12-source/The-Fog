@@ -664,3 +664,15 @@ jobs:
           path: ${{ runner.temp }}/black-fog-world/black-fog-world.png
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload modern horror GLB asset pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLACK-FOG-Modern-Horror-GLB-Pack
+          path: |
+            black_fog/assets/buildings/*.glb
+            black_fog/assets/interiors/*.glb
+            black_fog/assets/SHA256SUMS.txt
+            black_fog/MODERN_HORROR_ASSET_PACK.md
+          if-no-files-found: error
+          retention-days: 30
