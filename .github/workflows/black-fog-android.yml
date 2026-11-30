@@ -382,7 +382,7 @@ jobs:
             echo "LookDev scene emitted an engine/script error."
             exit 1
           fi
-          grep -q "LOOKDEV AUDIT: environment=true calibration_spheres=4 cast=5 creatures=3 renderer=FORWARD_PLUS" black-fog-lookdev.log
+          grep -q "LOOKDEV AUDIT: environment=true calibration_spheres=4 cast=2 creatures=3 renderer=FORWARD_PLUS" black-fog-lookdev.log
           grep -q "LOOKDEV HERO AUDIT: skeletons=" black-fog-lookdev.log
           grep -q "LOOKDEV CAST AUDIT: cast_meshes=" black-fog-lookdev.log
           test -s "$RUNNER_TEMP/black-fog-lookdev.png"
@@ -408,6 +408,7 @@ jobs:
             echo "In-game world screenshot capture failed."
             exit 1
           fi
+          grep -q "CAMERA CLEARANCE AUDIT: distance_from_Adam=" black-fog-world-capture.log
           grep -q "IN-GAME WORLD SCREENSHOT SAVED:" black-fog-world-capture.log
           test -s "$RUNNER_TEMP/black-fog-world/black-fog-world.png"
 
