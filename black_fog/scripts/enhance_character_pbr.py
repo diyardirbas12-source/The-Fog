@@ -47,20 +47,26 @@ def classify(name):
 def enhance(path,index):
     clear_scene()
     bpy.ops.import_scene.gltf(filepath=path)
-    mats=[m for m in bpy.data.materials if m.use_nodes]
+    mats=[]
+    for obj in bpy.context.scene.objects:
+        for slot in getattr(obj, "material_slots", []):
+            if slot.material and slot.material.use_nodes and slot.material not in mats:
+                mats.append(slot.material)
     for mi,mat in enumerate(mats):
         kind,rough=classify(mat.name)
         nodes=mat.node_tree.nodes
         links=mat.node_tree.links
         bs=next((n for n in nodes if n.type=="BSDF_PRINCIPLED"),None)
         if bs is None: continue
-        normal=make_texture(f"{os.path.basename(path)}_{mi}_MicroNormal", "normal",index*101+mi,rough)
-        roughness=make_texture(f"{os.path.basename(path)}_{mi}_Roughness","rough",index*211+mi,rough)
-        tex_n=nodes.new("ShaderNodeTexImage"); tex_n.image=normal; tex_n.label="Subtle micro normal"
-        nm=nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value=.18 if kind=="skin" else .10
-        links.new(tex_n.outputs["Color"],nm.inputs["Color"]); links.new(nm.outputs["Normal"],bs.inputs["Normal"])
-        tex_r=nodes.new("ShaderNodeTexImage"); tex_r.image=roughness; tex_r.label="Material-specific roughness"
-        links.new(tex_r.outputs["Color"],bs.inputs["Roughness"])
+        if not bs.inputs["Normal"].is_linked:
+            normal=make_texture(f"{os.path.basename(path)}_{mi}_MicroNormal", "normal",index*101+mi,rough)
+            tex_n=nodes.new("ShaderNodeTexImage"); tex_n.image=normal; tex_n.label="Subtle micro normal"
+            nm=nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value=.18 if kind=="skin" else .10
+            links.new(tex_n.outputs["Color"],nm.inputs["Color"]); links.new(nm.outputs["Normal"],bs.inputs["Normal"])
+        if not bs.inputs["Roughness"].is_linked:
+            roughness=make_texture(f"{os.path.basename(path)}_{mi}_Roughness","rough",index*211+mi,rough)
+            tex_r=nodes.new("ShaderNodeTexImage"); tex_r.image=roughness; tex_r.label="Material-specific roughness"
+            links.new(tex_r.outputs["Color"],bs.inputs["Roughness"])
         if kind=="fabric":
             bs.inputs["Metallic"].default_value=0.0
         elif kind=="skin":
