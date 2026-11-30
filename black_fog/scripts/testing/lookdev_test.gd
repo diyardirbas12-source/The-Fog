@@ -20,7 +20,7 @@ func _ready() -> void:
     _build_calibration_spheres()
     _build_lighting_rig()
     _load_cast_and_creatures()
-    print("LOOKDEV AUDIT: environment=true calibration_spheres=4 cast=5 creatures=3 renderer=FORWARD_PLUS")
+    print("LOOKDEV AUDIT: environment=true calibration_spheres=4 cast=2 creatures=3 renderer=FORWARD_PLUS")
     call_deferred("_capture_preview")
 
 func _build_environment() -> void:
@@ -191,7 +191,7 @@ func _attach_emily_weapon(model: Node3D) -> void:
     weapon.name = "EmilyPumpActionShotgun"
     weapon.rotation.z = PI * 0.5
     attachment.add_child(weapon)
-    print("EMILY WEAPON LOOKDEV: WeaponR attached; left-hand candidates=", _find_bone_names(skeleton, ["LeftHand", "Hand_L", "hand.L", "mixamorig:LeftHand"]))
+    print("EMILY WEAPON LOOKDEV: WeaponR attached; hand bones=", _all_hand_bones(skeleton))
 
 func _find_skeleton(node: Node) -> Skeleton3D:
     if node is Skeleton3D:
@@ -201,6 +201,16 @@ func _find_skeleton(node: Node) -> Skeleton3D:
         if found != null:
             return found
     return null
+
+
+func _all_hand_bones(skeleton: Skeleton3D) -> Array[String]:
+    var found: Array[String] = []
+    for i in range(skeleton.get_bone_count()):
+        var bone_name := skeleton.get_bone_name(i)
+        var normalized := bone_name.to_lower().replace("_", "").replace("-", "").replace(":", "").replace(".", "")
+        if normalized.contains("hand") or normalized.contains("wrist") or normalized.contains("finger") or normalized.contains("thumb"):
+            found.append(bone_name)
+    return found
 
 func _find_bone_names(skeleton: Skeleton3D, candidates: Array) -> Array[String]:
     var found: Array[String] = []
