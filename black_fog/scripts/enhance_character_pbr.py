@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Conservative PBR refinement for Ara3D characters.
-Avoids synthetic high-frequency normal noise that can create moire/ribbing on skin and cloth.
-Preserves authored albedo, normal maps, rigs and animation clips.
+"""Conservative PBR cleanup for Ara3D characters.
+Reduces high-frequency fabric normal-map aliasing while preserving skin detail,
+character geometry, skinning, facial shapes and animation clips.
 """
 import bpy, os
 ROOT=os.environ.get("BLACK_FOG_ASSET_OUT","black_fog/assets")
@@ -18,6 +18,28 @@ def classify(name):
     if any(k in low for k in ("hair","leather","boot","shoe")): return "leather",.72
     return "fabric",.82
 
+def soften_fabric_normals(mat):
+    nodes=mat.node_tree.nodes
+    bs=next((n for n in nodes if n.type=="BSDF_PRINCIPLED"),None)
+    if bs is None: return
+    if not bs.inputs["Normal"].is_linked: return
+    normal_socket=bs.inputs["Normal"]
+    source_nodes=[link.from_node for link in list(normal_socket.links)]
+    for node in source_nodes:
+        if node.type=="NORMAL_MAP":
+            if "Strength" in node.inputs:
+                node.inputs["Strength"].default_value=0.12
+        elif node.type=="BUMP":
+            if "Strength" in node.inputs:
+                node.inputs["Strength"].default_value=0.08
+            if "Distance" in node.inputs:
+                node.inputs["Distance"].default_value=min(float(node.inputs["Distance"].default_value),0.015)
+        else:
+            # Direct high-frequency normal texture connection: remove it for cloth.
+            mat.node_tree.links.remove(next(link for link in list(normal_socket.links) if link.from_node==node))
+    # If there is a normal-map node, keep its image but use a restrained strength.
+    # This preserves broad folds while avoiding dense screen-space ribbing.
+
 def enhance(path):
     clear_scene()
     bpy.ops.import_scene.gltf(filepath=path)
@@ -31,15 +53,15 @@ def enhance(path):
         nodes=mat.node_tree.nodes
         bs=next((n for n in nodes if n.type=="BSDF_PRINCIPLED"),None)
         if bs is None: continue
-        # Do not synthesize noisy normal maps. Preserve any authored normal map as-is.
-        if not bs.inputs["Normal"].is_linked:
+        if kind=="fabric":
+            soften_fabric_normals(mat)
+        elif not bs.inputs["Normal"].is_linked:
             bs.inputs["Normal"].default_value=(0.0,0.0,1.0)
         if not bs.inputs["Roughness"].is_linked:
             bs.inputs["Roughness"].default_value=rough
         if kind in ("fabric","skin"):
             bs.inputs["Metallic"].default_value=0.0
         if kind=="skin":
-            # Natural, non-metallic skin response; restrained specular highlights.
             if "Specular IOR Level" in bs.inputs:
                 bs.inputs["Specular IOR Level"].default_value=.28
             if "Subsurface Weight" in bs.inputs:
