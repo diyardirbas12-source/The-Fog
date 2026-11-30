@@ -198,7 +198,7 @@ jobs:
           blender --background --python black_fog/scripts/generate_lead_props.py
           blender --background --python black_fog/scripts/generate_modern_horror_assets.py
           mapfile -t modern_glbs < <(find black_fog/assets/buildings black_fog/assets/interiors -type f -name '*.glb' -print)
-          python3 black_fog/scripts/embed_glb_occlusion.py "${modern_glbs[@]}"
+          python3 black_fog/scripts/embed_glb_occlusion.py black_fog/assets/_generated_pbr "${modern_glbs[@]}"
           blender --background --python black_fog/scripts/enhance_character_pbr.py
           for asset in black_fog/assets/characters/adam_cole.glb black_fog/assets/characters/emily_cole.glb black_fog/assets/characters/police_officer_male.glb black_fog/assets/characters/police_officer_female.glb black_fog/assets/characters/victor_hall.glb black_fog/assets/characters/mara_voss.glb black_fog/assets/characters/elias_rook.glb; do
             test -s "$asset"
