@@ -131,6 +131,10 @@ jobs:
             if [[ "$id" == "adam_cole" ]]; then
               animations="idle,walk,run,emotes,interaction,combat,shooter"
               npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail high --animations "$animations" --weapon pistol --out "$temp"
+            elif [[ "$id" == "emily_cole" ]]; then
+              animations="idle,walk,run,emotes,interaction,combat,shooter"
+              # Ara currently supports rifle but not a pump-action shotgun; this is a temporary rig/pose proxy.
+              npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail high --animations "$animations" --weapon rifle --out "$temp"
             else
               npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail high --animations "$animations" --out "$temp"
             fi
