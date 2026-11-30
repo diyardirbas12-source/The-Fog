@@ -84,6 +84,7 @@ def inspect_glb(path: pathlib.Path) -> dict:
         "textures": len(document.get("textures", [])),
         "uv_primitives": sum(1 for mesh in document.get("meshes", []) for primitive in mesh.get("primitives", []) if "TEXCOORD_0" in primitive.get("attributes", {})),
         "pbr_materials": sum(1 for material in document.get("materials", []) if "pbrMetallicRoughness" in material),
+        "ao_materials": sum(1 for material in document.get("materials", []) if "occlusionTexture" in material),
     }
 
 
@@ -158,6 +159,8 @@ def audit_generated_modern_horror_pack() -> list[str]:
                 problems.append("missing embedded PBR textures")
             if stats["pbr_materials"] < 1:
                 problems.append("missing metallic-roughness PBR material")
+            if stats["ao_materials"] < stats["pbr_materials"]:
+                problems.append("ambient occlusion texture not bound to every PBR material")
             if problems:
                 errors.append(f"{path.name}: " + ", ".join(problems))
                 print("FAIL  ", label, path.name, "; ".join(problems))
