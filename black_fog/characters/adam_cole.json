@@ -18,7 +18,7 @@
     "skin": "young_caucasian_male",
     "eyes": "brown",
     "eyebrows": "eyebrow005",
-    "hair": "short03",
+    "hair": "short04",
     "hairColor": "#211b19",
     "hairTint": "#211b19",
     "facialHair": "stubble",
@@ -27,28 +27,11 @@
     "top": "techwear_jacket",
     "bottom": "tattered_pants",
     "shoes": "combat_boots",
-    "accessories": [
-      "crossed_straps",
-      "watch",
-      "gloves",
-      "belt"
-    ],
+    "accessories": ["crossed_straps", "watch", "gloves", "belt"],
     "garmentStyles": {
-      "techwear_jacket": {
-        "pattern": "solid",
-        "color": "#292725",
-        "color2": "#45413c"
-      },
-      "tattered_pants": {
-        "pattern": "solid",
-        "color": "#292725",
-        "color2": "#39352f"
-      },
-      "crossed_straps": {
-        "pattern": "leather",
-        "color": "#62513a",
-        "color2": "#30291f"
-      }
+      "techwear_jacket": {"pattern":"solid","color":"#292725","color2":"#45413c"},
+      "tattered_pants": {"pattern":"solid","color":"#292725","color2":"#39352f"},
+      "crossed_straps": {"pattern":"leather","color":"#62513a","color2":"#30291f"}
     },
     "outfitTint": "#302b27",
     "detail": "high",
