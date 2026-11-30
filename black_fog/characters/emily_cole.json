@@ -7,19 +7,29 @@
     "name": "Emily Cole",
     "ageYears": 23,
     "gender": 0,
+    "muscle": 0.48,
+    "weight": 0.38,
+    "hair": "ponytail01",
+    "hairColor": "#493027",
     "hairTint": "#493027",
+    "facialHair": "none",
+    "skin": "young_caucasian_female",
+    "eyes": "brown",
     "expression": "afraid",
     "seed": 14023,
     "top": "tattered_shirt",
     "jacket": "overcoat",
     "bottom": "baggy_jeans",
     "shoes": "combat_boots",
-    "accessories": [
-      "crossed_straps",
-      "arm_wraps",
-      "watch",
-      "gloves"
-    ],
-    "outfitTint": "#762b2d"
+    "accessories": ["crossed_straps", "watch", "gloves"],
+    "carry": "backpack",
+    "outfitTint": "#762b2d",
+    "detail": "high",
+    "rig": "full",
+    "faceBones": true,
+    "faceShapes": true,
+    "speechShapes": true,
+    "teeth": "teeth_base",
+    "tongue": true
   }
 }
