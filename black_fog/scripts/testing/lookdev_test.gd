@@ -302,6 +302,36 @@ func _capture_preview() -> void:
     print("CAST CLOSEUP PREVIEW: saved=", closeup_error == OK, " path=", closeup_path, " size=", closeup.get_size())
     if closeup_error != OK:
         push_error("Could not save cast closeup preview.")
+        return
+
+    # Dedicated Adam portrait: face, hair, jacket and backpack straps are large enough to inspect.
+    camera.position = Vector3(-1.05, 1.65, 3.15)
+    camera.fov = 40.0
+    camera.look_at(Vector3(-1.05, 1.05, 0.0), Vector3.UP)
+    await RenderingServer.frame_post_draw
+    var adam_image := get_viewport().get_texture().get_image()
+    var adam_path := OS.get_environment("BLACK_FOG_ADAM_CLOSEUP_PATH")
+    if adam_path.is_empty():
+        adam_path = OS.get_user_data_dir().path_join("adam-closeup.png")
+    var adam_error := adam_image.save_png(adam_path)
+    print("ADAM CLOSEUP PREVIEW: saved=", adam_error == OK, " path=", adam_path, " size=", adam_image.get_size())
+    if adam_error != OK:
+        push_error("Could not save Adam closeup preview.")
+        return
+
+    # Dedicated Emily portrait includes both hands and the complete shotgun silhouette.
+    camera.position = Vector3(1.05, 1.72, 3.65)
+    camera.fov = 43.0
+    camera.look_at(Vector3(1.05, 1.02, 0.0), Vector3.UP)
+    await RenderingServer.frame_post_draw
+    var emily_image := get_viewport().get_texture().get_image()
+    var emily_path := OS.get_environment("BLACK_FOG_EMILY_CLOSEUP_PATH")
+    if emily_path.is_empty():
+        emily_path = OS.get_user_data_dir().path_join("emily-closeup.png")
+    var emily_error := emily_image.save_png(emily_path)
+    print("EMILY CLOSEUP PREVIEW: saved=", emily_error == OK, " path=", emily_path, " size=", emily_image.get_size())
+    if emily_error != OK:
+        push_error("Could not save Emily closeup preview.")
 
 func _count_skeletons(node: Node) -> int:
     var total := 1 if node is Skeleton3D else 0
