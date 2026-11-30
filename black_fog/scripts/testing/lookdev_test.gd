@@ -290,8 +290,10 @@ func _audit_emily_two_hand_weapon_contact() -> void:
         return
     var right_wrist := skeleton.global_transform * skeleton.get_bone_global_pose(right_index).origin
     var left_wrist := skeleton.global_transform * skeleton.get_bone_global_pose(left_index).origin
+    # The shotgun GLB origin is authored at the actual pistol-grip centre.
+    # The pump centre is shifted with the geometry by (+0.055, 0, +0.11).
     var grip_point := weapon.global_transform.origin
-    var fore_end_point := weapon.global_transform * Vector3(0.25, 0.0, -0.045)
+    var fore_end_point := weapon.global_transform * Vector3(0.305, 0.0, 0.065)
     var right_grip_distance := right_wrist.distance_to(grip_point)
     var left_fore_end_distance := left_wrist.distance_to(fore_end_point)
     var rifle_idle_active := _is_rifle_idle_playing(emily)
@@ -301,8 +303,10 @@ func _audit_emily_two_hand_weapon_contact() -> void:
         " left_right_wrist_span_m=", snappedf(left_wrist.distance_to(right_wrist), 0.001))
     if not rifle_idle_active:
         push_error("EMILY GRIP AUDIT FAILED: rifle-ready idle is not active")
-    if right_grip_distance > 0.45 or left_fore_end_distance > 0.55:
-        push_warning("EMILY GRIP AUDIT WARNING: wrist-to-grip alignment needs visual adjustment")
+    if right_grip_distance > 0.22 or left_fore_end_distance > 0.28:
+        push_warning("EMILY GRIP AUDIT WARNING: wrist-to-authored-contact alignment needs visual adjustment")
+    if right_grip_distance > 0.50 or left_fore_end_distance > 0.60:
+        push_error("EMILY GRIP AUDIT FAILED: one or both wrists are too far from the authored weapon contact points")
 
 func _is_rifle_idle_playing(emily: Node3D) -> bool:
     var animator := _find_animation_player(emily)
