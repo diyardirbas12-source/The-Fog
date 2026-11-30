@@ -110,6 +110,10 @@ def export_glb(path):
     # Validate topology per mesh, then unwrap every selected mesh in one multi-object UV pass.
     mesh_objects=[o for o in bpy.context.scene.objects if o.type=="MESH"]
     for obj in mesh_objects:
+        # Blender 3.0's Weighted Normal modifier requires Auto Smooth.
+        # Enable it explicitly so exported hard-surface normals are evaluated.
+        if hasattr(obj.data, "use_auto_smooth"):
+            obj.data.use_auto_smooth = True
         bm=bmesh.new()
         bm.from_mesh(obj.data)
         bm.normal_update()
