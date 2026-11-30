@@ -674,6 +674,10 @@ jobs:
             ${{ runner.temp }}/black-fog-lookdev/adam-emily-closeup.png
             ${{ runner.temp }}/black-fog-lookdev/adam-closeup.png
             ${{ runner.temp }}/black-fog-lookdev/emily-closeup.png
+            ${{ runner.temp }}/black-fog-lookdev/adam-side.png
+            ${{ runner.temp }}/black-fog-lookdev/adam-rear.png
+            ${{ runner.temp }}/black-fog-lookdev/emily-side.png
+            ${{ runner.temp }}/black-fog-lookdev/emily-rear.png
           if-no-files-found: error
           retention-days: 30
 
