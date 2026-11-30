@@ -104,6 +104,10 @@ def audit_rigged(label: str, relative: str, required_clips: set[str]) -> list[st
         errors.append("missing skin/skeleton")
     if stats["animations"] < 1:
         errors.append("missing animation clips")
+    if stats["uv_primitives"] < 1:
+        errors.append("missing UV coordinates")
+    if stats["textures"] < 1 or stats["images"] < 1:
+        errors.append("missing embedded PBR image textures")
     missing_clips = sorted(required_clips - stats["normalized_animation_names"])
     if missing_clips:
         errors.append("missing clips: " + ", ".join(missing_clips))
