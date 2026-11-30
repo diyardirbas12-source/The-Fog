@@ -182,7 +182,7 @@ jobs:
           sudo apt-get update
           # Ubuntu's Blender 3.0 package uses its bundled Python 3.10 runtime.
           # Install the matching distro NumPy module required by Blender's glTF exporter.
-          sudo apt-get install -y blender python3-numpy
+          sudo apt-get install -y blender python3-numpy imagemagick
           export PYTHONPATH="/usr/lib/python3/dist-packages${PYTHONPATH:+:$PYTHONPATH}"
           blender --background --python-expr "import numpy; print('BLENDER NUMPY READY:', numpy.__version__)"
           blender --background --python black_fog/scripts/generate_lead_props.py
@@ -278,6 +278,27 @@ jobs:
           convert_polyhaven modular_urban_apartments_facade 0
           # Decimate the scanned broadleaf tree for Android while preserving its PBR textures.
           convert_polyhaven tree_small_02 0.003
+
+          # The runtime uses the self-contained GLBs written above. The downloaded
+          # Poly Haven source glTF folders are build intermediates and were being
+          # exported again by export_filter=all_resources, duplicating every texture.
+          if grep -R -n --include='*.gd' --include='*.tscn' --include='*.tres' 'res://assets/polyhaven/' black_fog; then
+            echo "Runtime scene still references a Poly Haven source folder; refusing to remove it."
+            exit 1
+          fi
+          rm -rf black_fog/assets/polyhaven
+
+          # Keep the three mobile PBR material sets at 1K. The 2K source maps
+          # were unnecessary for the Android target and materially inflated the APK.
+          while IFS= read -r -d '' texture; do
+            temp="${texture%.jpg}.mobile.jpg"
+            magick "$texture" -filter Lanczos -resize '1024x1024>' -strip -sampling-factor 4:4:4 -quality 88 "$temp"
+            mv "$temp" "$texture"
+            identify -format 'MOBILE PBR: %f %wx%h %b\\n' "$texture"
+          done < <(find black_fog/assets/pbr -type f -name '*.jpg' -print0)
+
+          echo "TOP ASSET SIZES AFTER MOBILE OPTIMIZATION:"
+          du -ah black_fog/assets | sort -hr | head -n 25
           find black_fog/assets -type f -name '*.glb' -print0 | sort -z | xargs -0 sha256sum > black_fog/assets/SHA256SUMS.txt
 
       - name: Set up Java and Android SDK
