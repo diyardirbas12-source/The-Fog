@@ -80,6 +80,10 @@ def inspect_glb(path: pathlib.Path) -> dict:
         "animation_names": names,
         "normalized_animation_names": normalized,
         "copyright": document.get("asset", {}).get("copyright", ""),
+        "images": len(document.get("images", [])),
+        "textures": len(document.get("textures", [])),
+        "uv_primitives": sum(1 for mesh in document.get("meshes", []) for primitive in mesh.get("primitives", []) if "TEXCOORD_0" in primitive.get("attributes", {})),
+        "pbr_materials": sum(1 for material in document.get("materials", []) if "pbrMetallicRoughness" in material),
     }
 
 
@@ -125,6 +129,39 @@ def audit_prop(label: str, relative: str) -> list[str]:
     return [f"{label}: {error}" for error in errors]
 
 
+def audit_generated_modern_horror_pack() -> list[str]:
+    errors: list[str] = []
+    groups = [
+        ("Building", ROOT / "buildings", 10),
+        ("Interior prop", ROOT / "interiors", 20),
+    ]
+    for label, folder, minimum in groups:
+        files = sorted(folder.glob("*.glb")) if folder.is_dir() else []
+        if len(files) < minimum:
+            errors.append(f"{label} pack: expected at least {minimum} GLBs, found {len(files)}")
+        for path in files:
+            try:
+                stats = inspect_glb(path)
+            except Exception as exc:
+                errors.append(f"{path.name}: invalid GLB ({exc})")
+                continue
+            problems = []
+            if stats["meshes"] < 1 or stats["materials"] < 1:
+                problems.append("missing mesh/material")
+            if stats["uv_primitives"] < 1:
+                problems.append("missing TEXCOORD_0 UVs")
+            if stats["textures"] < 2 or stats["images"] < 2:
+                problems.append("missing embedded PBR textures")
+            if stats["pbr_materials"] < 1:
+                problems.append("missing metallic-roughness PBR material")
+            if problems:
+                errors.append(f"{path.name}: " + ", ".join(problems))
+                print("FAIL  ", label, path.name, "; ".join(problems))
+            else:
+                print(f"PASS  {label}: {path.name} meshes={stats['meshes']} materials={stats['materials']} UV_primitives={stats['uv_primitives']} textures={stats['textures']} images={stats['images']}")
+    return errors
+
+
 def main() -> int:
     errors: list[str] = []
     print("BLACK FOG CAST / CREATURE / ENVIRONMENT GLB RELEASE GATE")
@@ -134,6 +171,7 @@ def main() -> int:
         errors.extend(audit_rigged(label, relative, clips))
     for label, relative in PROPS.items():
         errors.extend(audit_prop(label, relative))
+    errors.extend(audit_generated_modern_horror_pack())
     if errors:
         print("ASSET RELEASE GATE FAILED:")
         for error in errors:
