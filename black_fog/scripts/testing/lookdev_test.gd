@@ -238,7 +238,17 @@ func _play_idle(node: Node) -> void:
     var animator := _find_animation_player(node)
     if animator == null:
         return
-    for clip in animator.get_animation_list():
+    var clips := animator.get_animation_list()
+    # Emily's rifle export contains a fitted two-hand shooter idle. Prefer it
+    # over the unarmed idle so the attached shotgun can be inspected in context.
+    if node.name == "EMILY COLE":
+        for clip in clips:
+            var normalized := str(clip).to_lower().replace("_","").replace(" ","").replace("-","")
+            if normalized.contains("rifle") and normalized.contains("idle"):
+                animator.play(str(clip))
+                print("EMILY LOOKDEV POSE: ", clip)
+                return
+    for clip in clips:
         if str(clip).to_lower().replace("_","").replace(" ","") == "idle":
             animator.play(str(clip))
             return
@@ -264,6 +274,24 @@ func _capture_preview() -> void:
     print("LOOKDEV PREVIEW: saved=", error == OK, " path=", output_path, " size=", image.get_size())
     if error != OK:
         push_error("Could not save cast lookdev preview.")
+        return
+    # Second pass: closer two-character framing for facial, clothing and shotgun-grip review.
+    var camera := get_viewport().get_camera_3d()
+    if camera == null:
+        push_error("LOOKDEV CLOSEUP FAILED: active camera missing")
+        return
+    camera.position = Vector3(0.0, 2.25, 5.6)
+    camera.fov = 48.0
+    camera.look_at(Vector3(0.0, 1.35, -0.15), Vector3.UP)
+    await RenderingServer.frame_post_draw
+    var closeup := get_viewport().get_texture().get_image()
+    var closeup_path := OS.get_environment("BLACK_FOG_CAST_CLOSEUP_PATH")
+    if closeup_path.is_empty():
+        closeup_path = OS.get_user_data_dir().path_join("black-fog-cast-closeup.png")
+    var closeup_error := closeup.save_png(closeup_path)
+    print("CAST CLOSEUP PREVIEW: saved=", closeup_error == OK, " path=", closeup_path, " size=", closeup.get_size())
+    if closeup_error != OK:
+        push_error("Could not save cast closeup preview.")
 
 func _count_skeletons(node: Node) -> int:
     var total := 1 if node is Skeleton3D else 0
