@@ -210,15 +210,27 @@ jobs:
             test "$(head -c 4 "$asset")" = "glTF"
             echo "LEAD PROP READY: $asset ($(du -h "$asset" | cut -f1))"
           done
-          building_count="$(find black_fog/assets/buildings -maxdepth 1 -type f -name '*.glb' | wc -l)"
-          interior_count="$(find black_fog/assets/interiors -maxdepth 1 -type f -name '*.glb' | wc -l)"
-          test "$building_count" -ge 10
-          test "$interior_count" -ge 20
-          while IFS= read -r -d '' asset; do
-            test -s "$asset"
-            test "$(head -c 4 "$asset")" = "glTF"
-            echo "MODERN HORROR GLB READY: $asset ($(du -h "$asset" | cut -f1))"
-          done < <(find black_fog/assets/buildings black_fog/assets/interiors -type f -name '*.glb' -print0)
+          building_count="$(find black_fog/assets/buildings -maxdepth 1 -type f -name '*.glb' | wc -l | tr -d ' ')"
+          interior_count="$(find black_fog/assets/interiors -maxdepth 1 -type f -name '*.glb' | wc -l | tr -d ' ')"
+          echo "GENERATED ASSET COUNTS: buildings=$building_count interior_props=$interior_count"
+          python3 - "$building_count" "$interior_count" <<'PY'
+          import pathlib, struct, sys
+          expected = [(pathlib.Path("black_fog/assets/buildings"), int(sys.argv[1]), 10),
+                      (pathlib.Path("black_fog/assets/interiors"), int(sys.argv[2]), 20)]
+          for root, actual, minimum in expected:
+              files = sorted(root.glob("*.glb"))
+              print(f"ASSET DIRECTORY AUDIT: {root} count={len(files)} expected_min={minimum}")
+              if actual != len(files) or len(files) < minimum:
+                  raise SystemExit(f"Asset count mismatch in {root}: shell={actual}, python={len(files)}")
+              for path in files:
+                  data = path.read_bytes()
+                  if len(data) < 1024 or data[:4] != b"glTF":
+                      raise SystemExit(f"Invalid GLB: {path} size={len(data)}")
+                  version, total = struct.unpack_from("<II", data, 4)
+                  if version != 2 or total != len(data):
+                      raise SystemExit(f"Invalid GLB header/length: {path}")
+                  print(f"MODERN HORROR GLB READY: {path} ({len(data)//1024} KiB)")
+          PY
           echo "MODERN HORROR PACK: buildings=$building_count interior_props=$interior_count" >> "$GITHUB_STEP_SUMMARY"
           find black_fog/assets -type f -name '*.glb' -print0 | sort -z | xargs -0 sha256sum > black_fog/assets/SHA256SUMS.txt
 
