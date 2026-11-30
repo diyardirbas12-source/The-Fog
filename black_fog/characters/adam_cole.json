@@ -7,7 +7,7 @@
     "name": "Adam Cole",
     "ageYears": 32,
     "gender": 1,
-    "hairTint": "#b99b6b",
+    "hairTint": "#241d1a",
     "expression": "determined",
     "seed": 14032,
     "top": "camp_shirt",
@@ -18,6 +18,6 @@
       "belt",
       "gloves"
     ],
-    "outfitTint": "#302722"
+    "outfitTint": "#34312d"
   }
 }
