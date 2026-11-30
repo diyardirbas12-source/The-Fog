@@ -29,6 +29,18 @@ func _capture_world() -> void:
         push_error("WORLD CAPTURE FAILED: no active gameplay camera")
         quit(1)
         return
+    var player_node := game.get_node_or_null("Adam Cole") as Node3D
+    if player_node == null:
+        push_error("WORLD CAPTURE FAILED: Adam Cole player node is missing")
+        quit(1)
+        return
+    var camera_distance := active_camera.global_position.distance_to(player_node.global_position)
+    print("CAMERA CLEARANCE AUDIT: distance_from_Adam=", snappedf(camera_distance, 0.01))
+    if camera_distance < 3.5:
+        push_error("WORLD CAPTURE FAILED: camera is intersecting or too close to Adam (%.2fm)" % camera_distance)
+        quit(1)
+        return
+    await RenderingServer.frame_post_draw
     var image := viewport.get_texture().get_image()
     var output_path := OS.get_environment("BLACK_FOG_WORLD_PREVIEW_PATH")
     if output_path.is_empty():
