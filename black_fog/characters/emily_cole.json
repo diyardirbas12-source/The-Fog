@@ -7,7 +7,7 @@
     "name": "Emily Cole",
     "ageYears": 23,
     "gender": 0,
-    "hairTint": "#493020",
+    "hairTint": "#493027",
     "expression": "afraid",
     "seed": 14023,
     "top": "tattered_shirt",
@@ -20,6 +20,6 @@
       "watch",
       "gloves"
     ],
-    "outfitTint": "#76645e"
+    "outfitTint": "#762b2d"
   }
 }
