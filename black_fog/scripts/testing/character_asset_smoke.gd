@@ -54,7 +54,8 @@ const STATIC_ASSETS := {
     "Server Rack":"res://assets/interiors/server_rack.glb",
     "Bathroom Sink":"res://assets/interiors/bathroom_sink.glb",
     "Modern Toilet":"res://assets/interiors/toilet_modern.glb",
-    "Dining Table":"res://assets/interiors/dining_table.glb"
+    "Dining Table":"res://assets/interiors/dining_table.glb",
+    "Emily Pump-Action Shotgun":"res://assets/props/emily_pump_shotgun.glb"
 }
 
 func _initialize() -> void:
