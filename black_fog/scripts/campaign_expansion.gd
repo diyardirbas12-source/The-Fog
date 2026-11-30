@@ -822,6 +822,14 @@ func _spawn_emily_projection() -> void:
         emily_projection.queue_free()
     emily_projection = _spawn_memory_echo("room014", "EmilyColeReconstruction", "res://assets/characters/emily_cole.glb", Vector3(0,0.0,0.0), "SUBJECT 014 / EMILY COLE", Color(0.16,0.48,0.62), "Talk")
 
+func _count_meshes(root: Node) -> int:
+    if root == null:
+        return 0
+    var total := 1 if root is MeshInstance3D else 0
+    for child in root.get_children():
+        total += _count_meshes(child)
+    return total
+
 func _attach_emily_shotgun(character_root: Node3D) -> void:
     var skeleton := _find_skeleton3d(character_root)
     if skeleton == null:
