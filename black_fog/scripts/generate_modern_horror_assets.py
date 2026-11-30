@@ -3,7 +3,7 @@
 Blender 3.x compatible. Units are metres; asset origin is the centre of the ground footprint.
 Exports self-contained GLB files with UVs and packed PBR textures.
 """
-import bpy, math, os, random
+import bpy, math, os, random, bmesh
 from mathutils import Vector
 
 OUT = os.environ.get("BLACK_FOG_ASSET_OUT", "black_fog/assets")
@@ -107,8 +107,15 @@ def cyl(name,loc,radius,depth,material,rot=(0,0,0),verts=24):
     return o
 
 def export_glb(path):
-    # Apply clean UVs to every mesh, including architectural shells and modular props.
+    # Apply clean UVs and reject open/non-manifold source mesh topology.
     for obj in [o for o in bpy.context.scene.objects if o.type=="MESH"]:
+        bm=bmesh.new()
+        bm.from_mesh(obj.data)
+        bm.normal_update()
+        bad_edges=[edge.index for edge in bm.edges if not edge.is_manifold]
+        bm.free()
+        if bad_edges:
+            raise RuntimeError(f"Non-manifold geometry in {obj.name}: {len(bad_edges)} edges")
         bpy.ops.object.select_all(action="DESELECT")
         obj.select_set(True)
         bpy.context.view_layer.objects.active=obj
@@ -362,6 +369,8 @@ def furniture_assets():
     export_glb(os.path.join(PROPS,name+".glb"))
 
 def main():
+    bpy.context.scene.unit_settings.system="METRIC"
+    bpy.context.scene.unit_settings.scale_length=1.0
     buildings=[
       ("apartment_block","Apartment Block",16,11,3,"rooms"),
       ("medical_clinic","Abandoned Medical Clinic",14,10,2,"clinic"),
