@@ -131,7 +131,7 @@ jobs:
             local animations="idle,walk,run,emotes,interaction"
             if [[ "$id" == "adam_cole" ]]; then
               animations="idle,walk,run,emotes,interaction,combat,shooter"
-              npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail high --animations "$animations" --weapon pistol --out "$temp"
+              npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail high --animations "$animations" --weapon pistol --carry backpack --out "$temp"
             elif [[ "$id" == "emily_cole" ]]; then
               animations="idle,walk,run,emotes,interaction,combat,shooter"
               # Keep the fitted two-hand shooter pose and backpack; Godot replaces the separate rifle with Emily's authored pump-action shotgun on WeaponR.
