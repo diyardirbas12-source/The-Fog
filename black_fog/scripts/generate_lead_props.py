@@ -31,6 +31,8 @@ def cube(name, loc, scale, material, bevel=.02):
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     if bevel:
         mod=o.modifiers.new("Edge radii","BEVEL"); mod.width=bevel; mod.segments=3
+        if hasattr(o.data, "use_auto_smooth"):
+            o.data.use_auto_smooth = True
         o.modifiers.new("Weighted corner normals","WEIGHTED_NORMAL")
     o.data.materials.append(material); return o
 
@@ -38,6 +40,8 @@ def cyl(name, loc, radius, depth, material, rot=(0,0,0), vertices=32):
     bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=depth, location=loc, rotation=rot)
     o=bpy.context.object; o.name=name; o.data.materials.append(material)
     mod=o.modifiers.new("Edge radii","BEVEL"); mod.width=min(radius*.12,.012); mod.segments=2
+    if hasattr(o.data, "use_auto_smooth"):
+        o.data.use_auto_smooth = True
     o.modifiers.new("Weighted corner normals","WEIGHTED_NORMAL"); return o
 
 def shotgun():
