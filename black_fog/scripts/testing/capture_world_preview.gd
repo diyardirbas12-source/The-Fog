@@ -1,0 +1,42 @@
+extends SceneTree
+
+# Captures the actual playable exterior scene, not the isolated character LookDev.
+func _initialize() -> void:
+    call_deferred("_capture_world")
+
+func _capture_world() -> void:
+    var scene_resource := load("res://Main.tscn") as PackedScene
+    if scene_resource == null:
+        push_error("WORLD CAPTURE FAILED: Main.tscn could not be loaded")
+        quit(1)
+        return
+    var game := scene_resource.instantiate()
+    root.add_child(game)
+    await process_frame
+    await process_frame
+
+    # Start from the playable world while dismissing only the title menu.
+    var title_overlay = game.get("title_overlay")
+    if title_overlay is Control:
+        title_overlay.visible = false
+    paused = false
+    await create_timer(2.5, true, false, true).timeout
+    await process_frame
+
+    var viewport := root.get_viewport()
+    var active_camera := viewport.get_camera_3d()
+    if active_camera == null:
+        push_error("WORLD CAPTURE FAILED: no active gameplay camera")
+        quit(1)
+        return
+    var image := viewport.get_texture().get_image()
+    var output_path := OS.get_environment("BLACK_FOG_WORLD_PREVIEW_PATH")
+    if output_path.is_empty():
+        output_path = "user://black-fog-world-preview.png"
+    var error := image.save_png(output_path)
+    if error != OK:
+        push_error("WORLD CAPTURE FAILED: PNG save error %s" % error)
+        quit(1)
+        return
+    print("IN-GAME WORLD SCREENSHOT SAVED: ", output_path, " size=", image.get_width(), "x", image.get_height())
+    quit()
