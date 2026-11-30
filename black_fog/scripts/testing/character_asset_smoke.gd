@@ -24,7 +24,8 @@ const STATIC_ASSETS := {
     "Office Desk":"res://assets/props/office_desk.glb",
     "Office Chair":"res://assets/props/office_chair.glb",
     "Fire Exit Doors":"res://assets/props/fire_exit_doors.glb",
-    "Steel Security Door":"res://assets/props/steel_security_door.glb"
+    "Steel Security Door":"res://assets/props/steel_security_door.glb",
+    "Emily Pump-Action Shotgun":"res://assets/props/emily_pump_shotgun.glb"
 }
 
 func _initialize() -> void:
@@ -44,6 +45,13 @@ func _run_audit() -> void:
             failures.append(label + ": no Skeleton3D")
         if result["animation_players"] < 1:
             failures.append(label + ": no AnimationPlayer")
+        if label == "Emily Cole":
+            var has_weapon_socket := false
+            for skeleton_path in result["skeleton_bones"]:
+                if result["skeleton_bones"][skeleton_path].has("WeaponR"):
+                    has_weapon_socket = true
+            if not has_weapon_socket:
+                failures.append("Emily Cole: missing WeaponR attachment socket")
         var clips: Array = spec["clips"]
         for required_clip in clips:
             if not result["clips"].has(required_clip):
