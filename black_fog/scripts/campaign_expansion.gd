@@ -858,7 +858,7 @@ func _attach_emily_shotgun(character_root: Node3D) -> void:
         return
     weapon.name = "EmilyPumpActionShotgun"
     # The authored prop's barrel is local +X; rotate it onto Ara's WeaponR +Y grip axis.
-    weapon.rotation.z = PI * 0.5
+    weapon.rotation = Vector3.ZERO
     attachment.add_child(weapon)
     print("EMILY EQUIPMENT ATTACHED: WeaponR socket, shotgun meshes=", _count_meshes(weapon))
 
