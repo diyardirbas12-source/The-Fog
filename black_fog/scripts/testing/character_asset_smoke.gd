@@ -1,5 +1,7 @@
 extends SceneTree
 
+const BuildingRuntime = preload("res://scripts/horror_building_runtime.gd")
+
 const RIGGED_ASSETS := {
     "Adam Cole": {"path":"res://assets/characters/adam_cole.glb", "clips":["idle","walk","run"]},
     "Emily Cole": {"path":"res://assets/characters/emily_cole.glb", "clips":["idle","walk","run"]},
@@ -118,6 +120,12 @@ func _inspect_asset(label: String, path: String) -> Dictionary:
     root.add_child(instance)
     var result := {"meshes":0, "skeletons":0, "animation_players":0, "clips":[], "skeleton_bones":{}}
     _walk(instance, result)
+    if path.begins_with("res://assets/buildings/"):
+        var building_report: Dictionary = BuildingRuntime.prepare_building(instance, false)
+        result["door_hinges"] = building_report.get("door_hinges", 0)
+        if int(result["door_hinges"]) < 1:
+            failures.append(label + ": no interactive door hinge nodes detected")
+        print("BUILDING RUNTIME AUDIT: ", label, " mesh_count=", building_report.get("mesh_count", 0), " door_hinges=", result["door_hinges"])
     instance.queue_free()
     await process_frame
     return result
