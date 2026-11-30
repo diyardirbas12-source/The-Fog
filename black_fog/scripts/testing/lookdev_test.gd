@@ -272,10 +272,50 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
             return found
     return null
 
+
+func _audit_emily_two_hand_weapon_contact() -> void:
+    var emily := get_node_or_null("EMILY COLE") as Node3D
+    if emily == null:
+        push_error("EMILY GRIP AUDIT FAILED: Emily model missing")
+        return
+    var skeleton := _find_skeleton(emily)
+    var weapon := emily.find_child("EmilyPumpActionShotgun", true, false) as Node3D
+    if skeleton == null or weapon == null:
+        push_error("EMILY GRIP AUDIT FAILED: skeleton or attached shotgun missing")
+        return
+    var right_index := skeleton.find_bone("wrist.R")
+    var left_index := skeleton.find_bone("wrist.L")
+    if right_index < 0 or left_index < 0:
+        push_error("EMILY GRIP AUDIT FAILED: wrist.R / wrist.L bones missing")
+        return
+    var right_wrist := skeleton.global_transform * skeleton.get_bone_global_pose(right_index).origin
+    var left_wrist := skeleton.global_transform * skeleton.get_bone_global_pose(left_index).origin
+    var grip_point := weapon.global_transform.origin
+    var fore_end_point := weapon.global_transform * Vector3(0.25, 0.0, -0.045)
+    var right_grip_distance := right_wrist.distance_to(grip_point)
+    var left_fore_end_distance := left_wrist.distance_to(fore_end_point)
+    var rifle_idle_active := _is_rifle_idle_playing(emily)
+    print("EMILY TWO-HAND GRIP AUDIT: rifle_idle_active=", rifle_idle_active,
+        " right_wrist_to_grip_m=", snappedf(right_grip_distance, 0.001),
+        " left_wrist_to_fore_end_m=", snappedf(left_fore_end_distance, 0.001),
+        " left_right_wrist_span_m=", snappedf(left_wrist.distance_to(right_wrist), 0.001))
+    if not rifle_idle_active:
+        push_error("EMILY GRIP AUDIT FAILED: rifle-ready idle is not active")
+    if right_grip_distance > 0.45 or left_fore_end_distance > 0.55:
+        push_warning("EMILY GRIP AUDIT WARNING: wrist-to-grip alignment needs visual adjustment")
+
+func _is_rifle_idle_playing(emily: Node3D) -> bool:
+    var animator := _find_animation_player(emily)
+    if animator == null or animator.current_animation.is_empty():
+        return false
+    var normalized := animator.current_animation.to_lower().replace("_", "").replace(" ", "").replace("-", "")
+    return normalized.contains("rifle") and normalized.contains("idle")
+
 func _capture_preview() -> void:
     await get_tree().process_frame
     await get_tree().create_timer(1.2).timeout
     await RenderingServer.frame_post_draw
+    _audit_emily_two_hand_weapon_contact()
     var image := get_viewport().get_texture().get_image()
     var output_path := OS.get_environment("BLACK_FOG_PREVIEW_PATH")
     if output_path.is_empty():
