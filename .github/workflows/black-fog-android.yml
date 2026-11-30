@@ -196,6 +196,12 @@ jobs:
           blender --background --python-expr "import numpy; print('BLENDER NUMPY READY:', numpy.__version__)"
           blender --background --python black_fog/scripts/generate_lead_props.py
           blender --background --python black_fog/scripts/generate_modern_horror_assets.py
+          blender --background --python black_fog/scripts/enhance_character_pbr.py
+          for asset in black_fog/assets/characters/adam_cole.glb black_fog/assets/characters/emily_cole.glb black_fog/assets/characters/police_officer_male.glb black_fog/assets/characters/police_officer_female.glb black_fog/assets/characters/victor_hall.glb black_fog/assets/characters/mara_voss.glb black_fog/assets/characters/elias_rook.glb; do
+            test -s "$asset"
+            test "$(head -c 4 "$asset")" = "glTF"
+            echo "CHARACTER PBR GLB READY: $asset ($(du -h "$asset" | cut -f1))"
+          done
           for asset in black_fog/assets/props/emily_pump_shotgun.glb black_fog/assets/props/adam_olive_backpack.glb black_fog/assets/props/emily_olive_backpack.glb; do
             test -s "$asset"
             test "$(head -c 4 "$asset")" = "glTF"
