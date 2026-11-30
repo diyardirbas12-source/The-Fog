@@ -154,7 +154,7 @@ jobs:
                 find "$temp/unpacked" -maxdepth 4 -type f -print
                 exit 1
               fi
-              mapfile -t character_files < <(for file in "${files[@]}"; do printf '%s %s\\n' "$(stat -c '%s' "$file")" "$file"; done | sort -nr | head -n 1 | cut -d' ' -f2-)
+              mapfile -t character_files < <(for file in "${files[@]}"; do printf '%s %s\n' "$(stat -c '%s' "$file")" "$file"; done | sort -nr | head -n 1 | cut -d' ' -f2-)
               test "${#character_files[@]}" -eq 1
               files=("${character_files[0]}")
             elif [[ "${#files[@]}" -ne 1 ]]; then
