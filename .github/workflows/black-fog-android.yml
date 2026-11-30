@@ -134,8 +134,8 @@ jobs:
               npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail high --animations "$animations" --weapon pistol --out "$temp"
             elif [[ "$id" == "emily_cole" ]]; then
               animations="idle,walk,run,emotes,interaction,combat,shooter"
-              # Export Emily without a false rifle proxy. Her pump-action shotgun is a separate authored GLB prop.
-              npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail high --animations "$animations" --out "$temp"
+              # Keep the fitted two-hand shooter pose and backpack; Godot replaces the separate rifle with Emily's authored pump-action shotgun on WeaponR.
+              npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail high --animations "$animations" --weapon rifle --carry backpack --separate-props --out "$temp"
             else
               npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail high --animations "$animations" --out "$temp"
             fi
@@ -148,7 +148,16 @@ jobs:
             mkdir -p "$temp/unpacked"
             unzip -q "${bundles[0]}" -d "$temp/unpacked"
             mapfile -t files < <(find "$temp/unpacked" -type f -iname '*.glb' -print)
-            if [[ "${#files[@]}" -ne 1 ]]; then
+            if [[ "$id" == "emily_cole" ]]; then
+              if [[ "${#files[@]}" -ne 2 ]]; then
+                echo "Expected Emily character GLB and separate rifle prop; found ${#files[@]}"
+                find "$temp/unpacked" -maxdepth 4 -type f -print
+                exit 1
+              fi
+              mapfile -t character_files < <(for file in "${files[@]}"; do printf '%s %s\\n' "$(stat -c '%s' "$file")" "$file"; done | sort -nr | head -n 1 | cut -d' ' -f2-)
+              test "${#character_files[@]}" -eq 1
+              files=("${character_files[0]}")
+            elif [[ "${#files[@]}" -ne 1 ]]; then
               echo "Expected exactly one GLB in Ara export bundle for $id, found ${#files[@]}"
               find "$temp/unpacked" -maxdepth 4 -type f -print
               exit 1
