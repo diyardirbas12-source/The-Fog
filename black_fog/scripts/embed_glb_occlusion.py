@@ -49,7 +49,7 @@ def patch(path, texture_dir):
     chunks[bi]=(0x004E4942,bytes(binary))
     out=bytearray(b"glTF"+struct.pack("<II",2,0))
     for kind,payload in chunks:
-        payload=payload+(b" " if kind==0x4E4F534A else b"\\0")*((4-len(payload)%4)%4)
+        payload=payload+(b" " if kind==0x4E4F534A else b"\0")*((4-len(payload)%4)%4)
         out.extend(struct.pack("<II",len(payload),kind)); out.extend(payload)
     struct.pack_into("<I",out,8,len(out)); path.write_bytes(out)
     print(f"GLB AO EMBED PASS: {path} bound={bound} missing={len(missing)}")
