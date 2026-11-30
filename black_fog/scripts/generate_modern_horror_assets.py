@@ -114,6 +114,11 @@ def export_glb(path):
         # Enable it explicitly so exported hard-surface normals are evaluated.
         if hasattr(obj.data, "use_auto_smooth"):
             obj.data.use_auto_smooth = True
+        # Blender 3.0 may reject Weighted Normal evaluation on generated meshes.
+        # Keep smooth shading and remove this optional modifier before GLB export.
+        for modifier in list(obj.modifiers):
+            if modifier.type == "WEIGHTED_NORMAL":
+                obj.modifiers.remove(modifier)
         bm=bmesh.new()
         bm.from_mesh(obj.data)
         bm.normal_update()
