@@ -339,7 +339,8 @@ jobs:
           done < <(find black_fog/assets/pbr -type f -name '*.jpg' -print0)
 
           echo "TOP ASSET SIZES AFTER MOBILE OPTIMIZATION:"
-          du -ah black_fog/assets | sort -hr | head -n 25
+          du -ah black_fog/assets | sort -hr > "$RUNNER_TEMP/black-fog-asset-sizes.txt"
+          head -n 25 "$RUNNER_TEMP/black-fog-asset-sizes.txt"
           find black_fog/assets -type f -name '*.glb' -print0 | sort -z | xargs -0 sha256sum > black_fog/assets/SHA256SUMS.txt
 
       - name: Set up Java and Android SDK
