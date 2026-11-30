@@ -107,8 +107,9 @@ def cyl(name,loc,radius,depth,material,rot=(0,0,0),verts=24):
     return o
 
 def export_glb(path):
-    # Apply clean UVs and reject open/non-manifold source mesh topology.
-    for obj in [o for o in bpy.context.scene.objects if o.type=="MESH"]:
+    # Validate topology per mesh, then unwrap every selected mesh in one multi-object UV pass.
+    mesh_objects=[o for o in bpy.context.scene.objects if o.type=="MESH"]
+    for obj in mesh_objects:
         bm=bmesh.new()
         bm.from_mesh(obj.data)
         bm.normal_update()
@@ -116,20 +117,22 @@ def export_glb(path):
         bm.free()
         if bad_edges:
             raise RuntimeError(f"Non-manifold geometry in {obj.name}: {len(bad_edges)} edges")
-        bpy.ops.object.select_all(action="DESELECT")
-        obj.select_set(True)
-        bpy.context.view_layer.objects.active=obj
         if not obj.data.uv_layers:
-            try:
-                bpy.ops.object.mode_set(mode="EDIT")
-                bpy.ops.mesh.select_all(action="SELECT")
-                bpy.ops.uv.smart_project(island_margin=0.018)
+            obj.data.uv_layers.new(name="UVMap")
+    if mesh_objects:
+        bpy.ops.object.select_all(action="DESELECT")
+        for obj in mesh_objects:
+            obj.select_set(True)
+        bpy.context.view_layer.objects.active=mesh_objects[0]
+        try:
+            bpy.ops.object.mode_set(mode="EDIT")
+            bpy.ops.mesh.select_all(action="SELECT")
+            bpy.ops.uv.smart_project(island_margin=0.018)
+            bpy.ops.object.mode_set(mode="OBJECT")
+        except Exception:
+            if bpy.context.object and bpy.context.object.mode != "OBJECT":
                 bpy.ops.object.mode_set(mode="OBJECT")
-            except Exception:
-                if bpy.context.object and bpy.context.object.mode != "OBJECT":
-                    bpy.ops.object.mode_set(mode="OBJECT")
-                raise
-        obj.select_set(False)
+            raise
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=path,export_format="GLB",use_selection=True,
         export_apply=True,export_texcoords=True,export_normals=True,export_materials="EXPORT",
