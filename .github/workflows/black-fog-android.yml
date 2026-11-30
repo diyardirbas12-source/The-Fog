@@ -108,9 +108,10 @@ jobs:
           import json
           schema = json.load(open("ara3d-character-schema.json"))
           params = schema.get("properties", {}).get("params", {}).get("properties", {})
-          for field in ("top", "jacket", "bottom", "shoes", "accessories"):
-              print("ARA WARDROBE IDS:", field, params.get(field, {}).get("items", {}).get("enum", params.get(field, {}).get("enum", [])))
+          for field in ("top", "bottom", "shoes", "accessories", "hair", "weapon"):
+              print("ARA SUPPORTED IDS:", field, params.get(field, {}).get("items", {}).get("enum", params.get(field, {}).get("enum", [])))
           PY
+          python3 black_fog/scripts/validate_character_presets.py ara3d-character-schema.json black_fog/characters
 
       - name: Generate the five authored human cast models
         shell: bash
