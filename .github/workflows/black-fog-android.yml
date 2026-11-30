@@ -180,7 +180,11 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y blender
+          # Ubuntu's Blender 3.0 package uses its bundled Python 3.10 runtime.
+          # Install the matching distro NumPy module required by Blender's glTF exporter.
+          sudo apt-get install -y blender python3-numpy
+          export PYTHONPATH="/usr/lib/python3/dist-packages${PYTHONPATH:+:$PYTHONPATH}"
+          blender --background --python-expr "import numpy; print('BLENDER NUMPY READY:', numpy.__version__)"
           blender --background --python black_fog/scripts/generate_lead_props.py
           for asset in black_fog/assets/props/emily_pump_shotgun.glb black_fog/assets/props/adam_olive_backpack.glb black_fog/assets/props/emily_olive_backpack.glb; do
             test -s "$asset"
