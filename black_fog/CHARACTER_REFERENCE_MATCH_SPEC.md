@@ -54,3 +54,9 @@ Status: the newly supplied 1536×864 moonlit zombie-town image is now the author
 ## Current limitation
 
 The current repository pipeline uses Ara 3D Gen procedural presets and parameter JSON; it does not use this image as identity/shape conditioning. The JSON presets can approximate broad palette and wardrobe choices, but cannot establish facial likeness or exact clothing construction. Therefore, the current generated GLBs must not be described as exact reproductions. High visual similarity requires custom modeling/sculpting (or a verified image-conditioned 3D workflow followed by artist cleanup) and visual approval. No Android build is triggered by this reference update.
+
+## Generator limitations confirmed against the pinned character schema
+
+The current Ara 3D Gen character schema offers ponytail/short/long hair choices, stubble, backpacks, overcoats, and pistol/rifle weapons. It does **not** expose a hooded field jacket or a pump-action shotgun as built-in character options. Therefore the updated presets improve broad silhouette cues (dark hair and stubble for Adam; tied-back brown hair and red outerwear palette for Emily; backpacks and facial animation data), but they do not complete the reference match. The hood on Adam's jacket and Emily's pump-action shotgun require separate custom modeled assets/props, and both faces/hair silhouettes still require visual review against the supplied reference image.
+
+The current preset export is not itself a custom likeness model. Do not mark the visual acceptance gate as passed based on successful JSON parsing, GLB export, or skeleton/animation smoke tests alone.
