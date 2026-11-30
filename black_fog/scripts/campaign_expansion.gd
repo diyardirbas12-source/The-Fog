@@ -820,7 +820,7 @@ func _spawn_hall_projection() -> void:
 func _spawn_emily_projection() -> void:
     if is_instance_valid(emily_projection):
         emily_projection.queue_free()
-    emily_projection = _spawn_memory_echo("room014", "EmilyColeReconstruction", "res://assets/characters/emily_cole.glb", Vector3(0,0.0,0.0), "SUBJECT 014 / EMILY COLE", Color(0.16,0.48,0.62), "Talk")
+    emily_projection = _spawn_memory_echo("room014", "EmilyColeReconstruction", "res://assets/characters/emily_cole.glb", Vector3(0,0.0,0.0), "SUBJECT 014 / EMILY COLE", Color(0.16,0.48,0.62), "Rifle aim idle")
 
 func _count_meshes(root: Node) -> int:
     if root == null:
