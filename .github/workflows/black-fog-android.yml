@@ -292,7 +292,7 @@ jobs:
           # were unnecessary for the Android target and materially inflated the APK.
           while IFS= read -r -d '' texture; do
             temp="${texture%.jpg}.mobile.jpg"
-            magick "$texture" -filter Lanczos -resize '1024x1024>' -strip -sampling-factor 4:4:4 -quality 88 "$temp"
+            convert "$texture" -filter Lanczos -resize '1024x1024>' -strip -sampling-factor 4:4:4 -quality 88 "$temp"
             mv "$temp" "$texture"
             identify -format 'MOBILE PBR: %f %wx%h %b\\n' "$texture"
           done < <(find black_fog/assets/pbr -type f -name '*.jpg' -print0)
