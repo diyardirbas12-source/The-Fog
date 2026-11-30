@@ -377,7 +377,7 @@ jobs:
           grep -q "PERFORMANCE PROFILE:" black-fog-runtime.log
           # Render a two-character full-body sheet and a closer inspection frame.
           mkdir -p "$RUNNER_TEMP/black-fog-lookdev"
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 BLACK_FOG_PREVIEW_PATH="$RUNNER_TEMP/black-fog-lookdev.png" BLACK_FOG_CAST_CLOSEUP_PATH="$RUNNER_TEMP/black-fog-lookdev/adam-emily-closeup.png" godot --audio-driver Dummy --rendering-method forward_plus --path black_fog res://scenes/testing/lookdev_test.tscn --quit-after 120 2>&1 | tee black-fog-lookdev.log
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 BLACK_FOG_PREVIEW_PATH="$RUNNER_TEMP/black-fog-lookdev.png" BLACK_FOG_CAST_CLOSEUP_PATH="$RUNNER_TEMP/black-fog-lookdev/adam-emily-closeup.png" BLACK_FOG_ADAM_CLOSEUP_PATH="$RUNNER_TEMP/black-fog-lookdev/adam-closeup.png" BLACK_FOG_EMILY_CLOSEUP_PATH="$RUNNER_TEMP/black-fog-lookdev/emily-closeup.png" godot --audio-driver Dummy --rendering-method forward_plus --path black_fog res://scenes/testing/lookdev_test.tscn --quit-after 120 2>&1 | tee black-fog-lookdev.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource|ERROR:" black-fog-lookdev.log; then
             echo "LookDev scene emitted an engine/script error."
             exit 1
@@ -387,8 +387,12 @@ jobs:
           grep -q "LOOKDEV CAST AUDIT: cast_meshes=" black-fog-lookdev.log
           test -s "$RUNNER_TEMP/black-fog-lookdev.png"
           test -s "$RUNNER_TEMP/black-fog-lookdev/adam-emily-closeup.png"
+          test -s "$RUNNER_TEMP/black-fog-lookdev/adam-closeup.png"
+          test -s "$RUNNER_TEMP/black-fog-lookdev/emily-closeup.png"
           grep -q "EMILY WEAPON LOOKDEV: WeaponR attached" black-fog-lookdev.log
           grep -q "CAST CLOSEUP PREVIEW: saved=true" black-fog-lookdev.log
+          grep -q "ADAM CLOSEUP PREVIEW: saved=true" black-fog-lookdev.log
+          grep -q "EMILY CLOSEUP PREVIEW: saved=true" black-fog-lookdev.log
           grep -q "PBR AUDIT: concrete=true wood=true" black-fog-runtime.log
           grep -q "PBR AUDIT: road color=true normal=true roughness=true" black-fog-runtime.log
           grep -q "POLY HAVEN FACADE LOADED: res://assets/modular_urban_apartments_facade.glb" black-fog-runtime.log
@@ -630,6 +634,8 @@ jobs:
           path: |
             ${{ runner.temp }}/black-fog-lookdev.png
             ${{ runner.temp }}/black-fog-lookdev/adam-emily-closeup.png
+            ${{ runner.temp }}/black-fog-lookdev/adam-closeup.png
+            ${{ runner.temp }}/black-fog-lookdev/emily-closeup.png
           if-no-files-found: error
           retention-days: 30
 
