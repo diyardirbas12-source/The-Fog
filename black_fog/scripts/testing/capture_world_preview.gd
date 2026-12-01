@@ -49,14 +49,17 @@ func _capture_world() -> void:
     var car_count := 0
     var blood_count := 0
     for node in game.find_children("*", "Node3D", true, false):
-        if str(node.name).begins_with("AbandonedWreck_"):
+        # Current textured GLB vehicles use the Abandoned_<asset_id> naming scheme.
+        # Keep the legacy prefix accepted for older scenes during migration.
+        var node_name := str(node.name)
+        if node_name.begins_with("Abandoned_") or node_name.begins_with("AbandonedWreck_"):
             car_count += 1
         if str(node.name).begins_with("DriedBloodTrail_"):
             blood_count += 1
     var rain_audio := game.find_child("GravenRainAndWind", true, false) as AudioStreamPlayer
     var groan_audio := game.find_child("DistantMetalGroan", true, false) as AudioStreamPlayer3D
     if car_count < 3 or blood_count < 4 or rain_audio == null or groan_audio == null:
-        push_error("WORLD CAPTURE FAILED: horror street dressing incomplete cars=%d blood=%d rain=%s groans=%s" % [car_count, blood_count, rain_audio != null, groan_audio != null])
+        push_error("WORLD CAPTURE FAILED: horror street dressing incomplete loaded_vehicles=%d blood=%d rain=%s groans=%s" % [car_count, blood_count, rain_audio != null, groan_audio != null])
         quit(1)
         return
     var scare_count := 0
