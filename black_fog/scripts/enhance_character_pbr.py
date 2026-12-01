@@ -15,8 +15,50 @@ def classify(name):
     low=name.lower()
     if any(k in low for k in ("skin","face","body","head","hand")): return "skin",.52
     if any(k in low for k in ("metal","steel","weapon","buckle","zipper")): return "metal",.48
-    if any(k in low for k in ("hair","leather","boot","shoe")): return "leather",.72
+    if any(k in low for k in ("hair","leather","boot","shoe")): return "leather",.68
     return "fabric",.82
+
+def colorize_material(mat, color, mode="COLOR", factor=0.88):
+    """Tint a textured garment without discarding its authored texture detail."""
+    nodes=mat.node_tree.nodes
+    links=mat.node_tree.links
+    bs=next((n for n in nodes if n.type=="BSDF_PRINCIPLED"),None)
+    if bs is None: return False
+    base=bs.inputs.get("Base Color")
+    if base is None: return False
+    existing=next((n for n in nodes if n.type=="MIX_RGB" and n.label=="BLACK FOG garment tint"),None)
+    if existing is None:
+        mix=nodes.new("ShaderNodeMixRGB")
+        mix.label="BLACK FOG garment tint"
+        mix.name="BLACK_FOG_GARMENT_TINT"
+        mix.blend_type=mode
+        mix.inputs["Fac"].default_value=factor
+        mix.inputs["Color2"].default_value=color
+        if base.is_linked:
+            source=base.links[0].from_socket
+            links.new(source,mix.inputs["Color1"])
+            for link in list(base.links): links.remove(link)
+        else:
+            mix.inputs["Color1"].default_value=base.default_value
+        links.new(mix.outputs["Color"],base)
+    else:
+        existing.blend_type=mode
+        existing.inputs["Fac"].default_value=factor
+        existing.inputs["Color2"].default_value=color
+    return True
+
+def character_tint(path, mat_name):
+    low=mat_name.lower()
+    is_emily=os.path.basename(path).lower().startswith("emily")
+    if "backpack" in low:
+        return (0.20,0.22,0.095,1.0),"MULTIPLY",0.78
+    if any(k in low for k in ("techwear jacket","jacket","overcoat")):
+        if is_emily:
+            return (0.24,0.025,0.038,1.0),"COLOR",0.92
+        return (0.20,0.18,0.16,1.0),"MULTIPLY",0.92
+    if any(k in low for k in ("baggy jeans","fatigue pants","trousers","pants")):
+        return (0.16,0.17,0.19,1.0),"MULTIPLY",0.82
+    return None
 
 def soften_fabric_normals(mat):
     nodes=mat.node_tree.nodes
@@ -50,6 +92,10 @@ def enhance(path):
                 mats.append(slot.material)
     for mat in mats:
         kind,rough=classify(mat.name)
+        tint=character_tint(path,mat.name)
+        if tint is not None:
+            tint_color,tint_mode,tint_factor=tint
+            colorize_material(mat,tint_color,tint_mode,tint_factor)
         nodes=mat.node_tree.nodes
         bs=next((n for n in nodes if n.type=="BSDF_PRINCIPLED"),None)
         if bs is None: continue
@@ -66,7 +112,7 @@ def enhance(path):
                 bs.inputs["Specular IOR Level"].default_value=.28
             if "Subsurface Weight" in bs.inputs:
                 bs.inputs["Subsurface Weight"].default_value=.035
-        print("CHARACTER PBR MATERIAL:",os.path.basename(path),mat.name,"class=",kind,"roughness=",rough)
+        print("CHARACTER PBR MATERIAL:",os.path.basename(path),mat.name,"class=",kind,"roughness=",rough,"tinted=",tint is not None)
     tmp=path+".pbr.tmp.glb"
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=tmp,export_format="GLB",use_selection=True,
