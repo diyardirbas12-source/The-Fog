@@ -19,16 +19,23 @@ var groan_timer := 11.0
 var last_clue_count := 0
 var abandoned_car_count := 0
 var blood_decal_count := 0
+var scare_clock := 13.0
+var scare_rng := RandomNumberGenerator.new()
+var scare_events: Array[AudioStreamPlayer3D] = []
+var scare_event_fired: Array[bool] = [false, false, false]
+var scare_flash: OmniLight3D
 
 func setup(owner_game: Node3D, campaign: Node) -> void:
     world = owner_game
     storm_rng.randomize()
+    scare_rng.randomize()
     _build_rain()
     _build_storm_lightning()
     _build_horror_accents()
     _build_abandoned_street_cars()
     _build_blood_trails()
     _build_ambient_audio()
+    _build_scare_events()
     _dress_exterior()
     _dress_interiors(campaign)
     _apply_surface_noise()
@@ -39,6 +46,7 @@ func _process(delta: float) -> void:
     if not is_instance_valid(world):
         return
     clock += delta
+    _update_scare_events(delta)
     groan_timer -= delta
     if groan_timer <= 0.0 and is_instance_valid(distant_groan):
         distant_groan.global_position = world.global_position + Vector3(storm_rng.randf_range(-22.0, 22.0), 1.1, storm_rng.randf_range(-28.0, 18.0))
@@ -300,6 +308,96 @@ func _make_groan_sound() -> AudioStreamWAV:
         var rasp := rng.randf_range(-1.0, 1.0) * 0.16
         var sample := clampf((tone * 0.7 + rasp) * envelope * 0.42, -1.0, 1.0)
         bytes.encode_s16(i * 2, int(sample * 4800.0))
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = rate
+    stream.stereo = false
+    stream.data = bytes
+    return stream
+
+func _build_scare_events() -> void:
+    # Three authored spatial scares are armed along the first street route.
+    # Their timing is randomized, but each location can trigger only once per run.
+    var scare_positions := [Vector3(-4.9, 0.8, -18.0), Vector3(4.8, 0.8, 3.0), Vector3(-1.4, 0.8, 12.0)]
+    for i in range(scare_positions.size()):
+        var cue := AudioStreamPlayer3D.new()
+        cue.name = "StreetScareCue_%02d" % (i + 1)
+        cue.position = scare_positions[i]
+        cue.volume_db = -4.0
+        cue.max_distance = 30.0
+        cue.unit_size = 7.0
+        cue.stream = _make_scare_sound(i)
+        world.add_child(cue)
+        scare_events.append(cue)
+    scare_flash = OmniLight3D.new()
+    scare_flash.name = "ScareFlashLight"
+    scare_flash.light_color = Color(0.55, 0.035, 0.018)
+    scare_flash.light_energy = 0.0
+    scare_flash.omni_range = 8.0
+    scare_flash.shadow_enabled = false
+    world.add_child(scare_flash)
+    print("SCARE EVENT AUDIT: three one-shot spatial scares armed")
+
+func _update_scare_events(delta: float) -> void:
+    scare_clock -= delta
+    if scare_clock > 0.0:
+        if is_instance_valid(scare_flash) and scare_flash.light_energy > 0.0:
+            scare_flash.light_energy = move_toward(scare_flash.light_energy, 0.0, delta * 8.0)
+        return
+    var player := world.get("player") as Node3D
+    if not is_instance_valid(player):
+        return
+    var candidates: Array[int] = []
+    for i in range(scare_events.size()):
+        if scare_event_fired[i] or not is_instance_valid(scare_events[i]):
+            continue
+        if player.global_position.distance_to(scare_events[i].global_position) < 11.0:
+            candidates.append(i)
+    if candidates.is_empty():
+        scare_clock = 3.0
+        return
+    var chosen: int = candidates[scare_rng.randi_range(0, candidates.size() - 1)]
+    scare_event_fired[chosen] = true
+    var cue := scare_events[chosen]
+    cue.play()
+    if is_instance_valid(scare_flash):
+        scare_flash.global_position = cue.global_position
+        scare_flash.light_energy = 2.8
+    var game_message := "صوت مفاجئ! اختبئ وراقب محيطك."
+    if chosen == 0:
+        game_message = "انطلق إنذار سيارة مهجورة خلفك!"
+    elif chosen == 1:
+        game_message = "ارتطم شيء معدني داخل الزقاق!"
+    else:
+        game_message = "سمعت حركة تقترب من آثار الدماء..."
+    if world.has_method("_set_message"):
+        world.call("_set_message", game_message)
+    print("SCARE EVENT FIRED: index=", chosen, " position=", cue.global_position)
+    scare_clock = scare_rng.randf_range(24.0, 38.0)
+
+func _make_scare_sound(kind: int) -> AudioStreamWAV:
+    var stream := AudioStreamWAV.new()
+    var rate := 22050
+    var duration := 1.35 if kind == 0 else 0.95
+    var frames := int(rate * duration)
+    var bytes := PackedByteArray()
+    bytes.resize(frames * 2)
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 42017 + kind * 97
+    for i in range(frames):
+        var t := float(i) / float(rate)
+        var envelope := exp(-t * (1.4 if kind == 0 else 3.1))
+        var sample := 0.0
+        if kind == 0:
+            var siren := sin(TAU * (430.0 + 240.0 * sin(TAU * 1.7 * t)) * t)
+            sample = siren * 0.48 + rng.randf_range(-1.0, 1.0) * 0.10
+        elif kind == 1:
+            var clang := sin(TAU * (180.0 - 95.0 * t) * t)
+            sample = clang * 0.58 + rng.randf_range(-1.0, 1.0) * 0.22
+        else:
+            var scrape := sin(TAU * (58.0 + 24.0 * sin(TAU * 2.2 * t)) * t)
+            sample = scrape * 0.50 + rng.randf_range(-1.0, 1.0) * 0.20
+        sample = clampf(sample * envelope, -1.0, 1.0)
+        bytes.encode_s16(i * 2, int(sample * 7000.0))
     stream.format = AudioStreamWAV.FORMAT_16_BITS
     stream.mix_rate = rate
     stream.stereo = false
