@@ -105,6 +105,7 @@ jobs:
           curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/39822e3688f99c5525712f8e61ad7f6c685870c05fee0625ea5bdb3a0c9284b4" -o black_fog/assets/urban/vehicles/green_vintage_roadster.glb
           curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/1d7c0de872b9b69e52234a75eec61be2d5886f5cef280c3f2dc44b922e470b21" -o black_fog/assets/urban/street/victorian_street_lamp.glb
           curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/ff1b25abc37cfe440878de4a4a06695f2f9c311c59664eb63d0ebc66a59f9b96" -o black_fog/assets/urban/street/green_metal_dumpster.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/PLACEHOLDER" -o black_fog/assets/urban/street/red_fire_hydrant.glb
           for asset in black_fog/assets/urban/vehicles/*.glb black_fog/assets/urban/street/*.glb; do
             test -s "$asset"
             test "$(head -c 4 "$asset")" = "glTF"
