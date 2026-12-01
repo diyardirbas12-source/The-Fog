@@ -220,7 +220,7 @@ jobs:
           python3 - "$building_count" "$interior_count" <<'PY'
           import pathlib, struct, sys
           expected = [(pathlib.Path("black_fog/assets/buildings"), int(sys.argv[1]), 10),
-                      (pathlib.Path("black_fog/assets/interiors"), int(sys.argv[2]), 20)]
+                      (pathlib.Path("black_fog/assets/interiors"), int(sys.argv[2]), 32)]
           for root, actual, minimum in expected:
               files = sorted(root.glob("*.glb"))
               print(f"ASSET DIRECTORY AUDIT: {root} count={len(files)} expected_min={minimum}")
