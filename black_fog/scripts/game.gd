@@ -139,31 +139,31 @@ func _build_environment() -> void:
     env.background_mode = Environment.BG_SKY
     var sky := Sky.new()
     var sky_mat := ProceduralSkyMaterial.new()
-    # Cold, low-key horror grade: preserve silhouettes while keeping the route readable.
-    sky_mat.sky_top_color = Color(0.002,0.005,0.012)
-    sky_mat.sky_horizon_color = Color(0.018,0.027,0.040)
-    sky_mat.ground_bottom_color = Color(0.003,0.006,0.010)
-    sky_mat.ground_horizon_color = Color(0.012,0.020,0.030)
+    # Overcast, fog-filled daytime grade matching the urban reference images.
+    sky_mat.sky_top_color = Color(0.40,0.44,0.47)
+    sky_mat.sky_horizon_color = Color(0.68,0.69,0.68)
+    sky_mat.ground_bottom_color = Color(0.17,0.19,0.20)
+    sky_mat.ground_horizon_color = Color(0.39,0.41,0.42)
     sky.sky_material = sky_mat
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.12,0.16,0.22)
-    env.ambient_light_energy = 0.22 if OS.has_feature("mobile") else 0.29
+    env.ambient_light_color = Color(0.48,0.52,0.55)
+    env.ambient_light_energy = 0.58 if OS.has_feature("mobile") else 0.68
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-    env.tonemap_exposure = 0.92
+    env.tonemap_exposure = 1.08
     env.fog_enabled = true
-    env.fog_light_color = Color(0.035,0.052,0.072)
-    env.fog_density = 0.017
-    env.fog_sky_affect = 0.95
+    env.fog_light_color = Color(0.34,0.39,0.42)
+    env.fog_density = 0.0105
+    env.fog_sky_affect = 0.82
     env.adjustment_enabled = true
-    env.adjustment_contrast = 1.28
-    env.adjustment_saturation = 0.58
+    env.adjustment_contrast = 1.12
+    env.adjustment_saturation = 0.64
     world_env.environment = env
     add_child(world_env)
     var moon := DirectionalLight3D.new()
     moon.rotation_degrees = Vector3(-48,-28,0)
-    moon.light_color = Color(0.58,0.68,0.82)
-    moon.light_energy = 0.32 if OS.has_feature("mobile") else 0.42
+    moon.light_color = Color(0.76,0.79,0.80)
+    moon.light_energy = 0.48 if OS.has_feature("mobile") else 0.58
     moon.shadow_enabled = not OS.has_feature("mobile")
     add_child(moon)
 
