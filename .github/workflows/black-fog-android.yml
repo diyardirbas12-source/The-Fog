@@ -108,7 +108,7 @@ jobs:
           import json
           schema = json.load(open("ara3d-character-schema.json"))
           params = schema.get("properties", {}).get("params", {}).get("properties", {})
-          for field in ("top", "jacket", "bottom", "shoes", "accessories", "hair", "facialHair", "outfit", "weapon"):
+          for field in ("gender", "skin", "top", "jacket", "bottom", "shoes", "accessories", "hair", "facialHair", "outfit", "weapon"):
               print("ARA SUPPORTED IDS:", field, params.get(field, {}).get("items", {}).get("enum", params.get(field, {}).get("enum", [])))
           for field in ("garmentStyles",):
               spec = params.get(field, {})
