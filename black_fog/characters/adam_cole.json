@@ -28,11 +28,27 @@
     "jacket": "overcoat",
     "bottom": "fatigue_pants",
     "shoes": "combat_boots",
-    "accessories": ["watch", "gloves", "belt"],
+    "accessories": [
+      "watch",
+      "gloves",
+      "belt"
+    ],
     "garmentStyles": {
-      "fatigue_shirt": {"pattern":"solid","color":"#171717","color2":"#292725"},
-      "overcoat": {"pattern":"workwear","color":"#292725","color2":"#403a35"},
-      "fatigue_pants": {"pattern":"solid","color":"#242321","color2":"#393530"}
+      "fatigue_shirt": {
+        "pattern": "solid",
+        "color": "#171717",
+        "color2": "#292725"
+      },
+      "overcoat": {
+        "pattern": "solid",
+        "color": "#292725",
+        "color2": "#403a35"
+      },
+      "fatigue_pants": {
+        "pattern": "solid",
+        "color": "#242321",
+        "color2": "#393530"
+      }
     },
     "detail": "high",
     "rig": "full",
