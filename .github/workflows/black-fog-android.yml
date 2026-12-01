@@ -770,6 +770,7 @@ jobs:
           path: |
             black_fog/assets/buildings/*.glb
             black_fog/assets/interiors/*.glb
+            black_fog/assets/urban/**/*.glb
             black_fog/assets/SHA256SUMS.txt
             black_fog/MODERN_HORROR_ASSET_PACK.md
           if-no-files-found: error
