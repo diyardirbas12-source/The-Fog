@@ -51,7 +51,7 @@ def character_tint(path, mat_name):
     low=mat_name.lower()
     is_emily=os.path.basename(path).lower().startswith("emily")
     if "backpack" in low:
-        return (0.20,0.22,0.095,1.0),"MULTIPLY",0.78
+        return (0.42,0.82,0.25,1.0),"MULTIPLY",0.88
     if any(k in low for k in ("techwear jacket","jacket","overcoat")):
         if is_emily:
             return (1.0,0.15,0.22,1.0),"MULTIPLY",0.90
