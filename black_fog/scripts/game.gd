@@ -113,6 +113,7 @@ func _ready() -> void:
     campaign_manager.setup(self)
     var realism_script := preload("res://scripts/environment_realism.gd")
     var realism_layer := realism_script.new()
+    realism_layer.name = "HorrorEnvironmentRuntime"
     add_child(realism_layer)
     realism_layer.setup(self, campaign_manager)
     _load_game()
