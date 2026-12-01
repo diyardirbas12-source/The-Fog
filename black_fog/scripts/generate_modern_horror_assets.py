@@ -393,7 +393,7 @@ def furniture_assets():
             cube("BagBody",(0,0,.30),(1.95,.78,.28),RUBBER,.13)
             cube("BagRaisedShoulder",(0,.18,.43),(.52,.46,.18),RUBBER,.12)
             for x in (-.78,-.26,.26,.78): cube("ZipPull",(x,-.405,.34),(.045,.018,.035),METAL,.008)
-            for x in (-.72,.72): cube("CarryHandle",(x,0,.12),(.18,.06,.055),STRAP,.02)
+            for x in (-.72,.72): cube("CarryHandle",(x,0,.12),(.18,.06,.055),FABRIC,.02)
         elif kind=="chains":
             for x in (-.24,0,.24):
                 for i in range(7):
@@ -481,7 +481,7 @@ def furniture_assets():
             cube("ToiletBowl",(0,-.04,.45),(.62,.72,.20),CERAMIC,.09)
             cube("Cistern",(0,.34,.95),(.58,.22,.78),CERAMIC,.04)
         # export_glb performs one deterministic multi-object UV unwrap and topology audit.
-        # Keep this call inside the asset loop so every one of the 20 props is exported.
+        # Keep this call inside the asset loop so every one of the 32 props is exported.
         export_glb(os.path.join(PROPS,name+".glb"))
 
 def main():
