@@ -92,4 +92,24 @@ func _capture_world() -> void:
         quit(1)
         return
     print("IN-GAME WORLD SCREENSHOT SAVED: ", output_path, " size=", image.get_width(), "x", image.get_height())
+    var enemy_node := game.get("enemy") as CharacterBody3D
+    if enemy_node == null:
+        push_error("HORROR PURSUIT FAILED: active creature body is missing")
+        quit(1)
+        return
+    enemy_node.visible = true
+    game.set("enemy_active", true)
+    game.set("enemy_target_position", player_node.global_position)
+    game.set("enemy_alert_timer", 8.0)
+    game.set("enemy_investigate_timer", 12.0)
+    var enemy_start := enemy_node.global_position
+    for frame_index in range(12):
+        await physics_frame
+        game.call("_update_enemy", 0.25)
+    var pursuit_distance := enemy_start.distance_to(enemy_node.global_position)
+    print("HORROR PURSUIT AUDIT: moved=", pursuit_distance > 0.5, " distance=", snappedf(pursuit_distance, 0.01))
+    if pursuit_distance <= 0.5:
+        push_error("HORROR PURSUIT FAILED: creature did not move toward Adam")
+        quit(1)
+        return
     quit()
