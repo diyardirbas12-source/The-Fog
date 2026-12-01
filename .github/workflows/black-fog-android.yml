@@ -96,6 +96,20 @@ jobs:
           fetch_pbr Road001 black_fog/assets/pbr/road
           fetch_pbr Concrete049 black_fog/assets/pbr/concrete
           fetch_pbr WoodFloor051 black_fog/assets/pbr/wood
+
+          # CC0 urban street GLBs: textured vehicles, Victorian lamps and worn street dumpsters.
+          mkdir -p black_fog/assets/urban/vehicles black_fog/assets/urban/street
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/f25096fa940b1ece067017b70fff6d9dff65aa610aabb08c3015b545d4a9c379" -o black_fog/assets/urban/vehicles/silver_sedan.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/a59d09a355b4f8795de2553823af69845332dc06c9949f6e5d52093811ecf702" -o black_fog/assets/urban/vehicles/gray_station_wagon.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/888cbe2c9ab99868c0c5ee4f7e2a43b6dc75972c53bccf013422f2a2be323089" -o black_fog/assets/urban/vehicles/black_suv.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/39822e3688f99c5525712f8e61ad7f6c685870c05fee0625ea5bdb3a0c9284b4" -o black_fog/assets/urban/vehicles/green_vintage_roadster.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/1d7c0de872b9b69e52234a75eec61be2d5886f5cef280c3f2dc44b922e470b21" -o black_fog/assets/urban/street/victorian_street_lamp.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/ff1b25abc37cfe440878de4a4a06695f2f9c311c59664eb63d0ebc66a59f9b96" -o black_fog/assets/urban/street/green_metal_dumpster.glb
+          for asset in black_fog/assets/urban/vehicles/*.glb black_fog/assets/urban/street/*.glb; do
+            test -s "$asset"
+            test "$(head -c 4 "$asset")" = "glTF"
+            echo "Verified CC0 urban GLB: $asset ($(du -h "$asset" | cut -f1))"
+          done
           find black_fog/assets -type f -name '*.jpg' -print0 | xargs -0 sha256sum > black_fog/assets/PBR_SHA256SUMS.txt
           find black_fog/assets -type f -name '*.glb' -print0 | sort -z | xargs -0 sha256sum > black_fog/assets/SHA256SUMS.txt
 
