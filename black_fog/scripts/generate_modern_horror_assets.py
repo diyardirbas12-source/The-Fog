@@ -4,6 +4,7 @@ Blender 3.x compatible. Units are metres; asset origin is the centre of the grou
 Exports self-contained GLB files with UVs and packed PBR textures.
 """
 import bpy, math, os, random, bmesh
+import numpy as np
 from mathutils import Vector
 
 OUT = os.environ.get("BLACK_FOG_ASSET_OUT", "black_fog/assets")
@@ -19,32 +20,52 @@ def clear():
         pass
 
 def make_map(name, base, mode, seed):
-    rng = random.Random(seed)
-    size = 128
+    """Create tile-conscious, multi-scale PBR maps with real height-derived normals."""
+    rng = np.random.default_rng(seed)
+    size = 256
+    # Periodic multiscale noise: wrapped filtering keeps neighbouring tile edges coherent.
+    white = rng.random((size, size), dtype=np.float32)
+    medium = np.repeat(np.repeat(rng.random((64, 64), dtype=np.float32), 4, axis=0), 4, axis=1)
+    coarse = np.repeat(np.repeat(rng.random((16, 16), dtype=np.float32), 16, axis=0), 16, axis=1)
+    for _ in range(3):
+        medium = (medium + np.roll(medium, 1, 0) + np.roll(medium, -1, 0)
+                  + np.roll(medium, 1, 1) + np.roll(medium, -1, 1)) / 5.0
+        coarse = (coarse + np.roll(coarse, 1, 0) + np.roll(coarse, -1, 0)
+                  + np.roll(coarse, 1, 1) + np.roll(coarse, -1, 1)) / 5.0
+    detail = white * 0.48 + medium * 0.34 + coarse * 0.18
+    detail = (detail - detail.min()) / max(float(detail.max() - detail.min()), 1e-6) - 0.5
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    # Broad, low-amplitude staining and grain; no obvious repeated checker pattern.
+    stain = (np.sin(xx * 0.021 + seed * 0.13) * np.sin(yy * 0.017 + seed * 0.07)) * 0.035
+    fine = (np.sin(xx * 0.31 + seed) * np.sin(yy * 0.27 + seed * 0.7)) * 0.018
+    if mode == "color":
+        variation = np.clip(0.94 + detail * 0.30 + stain + fine, 0.58, 1.28)
+        if "wood" in name.lower():
+            grain = np.sin(yy * 0.11 + np.sin(xx * 0.035) * 2.0) * 0.045
+            variation = np.clip(variation + grain, 0.55, 1.3)
+        rgb = np.stack([np.clip(float(channel) * variation, 0.0, 1.0) for channel in base], axis=-1)
+    elif mode == "rough":
+        scalar = np.clip(float(base[0]) + detail * 0.20 + fine, 0.05, 1.0)
+        rgb = np.repeat(scalar[..., None], 3, axis=-1)
+    elif mode == "metal":
+        scalar = np.clip(float(base[0]) + detail * 0.055, 0.0, 1.0)
+        rgb = np.repeat(scalar[..., None], 3, axis=-1)
+    elif mode == "ao":
+        scalar = np.clip(0.94 - np.maximum(detail, 0.0) * 0.13 - np.abs(stain) * 0.8, 0.62, 1.0)
+        rgb = np.repeat(scalar[..., None], 3, axis=-1)
+    else:
+        height = 0.5 + detail * 0.20 + stain + fine
+        dx = (np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)) * 3.2
+        dy = (np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)) * 3.2
+        nx, ny, nz = -dx, -dy, np.ones_like(dx)
+        length = np.sqrt(nx * nx + ny * ny + nz * nz)
+        rgb = np.stack((nx / length * 0.5 + 0.5, ny / length * 0.5 + 0.5, nz / length * 0.5 + 0.5), axis=-1)
+    rgba = np.concatenate((rgb.astype(np.float32), np.ones((size, size, 1), dtype=np.float32)), axis=-1)
     img = bpy.data.images.new(name, width=size, height=size, alpha=False)
-    px=[]
-    for y in range(size):
-        for x in range(size):
-            n = rng.random()
-            grain = (math.sin(x*.31+seed)*math.sin(y*.27+seed*.7)+1)*.025
-            if mode == "color":
-                v=max(.45,min(1.35,.90+n*.12+grain))
-                px.extend((min(1,base[0]*v),min(1,base[1]*v),min(1,base[2]*v),1))
-            elif mode == "rough":
-                v=max(.05,min(1,base[0]+(n-.5)*.16+grain))
-                px.extend((v,v,v,1))
-            elif mode == "metal":
-                v=max(0,min(1,base[0]+(n-.5)*.04))
-                px.extend((v,v,v,1))
-            elif mode == "ao":
-                v=max(.58,min(1,.96-n*.10-abs(math.sin(x*.08)*math.sin(y*.09))*.10))
-                px.extend((v,v,v,1))
-            else:
-                v=max(.42,min(.58,.5+(n-.5)*.07))
-                px.extend((v,v,1,1))
-    img.pixels=px
-    img.filepath_raw=os.path.join(TEX,name+".png")
-    img.file_format="PNG"
+    img.pixels.foreach_set(rgba.reshape(-1))
+    img.update()
+    img.filepath_raw = os.path.join(TEX, name + ".png")
+    img.file_format = "PNG"
     img.save()
     return img
 
