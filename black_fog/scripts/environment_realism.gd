@@ -174,7 +174,8 @@ func _build_abandoned_street_cars() -> void:
             lamp.material_override = lens_mat
             car.add_child(lamp)
         if i != 1:
-            _car_box(car, "BentHood", Vector3(0, 1.04, 1.55), Vector3(1.85, 0.12, 1.0), Color(0.055, 0.06, 0.065)).rotation_degrees.x = -7.0
+            var bent_hood := _car_box(car, "BentHood", Vector3(0, 1.04, 1.55), Vector3(1.85, 0.12, 1.0), Color(0.055, 0.06, 0.065))
+            bent_hood.rotation_degrees.x = -7.0
         abandoned_car_count += 1
     print("STREET DRESSING AUDIT: abandoned collision-enabled vehicles=", abandoned_car_count)
 
