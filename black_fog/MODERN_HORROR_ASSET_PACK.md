@@ -23,6 +23,21 @@ Twenty separate GLBs are generated in `assets/interiors/`: modern office desk, a
 
 The existing hospital, metro and police props remain in `assets/props/`. The horror-specific props are placed in the Graven street set and across the police, metro, hospital, HELIOS, Level Seven, Nightmare, Room 014 and Other Town interiors by `environment_realism.gd`.
 
+## Urban street reference assets
+
+The urban street dressing now includes six externally authored, textured GLB assets from Mint, all released under CC0 1.0 Universal:
+
+- `assets/urban/vehicles/silver_sedan.glb` — silver abandoned sedan (19,736 triangles)
+- `assets/urban/vehicles/gray_station_wagon.glb` — gray station wagon (19,608 triangles)
+- `assets/urban/vehicles/black_suv.glb` — black SUV (19,974 triangles)
+- `assets/urban/vehicles/green_vintage_roadster.glb` — vintage roadster (19,482 triangles)
+- `assets/urban/street/victorian_street_lamp.glb` — Victorian cast-iron street lamp (18,974 triangles)
+- `assets/urban/street/green_metal_dumpster.glb` — worn metal dumpster (19,462 triangles)
+
+These are static, textured GLBs and are used as street dressing; vehicle collision hulls are added by the Godot runtime. CC0 permits use and modification without attribution. Source catalogue: https://mint.gg/free-3d-models/category/cars and https://mint.gg/free-3d-models/category/street-props.
+
+The exterior street layout has also been reworked into dense multi-storey brick/concrete blocks with recessed dark windows, stone string courses, shopfronts, rooftop equipment and external iron fire escapes. The lighting is now overcast daylight with cold atmospheric haze, rather than a near-black night sky.
+
 ## Materials and geometry
 
 The generator creates packed image-based material inputs for base colour, normal, roughness, metallic and ambient-occlusion detail. Meshes receive smart UV unwraps before export. Surface colour is not baked with scene lighting or cast shadows. Materials use roughness ranges appropriate to concrete, plaster, tile, wood, steel, glass, fabric, rubber and ceramic.
