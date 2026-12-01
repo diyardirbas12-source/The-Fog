@@ -293,9 +293,9 @@ func _audit_emily_two_hand_weapon_contact() -> void:
     var right_wrist := skeleton.global_transform * skeleton.get_bone_global_pose(right_index).origin
     var left_wrist := skeleton.global_transform * skeleton.get_bone_global_pose(left_index).origin
     # The shotgun GLB origin is authored at the actual pistol-grip centre.
-    # The pump centre is shifted with the geometry by (+0.055, 0, +0.11).
+    # Its barrel axis is +Y to match Ara3D WeaponR; pump centre follows that axis.
     var grip_point := weapon.global_transform.origin
-    var fore_end_point := weapon.global_transform * Vector3(0.305, 0.0, 0.065)
+    var fore_end_point := weapon.global_transform * Vector3(0.0, 0.305, 0.065)
     var right_grip_distance := right_wrist.distance_to(grip_point)
     var left_fore_end_distance := left_wrist.distance_to(fore_end_point)
     var right_local := weapon.global_transform.affine_inverse() * right_wrist
@@ -308,7 +308,7 @@ func _audit_emily_two_hand_weapon_contact() -> void:
         " right_wrist_weapon_local=", right_local,
         " left_wrist_weapon_local=", left_local,
         " weapon_grip_local=", weapon.to_local(grip_point),
-        " weapon_fore_end_local=", Vector3(0.305, 0.0, 0.065))
+        " weapon_fore_end_local=", Vector3(0.0, 0.305, 0.065))
     if not rifle_idle_active:
         push_error("EMILY GRIP AUDIT FAILED: rifle-ready idle is not active")
     if right_grip_distance > 0.22 or left_fore_end_distance > 0.28:
