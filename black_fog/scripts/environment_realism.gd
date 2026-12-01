@@ -257,7 +257,18 @@ func _place_urban_street_assets() -> void:
         var side := -1.0 if i % 2 == 0 else 1.0
         _spawn_urban_glb("street/green_metal_dumpster.glb", "AbandonedDumpster_%02d" % i,
             Vector3(side*7.4,0.0,-31.0+float(i)*34.0), [0.2,-0.5,0.7][i], 1.0)
-    print("URBAN STREET ASSET AUDIT: lamps=6 dumpsters=3")
+    # Street furniture and a partial road closure make the junction read as an evacuated city.
+    for i in range(4):
+        var side := -1.0 if i % 2 == 0 else 1.0
+        _spawn_urban_glb("street/red_fire_hydrant.glb", "FireHydrant_%02d" % i,
+            Vector3(side*6.15,0.0,-52.0+float(i)*35.0), float(i)*0.7, 1.0)
+    _spawn_urban_glb("street/three_lamp_traffic_light.glb", "JunctionTrafficLight_NW", Vector3(-6.0,0.0,-20.5), 0.0, 2.7)
+    _spawn_urban_glb("street/three_lamp_traffic_light.glb", "JunctionTrafficLight_SE", Vector3(6.0,0.0,-15.5), PI, 2.7)
+    _spawn_urban_glb("street/cylindrical_pillar_post_box.glb", "AbandonedPillarPostBox", Vector3(6.1,0.0,38.0), 0.0, 1.0)
+    for i in range(2):
+        _spawn_urban_glb("street/striped_road_barricade.glb", "RoadClosureBarricade_%02d" % i,
+            Vector3(-1.0+float(i)*2.1,0.0,-69.0), PI*0.5, 1.0)
+    print("URBAN STREET ASSET AUDIT: lamps=6 dumpsters=3 hydrants=4 traffic_lights=2 post_boxes=1 barricades=2")
 
 func _car_box(parent: Node3D, node_name: String, pos: Vector3, dimensions: Vector3, color: Color) -> MeshInstance3D:
     var mesh_instance := MeshInstance3D.new()
