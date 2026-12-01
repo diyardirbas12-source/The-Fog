@@ -24,8 +24,7 @@
     "hairTint": "#493027",
     "facialHair": "none",
     "outfit": "none",
-    "top": "fatigue_shirt",
-    "jacket": "overcoat",
+    "top": "techwear_jacket",
     "bottom": "baggy_jeans",
     "shoes": "combat_boots",
     "accessories": [
@@ -40,13 +39,8 @@
         "color": "#242326",
         "color2": "#343238"
       },
-      "overcoat": {
-        "pattern": "solid",
-        "color": "#76262d",
-        "color2": "#4d2024"
-      },
       "baggy_jeans": {
-        "pattern": "denim",
+        "pattern": "solid",
         "color": "#27282d",
         "color2": "#3b3b40"
       },
@@ -54,6 +48,11 @@
         "pattern": "solid",
         "color": "#554943",
         "color2": "#382f2b"
+      },
+      "techwear_jacket": {
+        "pattern": "solid",
+        "color": "#842b32",
+        "color2": "#4d2024"
       }
     },
     "detail": "high",
