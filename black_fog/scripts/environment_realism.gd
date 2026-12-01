@@ -11,12 +11,15 @@ var lightning: DirectionalLight3D
 var lightning_cooldown := 9.0
 var lightning_flash := 0.0
 var storm_rng := RandomNumberGenerator.new()
+var police_beacons: Array[OmniLight3D] = []
+var beacon_meshes: Array[MeshInstance3D] = []
 
 func setup(owner_game: Node3D, campaign: Node) -> void:
     world = owner_game
     storm_rng.randomize()
     _build_rain()
     _build_storm_lightning()
+    _build_horror_accents()
     _dress_exterior()
     _dress_interiors(campaign)
     _apply_surface_noise()
@@ -41,6 +44,16 @@ func _process(delta: float) -> void:
         var player := world.get("player") as Node3D
         if is_instance_valid(player):
             rain.global_position = player.global_position + Vector3(0, 10, 0)
+    for i in range(police_beacons.size()):
+        var beacon := police_beacons[i]
+        if not is_instance_valid(beacon):
+            continue
+        var pulse := maxf(0.0, sin(clock * 5.2 + float(i) * PI))
+        beacon.light_energy = (2.1 if i == 0 else 1.65) * pow(pulse, 2.4)
+        if i < beacon_meshes.size() and is_instance_valid(beacon_meshes[i]):
+            var beacon_material := beacon_meshes[i].material_override as StandardMaterial3D
+            if beacon_material != null:
+                beacon_material.emission_energy_multiplier = 0.15 + pulse * 2.2
     for i in range(flicker_lights.size()):
         var lamp := flicker_lights[i]
         if not is_instance_valid(lamp):
@@ -50,6 +63,38 @@ func _process(delta: float) -> void:
         if sin(clock * (7.0 + float(i)) + float(i) * 2.4) > 0.997:
             irregular = -0.32
         lamp.light_energy = maxf(0.08, base_light_energy[i] * pulse + irregular)
+
+func _build_horror_accents() -> void:
+    # Alternating red/blue spill suggests an abandoned emergency response near the police station.
+    var positions := [Vector3(-5.0, 2.6, -32.0), Vector3(5.0, 2.6, -32.0)]
+    var colors := [Color(0.72, 0.018, 0.012), Color(0.018, 0.12, 0.72)]
+    for i in range(positions.size()):
+        var beacon := OmniLight3D.new()
+        beacon.name = "AbandonedPoliceBeacon_%02d" % i
+        beacon.position = positions[i]
+        beacon.light_color = colors[i]
+        beacon.light_energy = 0.0
+        beacon.omni_range = 10.0
+        beacon.shadow_enabled = false
+        world.add_child(beacon)
+        police_beacons.append(beacon)
+        var bulb := MeshInstance3D.new()
+        bulb.name = "EmergencyBeaconBulb_%02d" % i
+        var sphere := SphereMesh.new()
+        sphere.radius = 0.12
+        sphere.height = 0.24
+        bulb.mesh = sphere
+        bulb.position = positions[i] + Vector3(0.0, 0.9, 0.0)
+        var mat := StandardMaterial3D.new()
+        mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        mat.albedo_color = colors[i]
+        mat.emission_enabled = true
+        mat.emission = colors[i]
+        mat.emission_energy_multiplier = 0.15
+        bulb.material_override = mat
+        world.add_child(bulb)
+        beacon_meshes.append(bulb)
+    print("HORROR LIGHTING AUDIT: alternating low-intensity police red/blue beacons enabled")
 
 func _build_storm_lightning() -> void:
     lightning = DirectionalLight3D.new()
