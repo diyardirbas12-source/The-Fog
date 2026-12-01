@@ -117,6 +117,82 @@ func _build_horror_accents() -> void:
         beacon_meshes.append(bulb)
     print("HORROR LIGHTING AUDIT: alternating low-intensity police red/blue beacons enabled")
 
+func _build_abandoned_street_cars() -> void:
+    var positions := [
+        Vector3(-4.9, 0.0, -18.0),
+        Vector3(4.8, 0.0, 3.0),
+        Vector3(-4.8, 0.0, 25.0)
+    ]
+    var colors := [Color(0.10, 0.12, 0.14), Color(0.22, 0.075, 0.055), Color(0.16, 0.17, 0.16)]
+    for i in range(positions.size()):
+        var car := Node3D.new()
+        car.name = "AbandonedWreck_%02d" % (i + 1)
+        car.position = positions[i]
+        car.rotation.y = [-0.10, PI + 0.16, 0.08][i]
+        world.add_child(car)
+        var body := StaticBody3D.new()
+        body.name = "VehicleCollision"
+        car.add_child(body)
+        var hull_shape := CollisionShape3D.new()
+        var hull := BoxShape3D.new()
+        hull.size = Vector3(2.05, 1.0, 4.25)
+        hull_shape.shape = hull
+        hull_shape.position.y = 0.78
+        body.add_child(hull_shape)
+        _car_box(car, "LowerBody", Vector3(0, 0.72, 0), Vector3(2.0, 0.62, 4.2), colors[i])
+        _car_box(car, "Cabin", Vector3(0, 1.22, -0.18), Vector3(1.72, 0.76, 2.15), Color(0.045, 0.058, 0.068))
+        _car_box(car, "Windshield", Vector3(0, 1.28, 0.91), Vector3(1.55, 0.54, 0.035), Color(0.018, 0.034, 0.044))
+        _car_box(car, "RearGlass", Vector3(0, 1.28, -1.23), Vector3(1.5, 0.5, 0.035), Color(0.012, 0.022, 0.03))
+        _car_box(car, "FrontBumper", Vector3(0, 0.48, 2.13), Vector3(2.05, 0.18, 0.16), Color(0.055, 0.06, 0.065))
+        for side in [-1.0, 1.0]:
+            for axle in [-1.35, 1.35]:
+                var wheel := MeshInstance3D.new()
+                wheel.name = "Tire"
+                var cylinder := CylinderMesh.new()
+                cylinder.top_radius = 0.37
+                cylinder.bottom_radius = 0.37
+                cylinder.height = 0.22
+                wheel.mesh = cylinder
+                wheel.position = Vector3(side, 0.38, axle)
+                wheel.rotation_degrees.z = 90.0
+                var tire_mat := StandardMaterial3D.new()
+                tire_mat.albedo_color = Color(0.012, 0.014, 0.016)
+                tire_mat.roughness = 0.98
+                wheel.material_override = tire_mat
+                car.add_child(wheel)
+        for side in [-1.0, 1.0]:
+            var lamp := MeshInstance3D.new()
+            var lens := BoxMesh.new()
+            lens.size = Vector3(0.28, 0.14, 0.035)
+            lamp.mesh = lens
+            lamp.position = Vector3(side * 0.68, 0.86, 2.12)
+            var lens_mat := StandardMaterial3D.new()
+            lens_mat.albedo_color = Color(0.42, 0.025, 0.012) if i != 1 else Color(0.48, 0.39, 0.20)
+            lens_mat.emission_enabled = true
+            lens_mat.emission = lens_mat.albedo_color
+            lens_mat.emission_energy_multiplier = 0.12
+            lamp.material_override = lens_mat
+            car.add_child(lamp)
+        if i != 1:
+            _car_box(car, "BentHood", Vector3(0, 1.04, 1.55), Vector3(1.85, 0.12, 1.0), Color(0.055, 0.06, 0.065)).rotation_degrees.x = -7.0
+        abandoned_car_count += 1
+    print("STREET DRESSING AUDIT: abandoned collision-enabled vehicles=", abandoned_car_count)
+
+func _car_box(parent: Node3D, node_name: String, pos: Vector3, dimensions: Vector3, color: Color) -> MeshInstance3D:
+    var mesh_instance := MeshInstance3D.new()
+    mesh_instance.name = node_name
+    var box := BoxMesh.new()
+    box.size = dimensions
+    mesh_instance.mesh = box
+    mesh_instance.position = pos
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = color
+    mat.roughness = 0.48
+    mat.metallic = 0.28
+    mesh_instance.material_override = mat
+    parent.add_child(mesh_instance)
+    return mesh_instance
+
 func _build_storm_lightning() -> void:
     lightning = DirectionalLight3D.new()
     lightning.name = "DistantStormFlash"
