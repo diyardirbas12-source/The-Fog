@@ -46,6 +46,20 @@ func _capture_world() -> void:
         quit(1)
         return
     print("HORROR WORLD AUDIT: watcher=", watcher.name, " red_beacon=", red_beacon.name, " blue_beacon=", blue_beacon.name)
+    var car_count := 0
+    var blood_count := 0
+    for node in game.find_children("*", "Node3D", true, false):
+        if str(node.name).begins_with("AbandonedWreck_"):
+            car_count += 1
+        if str(node.name).begins_with("DriedBloodTrail_"):
+            blood_count += 1
+    var rain_audio := game.find_child("GravenRainAndWind", true, false) as AudioStreamPlayer
+    var groan_audio := game.find_child("DistantMetalGroan", true, false) as AudioStreamPlayer3D
+    if car_count < 3 or blood_count < 4 or rain_audio == null or groan_audio == null:
+        push_error("WORLD CAPTURE FAILED: horror street dressing incomplete cars=%d blood=%d rain=%s groans=%s" % [car_count, blood_count, rain_audio != null, groan_audio != null])
+        quit(1)
+        return
+    print("HORROR STREET AUDIT: cars=", car_count, " blood_trails=", blood_count, " rain_audio=", rain_audio.playing, " spatial_groans=", groan_audio.stream != null)
     var camera_distance := active_camera.global_position.distance_to(player_node.global_position)
     var camera_pivot_node := game.get("camera_pivot") as Node3D
     var spring_arm_node := active_camera.get_parent() as SpringArm3D
