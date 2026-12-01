@@ -21,7 +21,7 @@ All building roots use metres, with the origin at the centre of the ground footp
 
 Twenty separate GLBs are generated in `assets/interiors/`: modern office desk, abandoned office chair, damaged hospital bed, medical cart, patient monitor, ventilator, apartment wardrobe, abandoned sofa, filing cabinet, metal shelving, broken fluorescent light, modern security door, stairwell fire door, metro bench, laboratory table, abandoned wheelchair, server rack, bathroom sink, modern toilet and dining table.
 
-The existing hospital, metro and police props remain in `assets/props/`.
+The existing hospital, metro and police props remain in `assets/props/`. The horror-specific props are placed in the Graven street set and across the police, metro, hospital, HELIOS, Level Seven, Nightmare, Room 014 and Other Town interiors by `environment_realism.gd`.
 
 ## Materials and geometry
 
