@@ -193,6 +193,56 @@ func _car_box(parent: Node3D, node_name: String, pos: Vector3, dimensions: Vecto
     parent.add_child(mesh_instance)
     return mesh_instance
 
+func _build_blood_trails() -> void:
+    var positions := [
+        Vector3(-2.2, 0.045, -25.0),
+        Vector3(2.4, 0.047, -10.0),
+        Vector3(-1.4, 0.048, 12.0),
+        Vector3(3.0, 0.049, 31.0)
+    ]
+    for i in range(positions.size()):
+        var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+        image.fill(Color(0, 0, 0, 0))
+        var rng := RandomNumberGenerator.new()
+        rng.seed = 9100 + i * 71
+        for y in range(128):
+            for x in range(128):
+                var p := Vector2((float(x) - 63.5) / 57.0, (float(y) - 63.5) / 57.0)
+                var radius := p.length() * rng.randf_range(0.88, 1.12)
+                var alpha := clampf((1.0 - radius) * 2.8, 0.0, 0.72)
+                if alpha > 0.02:
+                    image.set_pixel(x, y, Color(0.105, 0.006, 0.009, alpha))
+        var texture := ImageTexture.create_from_image(image)
+        var decal := MeshInstance3D.new()
+        decal.name = "DriedBloodTrail_%02d" % (i + 1)
+        var plane := PlaneMesh.new()
+        plane.size = [Vector2(1.8, 1.1), Vector2(1.25, 0.8), Vector2(2.0, 0.9), Vector2(1.1, 0.72)][i]
+        decal.mesh = plane
+        decal.position = positions[i]
+        decal.rotation = Vector3(-PI / 2.0, 0.0, float(i) * 0.37)
+        decal.material_override = _blood_material(texture)
+        world.add_child(decal)
+        blood_decal_count += 1
+        for drop_index in range(5):
+            var drop := MeshInstance3D.new()
+            var drop_mesh := SphereMesh.new()
+            drop_mesh.radius = rng.randf_range(0.025, 0.065)
+            drop_mesh.height = drop_mesh.radius * 0.45
+            drop.mesh = drop_mesh
+            drop.position = positions[i] + Vector3(rng.randf_range(-0.85, 0.85), 0.012, rng.randf_range(-0.45, 0.45))
+            drop.material_override = _blood_material(null)
+            world.add_child(drop)
+    print("BLOOD TRAIL AUDIT: textured ground decals and scattered droplets=", blood_decal_count)
+
+func _blood_material(texture: Texture2D) -> StandardMaterial3D:
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = Color(0.20, 0.008, 0.012, 0.82)
+    mat.roughness = 0.88
+    mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    if texture != null:
+        mat.albedo_texture = texture
+    return mat
+
 func _build_storm_lightning() -> void:
     lightning = DirectionalLight3D.new()
     lightning.name = "DistantStormFlash"
