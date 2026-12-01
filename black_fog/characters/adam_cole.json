@@ -25,14 +25,14 @@
     "beardColor": "#241b19",
     "outfit": "none",
     "top": "fatigue_shirt",
-    "jacket": "racing_jacket_long",
-    "bottom": "cargo_pants",
+    "jacket": "overcoat",
+    "bottom": "fatigue_pants",
     "shoes": "combat_boots",
     "accessories": ["watch", "gloves", "belt"],
     "garmentStyles": {
       "fatigue_shirt": {"pattern":"solid","color":"#171717","color2":"#292725"},
-      "racing_jacket_long": {"pattern":"workwear","color":"#292725","color2":"#403a35"},
-      "cargo_pants": {"pattern":"solid","color":"#242321","color2":"#393530"}
+      "overcoat": {"pattern":"workwear","color":"#292725","color2":"#403a35"},
+      "fatigue_pants": {"pattern":"solid","color":"#242321","color2":"#393530"}
     },
     "detail": "high",
     "rig": "full",
