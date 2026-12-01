@@ -100,6 +100,7 @@ func _ready() -> void:
     _build_world()
     _build_player()
     _build_enemy()
+    _build_distant_watcher()
     _build_clues()
     _build_hud()
     _build_journal_overlay()
@@ -137,29 +138,31 @@ func _build_environment() -> void:
     env.background_mode = Environment.BG_SKY
     var sky := Sky.new()
     var sky_mat := ProceduralSkyMaterial.new()
-    sky_mat.sky_top_color = Color(0.008,0.015,0.028)
-    sky_mat.sky_horizon_color = Color(0.10,0.13,0.16)
-    sky_mat.ground_bottom_color = Color(0.012,0.018,0.022)
-    sky_mat.ground_horizon_color = Color(0.06,0.075,0.085)
+    # Cold, low-key horror grade: preserve silhouettes while keeping the route readable.
+    sky_mat.sky_top_color = Color(0.002,0.005,0.012)
+    sky_mat.sky_horizon_color = Color(0.018,0.027,0.040)
+    sky_mat.ground_bottom_color = Color(0.003,0.006,0.010)
+    sky_mat.ground_horizon_color = Color(0.012,0.020,0.030)
     sky.sky_material = sky_mat
     env.sky = sky
-    env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    env.ambient_light_energy = 0.42 if OS.has_feature("mobile") else 0.52
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color(0.12,0.16,0.22)
+    env.ambient_light_energy = 0.22 if OS.has_feature("mobile") else 0.29
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-    env.tonemap_exposure = 1.12
+    env.tonemap_exposure = 0.92
     env.fog_enabled = true
-    env.fog_light_color = Color(0.25,0.30,0.35)
-    env.fog_density = 0.012
-    env.fog_sky_affect = 0.8
+    env.fog_light_color = Color(0.035,0.052,0.072)
+    env.fog_density = 0.017
+    env.fog_sky_affect = 0.95
     env.adjustment_enabled = true
-    env.adjustment_contrast = 1.18
-    env.adjustment_saturation = 0.72
+    env.adjustment_contrast = 1.28
+    env.adjustment_saturation = 0.58
     world_env.environment = env
     add_child(world_env)
     var moon := DirectionalLight3D.new()
     moon.rotation_degrees = Vector3(-48,-28,0)
     moon.light_color = Color(0.58,0.68,0.82)
-    moon.light_energy = 0.46 if OS.has_feature("mobile") else 0.62
+    moon.light_energy = 0.32 if OS.has_feature("mobile") else 0.42
     moon.shadow_enabled = not OS.has_feature("mobile")
     add_child(moon)
 
@@ -509,9 +512,9 @@ func _build_player() -> void:
     flashlight.position=Vector3(0,0.1,0)
     flashlight.rotation_degrees=Vector3(-4,0,0)
     flashlight.light_color=Color(0.82,0.88,1.0)
-    flashlight.light_energy=3.2
-    flashlight.spot_range=23.0
-    flashlight.spot_angle=34.0
+    flashlight.light_energy=3.6
+    flashlight.spot_range=25.0
+    flashlight.spot_angle=29.0
     flashlight.shadow_enabled = not OS.has_feature("mobile")
     camera.add_child(flashlight)
 
@@ -720,6 +723,52 @@ func _build_enemy() -> void:
     enemy.visible=false
     if enemy_models.is_empty():
         push_error("No rigged creature model could be loaded; refusing to create a capsule monster.")
+
+func _build_distant_watcher() -> void:
+    # A single authored creature silhouette creates a readable threat in the first
+    # street view without triggering combat or duplicating the active enemy AI.
+    var asset_path := "res://assets/creatures/zombie_walker.glb"
+    if not ResourceLoader.exists(asset_path):
+        push_warning("DISTANT WATCHER SKIPPED: zombie_walker.glb is unavailable")
+        return
+    var packed := load(asset_path) as PackedScene
+    if packed == null:
+        push_warning("DISTANT WATCHER SKIPPED: creature scene failed to import")
+        return
+    var watcher := packed.instantiate() as Node3D
+    if watcher == null:
+        push_warning("DISTANT WATCHER SKIPPED: creature root is not Node3D")
+        return
+    watcher.name = "DistantStreetWatcher"
+    watcher.position = Vector3(2.2, 0.0, 4.0)
+    watcher.rotation.y = 0.0
+    watcher.scale = Vector3.ONE * 0.92
+    _remove_empty_mesh_instances(watcher)
+    add_child(watcher)
+    var animator := _find_animation_player(watcher)
+    if animator != null:
+        var clips := animator.get_animation_list()
+        var idle_clip := ""
+        for clip in clips:
+            if _normalize_animation_name(str(clip)).contains("idle"):
+                idle_clip = str(clip)
+                break
+        if idle_clip == "" and not clips.is_empty():
+            idle_clip = str(clips[0])
+        if idle_clip != "":
+            var idle_animation := animator.get_animation(idle_clip)
+            if idle_animation != null:
+                idle_animation.loop_mode = Animation.LOOP_LINEAR
+            animator.play(idle_clip)
+    var eye_glow := OmniLight3D.new()
+    eye_glow.name = "WatcherSignal"
+    eye_glow.position = Vector3(0.0, 1.62, 0.0)
+    eye_glow.light_color = Color(0.48, 0.018, 0.012)
+    eye_glow.light_energy = 0.22
+    eye_glow.omni_range = 2.2
+    eye_glow.shadow_enabled = false
+    watcher.add_child(eye_glow)
+    print("HORROR STAGING: distant street watcher loaded at ", watcher.position, " idle=", animator != null)
 
 func _enemy_variant_for_clues() -> String:
     if clues_found >= 4:
