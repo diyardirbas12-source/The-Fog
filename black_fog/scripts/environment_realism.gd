@@ -13,6 +13,12 @@ var lightning_flash := 0.0
 var storm_rng := RandomNumberGenerator.new()
 var police_beacons: Array[OmniLight3D] = []
 var beacon_meshes: Array[MeshInstance3D] = []
+var ambient_audio: AudioStreamPlayer
+var distant_groan: AudioStreamPlayer3D
+var groan_timer := 11.0
+var last_clue_count := 0
+var abandoned_car_count := 0
+var blood_decal_count := 0
 
 func setup(owner_game: Node3D, campaign: Node) -> void:
     world = owner_game
@@ -20,6 +26,9 @@ func setup(owner_game: Node3D, campaign: Node) -> void:
     _build_rain()
     _build_storm_lightning()
     _build_horror_accents()
+    _build_abandoned_street_cars()
+    _build_blood_trails()
+    _build_ambient_audio()
     _dress_exterior()
     _dress_interiors(campaign)
     _apply_surface_noise()
@@ -30,6 +39,18 @@ func _process(delta: float) -> void:
     if not is_instance_valid(world):
         return
     clock += delta
+    groan_timer -= delta
+    if groan_timer <= 0.0 and is_instance_valid(distant_groan):
+        distant_groan.global_position = world.global_position + Vector3(storm_rng.randf_range(-22.0, 22.0), 1.1, storm_rng.randf_range(-28.0, 18.0))
+        distant_groan.play()
+        groan_timer = storm_rng.randf_range(19.0, 34.0)
+    var clues_now := int(world.get("clues_found"))
+    if clues_now > last_clue_count:
+        last_clue_count = clues_now
+        if clues_now == 1 and is_instance_valid(distant_groan):
+            distant_groan.global_position = world.global_position + Vector3(-7.0, 1.0, -17.0)
+            distant_groan.play()
+            groan_timer = 24.0
     lightning_cooldown -= delta
     if lightning_cooldown <= 0.0 and lightning_flash <= 0.0:
         lightning_flash = 0.16
