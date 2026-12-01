@@ -57,8 +57,8 @@ func _process(delta: float) -> void:
         distant_groan.global_position = world.global_position + Vector3(storm_rng.randf_range(-22.0, 22.0), 1.1, storm_rng.randf_range(-28.0, 18.0))
         distant_groan.play()
         groan_timer = storm_rng.randf_range(19.0, 34.0)
-    var player := world.get("player") as Node3D
-    _update_distant_watcher(delta, player)
+    var stalker_player := world.get("player") as Node3D
+    _update_distant_watcher(delta, stalker_player)
     var clues_now := int(world.get("clues_found"))
     if clues_now > last_clue_count:
         last_clue_count = clues_now
@@ -145,7 +145,7 @@ func _update_distant_watcher(delta: float, player: Node3D) -> void:
     if distance > 6.5:
         var direction := offset.normalized()
         distant_watcher.global_position += direction * minf(1.35 * delta, distance - 6.0)
-        distant_watcher.look_at(distant_watcher.global_position + direction, Vector3.UP)
+        distant_watcher.rotation.y = atan2(direction.x, direction.z)
         _play_watcher_motion("Walk")
     else:
         _play_watcher_motion("Idle")
