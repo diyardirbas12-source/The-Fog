@@ -105,7 +105,10 @@ jobs:
           curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/39822e3688f99c5525712f8e61ad7f6c685870c05fee0625ea5bdb3a0c9284b4" -o black_fog/assets/urban/vehicles/green_vintage_roadster.glb
           curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/1d7c0de872b9b69e52234a75eec61be2d5886f5cef280c3f2dc44b922e470b21" -o black_fog/assets/urban/street/victorian_street_lamp.glb
           curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/ff1b25abc37cfe440878de4a4a06695f2f9c311c59664eb63d0ebc66a59f9b96" -o black_fog/assets/urban/street/green_metal_dumpster.glb
-          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/PLACEHOLDER" -o black_fog/assets/urban/street/red_fire_hydrant.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/7c7b0f2647f055e59b4324bd599a8e9888d602ce231110942cea69c320cd277a" -o black_fog/assets/urban/street/red_fire_hydrant.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/2dcada134240a1f62ace0fb69f7ab27b3aed9dde77cdc9d6d7a33939144a94f8" -o black_fog/assets/urban/street/three_lamp_traffic_light.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/875fd26a1e14401fa58bb9cf641dab25c3697d9b5fe3a80ba4bc14f616ec296a" -o black_fog/assets/urban/street/cylindrical_pillar_post_box.glb
+          curl -fL --retry 3 "https://cdn.mint.gg/owned-artifacts/ca84a8be373ba3d3b478c71f746eb3a0366f622654bf26695d7973c0cf62e0eb" -o black_fog/assets/urban/street/striped_road_barricade.glb
           for asset in black_fog/assets/urban/vehicles/*.glb black_fog/assets/urban/street/*.glb; do
             test -s "$asset"
             test "$(head -c 4 "$asset")" = "glTF"
