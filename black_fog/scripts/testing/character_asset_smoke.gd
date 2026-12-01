@@ -75,7 +75,11 @@ const STATIC_ASSETS := {
     "Abandoned Black SUV":"res://assets/urban/vehicles/black_suv.glb",
     "Abandoned Vintage Roadster":"res://assets/urban/vehicles/green_vintage_roadster.glb",
     "Victorian Street Lamp":"res://assets/urban/street/victorian_street_lamp.glb",
-    "Green Metal Dumpster":"res://assets/urban/street/green_metal_dumpster.glb"
+    "Green Metal Dumpster":"res://assets/urban/street/green_metal_dumpster.glb",
+    "Red Fire Hydrant":"res://assets/urban/street/red_fire_hydrant.glb",
+    "Three Lamp Traffic Light":"res://assets/urban/street/three_lamp_traffic_light.glb",
+    "Pillar Post Box":"res://assets/urban/street/cylindrical_pillar_post_box.glb",
+    "Striped Road Barricade":"res://assets/urban/street/striped_road_barricade.glb"
 }
 
 func _initialize() -> void:
