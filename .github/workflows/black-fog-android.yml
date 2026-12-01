@@ -527,7 +527,7 @@ jobs:
           set -euo pipefail
           realism="black_fog/scripts/environment_realism.gd"
           test -s "$realism"
-          for marker in 'GPUParticles3D.new()' 'rain.amount = 260 if OS.has_feature("mobile") else 900' 'DistantStormFlash' 'NoiseTexture2D.new()' 'WornCentreLine_' 'StormDrain_' 'StreetDebris_' 'UnstableFluorescent' '"level7", "nightmare", "room014"' '_dress_interiors(campaign)'; do
+          for marker in 'GPUParticles3D.new()' 'rain.amount = 260 if OS.has_feature("mobile") else 900' 'DistantStormFlash' 'NoiseTexture2D.new()' 'WornCentreLine_' 'StormDrain_' 'StreetDebris_' 'UnstableFluorescent' '"level7", "nightmare", "room014"' '_dress_interiors(campaign)' '_place_authored_horror_props(campaign)'; do
             grep -Fq "$marker" "$realism" || { echo "Missing realism feature: $marker"; exit 1; }
           done
           for pbr_file in black_fog/assets/pbr/road/color.jpg black_fog/assets/pbr/road/normal_gl.jpg black_fog/assets/pbr/road/roughness.jpg black_fog/assets/pbr/concrete/color.jpg black_fog/assets/pbr/concrete/normal_gl.jpg black_fog/assets/pbr/concrete/roughness.jpg black_fog/assets/pbr/wood/color.jpg black_fog/assets/pbr/wood/normal_gl.jpg black_fog/assets/pbr/wood/roughness.jpg; do
@@ -542,7 +542,8 @@ jobs:
           grep -Fq 'anti_aliasing/quality/msaa_3d=0' black_fog/project.godot
           grep -Fq 'DistantStormFlash' "$realism"
           grep -Fq 'WornCentreLine_' "$realism"
-          echo "Environmental realism validation passed: localized rain, storm flashes, textured asphalt, road furniture and all seven dressed interiors."
+          grep -Fq 'HORROR PROP AUDIT: 12 authored GLB props generated' "$realism" || { echo "Authored horror prop placement audit missing"; exit 1; }
+          echo "Environmental realism validation passed: rain, storm flashes, textured asphalt, street horror props and eight dressed interiors."
 
       - name: Validate playable chapter progression
         shell: bash
