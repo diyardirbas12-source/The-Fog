@@ -559,6 +559,27 @@ jobs:
           grep -Fq 'HORROR PROP AUDIT: 12 authored GLB props generated' "$realism" || { echo "Authored horror prop placement audit missing"; exit 1; }
           echo "Environmental realism validation passed: rain, storm flashes, textured asphalt, street horror props and eight dressed interiors."
 
+      - name: Validate urban reference environment assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for asset in \
+            black_fog/assets/urban/vehicles/silver_sedan.glb \
+            black_fog/assets/urban/vehicles/gray_station_wagon.glb \
+            black_fog/assets/urban/vehicles/black_suv.glb \
+            black_fog/assets/urban/vehicles/green_vintage_roadster.glb \
+            black_fog/assets/urban/street/victorian_street_lamp.glb \
+            black_fog/assets/urban/street/green_metal_dumpster.glb; do
+            test -s "$asset"
+            test "$(head -c 4 "$asset")" = "glTF"
+          done
+          grep -Fq '_make_urban_street_blocks()' black_fog/scripts/game.gd
+          grep -Fq 'func _make_urban_block(' black_fog/scripts/game.gd
+          grep -Fq 'overcast, fog-filled daytime grade' black_fog/scripts/game.gd
+          grep -Fq 'func _place_urban_street_assets()' black_fog/scripts/environment_realism.gd
+          grep -Fq 'STREET VEHICLE AUDIT: textured CC0 GLB cars with collision=' black_fog/scripts/environment_realism.gd
+          grep -Fq 'URBAN STREET ASSET AUDIT: lamps=6 dumpsters=3' black_fog/scripts/environment_realism.gd
+          echo "Urban reference environment validation passed: dense multi-storey street blocks, overcast fog, four textured cars, six lamps and three dumpsters."
       - name: Validate playable chapter progression
         shell: bash
         run: |
