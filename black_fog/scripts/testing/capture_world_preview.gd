@@ -59,6 +59,15 @@ func _capture_world() -> void:
         push_error("WORLD CAPTURE FAILED: horror street dressing incomplete cars=%d blood=%d rain=%s groans=%s" % [car_count, blood_count, rain_audio != null, groan_audio != null])
         quit(1)
         return
+    var scare_count := 0
+    for node in game.find_children("*", "AudioStreamPlayer3D", true, false):
+        if str(node.name).begins_with("StreetScareCue_") and node.stream != null:
+            scare_count += 1
+    if scare_count < 3:
+        push_error("WORLD CAPTURE FAILED: only %d of 3 spatial scare cues are ready" % scare_count)
+        quit(1)
+        return
+    print("SCARE EVENT AUDIT: spatial cues=", scare_count, " all authored and loaded")
     print("HORROR STREET AUDIT: cars=", car_count, " blood_trails=", blood_count, " rain_audio=", rain_audio.playing, " spatial_groans=", groan_audio.stream != null)
     var camera_distance := active_camera.global_position.distance_to(player_node.global_position)
     var camera_pivot_node := game.get("camera_pivot") as Node3D
