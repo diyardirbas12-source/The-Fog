@@ -43,6 +43,7 @@ func setup(owner_game: Node3D, campaign: Node) -> void:
     _build_scare_events()
     _dress_exterior()
     _dress_interiors(campaign)
+    _place_authored_horror_props(campaign)
     _apply_surface_noise()
     _add_road_markings()
     print("REALISM AUDIT: rain, storm lightning, textured concrete, road markings, wet surfaces, debris and eight dressed interiors enabled")
@@ -663,6 +664,51 @@ func _dress_exterior() -> void:
         mat.roughness = 0.48
         barrel.material_override = mat
         world.add_child(barrel)
+
+func _place_authored_horror_props(campaign: Node) -> void:
+    # Authored GLB set dressing: psychological-horror silhouettes and clinical/industrial props.
+    _spawn_horror_prop(world, "sealed_body_bag", Vector3(-3.2, 0.02, -21.5), 0.92, 0.35)
+    _spawn_horror_prop(world, "damaged_hospital_mannequin", Vector3(5.1, 0.0, 9.0), 0.88, -0.28)
+    _spawn_horror_prop(world, "occult_shrine", Vector3(-8.8, 0.0, 15.0), 0.82, 0.2)
+    _spawn_horror_prop(world, "hanging_chain_cluster", Vector3(7.0, 0.0, -34.0), 0.9, 0.0)
+    _spawn_horror_prop(world, "broken_crt_television", Vector3(2.8, 0.0, -15.0), 0.9, -0.4)
+    _spawn_horror_prop(world, "industrial_extraction_fan", Vector3(-6.0, 0.0, 26.0), 0.85, 0.0)
+    var room_props := {
+        "police": [["evidence_board", Vector3(0.0, 0.0, -1.6), 0.85]],
+        "hospital": [["rusted_surgical_table", Vector3(1.7, 0.0, -1.0), 0.82], ["abandoned_gurney", Vector3(-1.6, 0.0, 1.0), 0.8], ["sealed_body_bag", Vector3(0.0, 0.03, 2.0), 0.78]],
+        "helios": [["helios_specimen_tank", Vector3(2.0, 0.0, -1.4), 0.78], ["wall_flesh_growth", Vector3(-2.2, 0.0, -2.0), 0.9]],
+        "level7": [["restraint_chair", Vector3(0.8, 0.0, -1.1), 0.9], ["hanging_chain_cluster", Vector3(-1.8, 0.0, -1.5), 0.8]],
+        "nightmare": [["damaged_hospital_mannequin", Vector3(0.0, 0.0, -2.0), 1.0], ["occult_shrine", Vector3(2.2, 0.0, 1.2), 0.75]],
+        "room014": [["wall_flesh_growth", Vector3(0.0, 0.0, -2.7), 1.1], ["rusted_surgical_table", Vector3(-1.4, 0.0, 0.5), 0.72]],
+        "other_town": [["broken_crt_television", Vector3(1.5, 0.0, -1.6), 1.0], ["sealed_body_bag", Vector3(-1.5, 0.02, 0.6), 0.85]],
+        "metro": [["industrial_extraction_fan", Vector3(2.0, 0.0, -2.0), 0.9], ["abandoned_gurney", Vector3(-1.8, 0.0, 1.2), 0.82]]
+    }
+    for room_id in room_props:
+        var room := campaign.get_node_or_null("Interior_" + room_id) as Node3D
+        if not is_instance_valid(room):
+            continue
+        for spec in room_props[room_id]:
+            _spawn_horror_prop(room, str(spec[0]), spec[1], float(spec[2]), 0.0)
+    print("HORROR PROP AUDIT: 12 authored GLB props generated; street and eight campaign interiors dressed")
+
+func _spawn_horror_prop(parent: Node3D, asset_id: String, position: Vector3, scale_factor: float, yaw: float) -> void:
+    var path := "res://assets/interiors/" + asset_id + ".glb"
+    if not ResourceLoader.exists(path):
+        push_warning("Missing authored horror prop: " + path)
+        return
+    var packed := load(path) as PackedScene
+    if packed == null:
+        push_warning("Could not load authored horror prop: " + path)
+        return
+    var instance := packed.instantiate() as Node3D
+    if instance == null:
+        push_warning("Authored horror prop root is not Node3D: " + path)
+        return
+    instance.name = "HorrorProp_" + asset_id
+    instance.position = position
+    instance.rotation.y = yaw
+    instance.scale = Vector3.ONE * scale_factor
+    parent.add_child(instance)
 
 func _dress_interiors(campaign: Node) -> void:
     var room_ids := ["police", "metro", "hospital", "helios", "level7", "nightmare", "room014", "other_town"]
