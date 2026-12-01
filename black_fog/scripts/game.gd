@@ -678,7 +678,7 @@ func _play_hero_action(action_name: String) -> void:
 func _build_enemy() -> void:
     enemy=CharacterBody3D.new()
     enemy.name="The Hollow"
-    enemy.position=Vector3(-34,0.2,-28)
+    enemy.position=Vector3(-17,0.2,-29)
     add_child(enemy)
     var capsule := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
@@ -1427,7 +1427,10 @@ func _interact() -> void:
             enemy_active=true
             enemy.visible=true
             enemy_target_position=player.global_position
-            enemy_alert_timer=6.0
+            enemy_alert_timer=8.0
+            enemy_investigate_timer=12.0
+            enemy_search_clock=0.0
+            _play_enemy_animation("Run")
             _set_message("صوت خطوات ثقيلة يقترب من بين السيارات. شيء ما سمعك. "+str(data["text"]))
         elif clues_found==3:
             _set_message("تم فتح مسار المستشفى. المخلوق بدأ يطاردك.")
@@ -1533,7 +1536,7 @@ func _update_enemy(delta: float) -> void:
         enemy_investigate_timer=maxf(0.0,enemy_investigate_timer-delta)
         enemy_search_clock=0.0
         var direction := EnemyNavigation.steer(get_world_3d(), enemy, enemy_target_position, player)
-        var chase_speed := 3.8 if enemy_alert_timer>0.0 and distance<8.0 else (2.55 if enemy_alert_timer>0.0 else 2.05)
+        var chase_speed := 4.1 if enemy_alert_timer>0.0 and distance<8.0 else (3.25 if enemy_alert_timer>0.0 else 2.2)
         enemy.velocity.x=direction.x*chase_speed
         enemy.velocity.z=direction.z*chase_speed
         if direction.length_squared() > 0.01:
