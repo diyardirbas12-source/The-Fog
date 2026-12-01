@@ -46,7 +46,7 @@ def cyl(name, loc, radius, depth, material, rot=(0,0,0), vertices=32):
 
 def shotgun():
     clear()
-    # Local +X is barrel direction; origin is grip point for hand socket attachment.
+    # Local +Y is barrel direction to match Ara3D WeaponR; origin is the pistol-grip centre.
     cube("Receiver",(.02,0,0),(.34,.085,.105),DARK,.025)
     cyl("Barrel",(.43,0,.035),.018,.78,STEEL,(0,math.pi/2,0))
     cyl("Magazine tube",(.39,0,-.045),.021,.66,STEEL,(0,math.pi/2,0))
@@ -66,8 +66,14 @@ def shotgun():
     # the receiver centre. Shift the complete prop so Grip is exactly at origin.
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.transform.translate(value=(.055,0,.11))
+    # Ara3D's WeaponR socket uses local +Y along the weapon. Rotate the whole
+    # prop around its grip origin so the barrel axis matches the fitted shooter rig.
+    for obj in bpy.context.selected_objects:
+        x, y, z = obj.location
+        obj.location = (-y, x, z)
+        obj.rotation_euler.rotate_axis('Z', math.pi / 2)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,"emily_pump_shotgun.glb"),export_format='GLB',use_selection=True,export_apply=True)
-    print("EXPORTED emily_pump_shotgun.glb")
+    print("EXPORTED emily_pump_shotgun.glb axis=+Y origin=pistol_grip")
 
 def backpack(name, width, height, depth):
     clear()
