@@ -310,7 +310,13 @@ def furniture_assets():
       ("metal_shelving","shelf"),("fluorescent_light_broken","light"),("security_door_modern","door"),
       ("stairwell_fire_door","door"),("metro_bench","bench"),("laboratory_table","labtable"),
       ("wheelchair_abandoned","wheelchair"),("server_rack","server"),("bathroom_sink","sink"),
-      ("toilet_modern","toilet"),("dining_table","table")
+      ("toilet_modern","toilet"),("dining_table","table"),
+      ("rusted_surgical_table","surgical_table"),("sealed_body_bag","body_bag"),
+      ("hanging_chain_cluster","chains"),("damaged_hospital_mannequin","mannequin"),
+      ("helios_specimen_tank","specimen_tank"),("occult_shrine","shrine"),
+      ("wall_flesh_growth","flesh"),("restraint_chair","restraint"),
+      ("abandoned_gurney","gurney"),("broken_crt_television","television"),
+      ("industrial_extraction_fan","fan"),("evidence_board","evidence")
     ]
     for name,kind in specs:
         clear()
@@ -376,6 +382,90 @@ def furniture_assets():
             cube("BenchSeat",(0,0,.48),(1.8,.48,.10),WOOD,.025)
             cube("BenchBack",(0,.2,.86),(1.8,.08,.66),WOOD,.025)
             for x in (-.72,.72): cube("BenchLeg",(x,0,.23),(.08,.4,.46),METAL,.012)
+        elif kind=="surgical_table":
+            cube("SteelTable",(0,0,.92),(2.0,.72,.16),METAL,.035)
+            cube("PaddedSurface",(0,0,1.02),(1.72,.60,.09),FABRIC,.045)
+            for x in (-.82,.82):
+                cube("TableLeg",(x,0,.48),(.09,.10,.9),METAL,.015)
+                cube("CasterMount",(x,0,.08),(.20,.20,.10),RUBBER,.025)
+            for x in (-.72,.72): cube("RestraintBracket",(x,-.36,1.02),(.12,.06,.12),RUST,.015)
+        elif kind=="body_bag":
+            cube("BagBody",(0,0,.30),(1.95,.78,.28),RUBBER,.13)
+            cube("BagRaisedShoulder",(0,.18,.43),(.52,.46,.18),RUBBER,.12)
+            for x in (-.78,-.26,.26,.78): cube("ZipPull",(x,-.405,.34),(.045,.018,.035),METAL,.008)
+            for x in (-.72,.72): cube("CarryHandle",(x,0,.12),(.18,.06,.055),STRAP,.02)
+        elif kind=="chains":
+            for x in (-.24,0,.24):
+                for i in range(7):
+                    link=cyl("ChainLink",(x+math.sin(i*.7)*.035,0,1.9-i*.24),.028,.13,METAL,(math.pi/2,0,0),12)
+                    link.scale=Vector((.7,1.0,1.0))
+            cube("CeilingAnchor",(0,0,2.0),(.72,.18,.12),RUST,.025)
+        elif kind=="mannequin":
+            skin=pbr("Porcelain mannequin",(.48,.43,.37),.42,.02,271)
+            cyl("Torso",(0,0,1.05),.22,.72,skin,verts=20)
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=20,ring_count=12,radius=.16,location=(0,0,1.55))
+            bpy.context.object.name="Blank mannequin head"; bpy.context.object.data.materials.append(skin)
+            for x in (-.13,.13):
+                cyl("UpperArm",(x*1.8,0,1.12),.065,.48,skin,(0,0,x*1.5),16)
+                cyl("Leg",(x,0,.42),.085,.78,skin,verts=16)
+            cube("DisplayPlinth",(0,0,.06),(.62,.52,.12),METAL,.025)
+        elif kind=="specimen_tank":
+            cube("TankBase",(0,0,.18),(1.05,.82,.30),METAL,.035)
+            cube("TankGlass",(0,0,1.18),(.88,.62,1.72),GLASS,.025)
+            for x in (-.47,.47): cube("TankFrame",(x,0,1.18),(.06,.72,1.86),METAL,.012)
+            for z in (.30,2.06): cube("TankFrame",(0,0,z),(1.0,.72,.06),METAL,.012)
+            cyl("DrainValve",(0,-.45,.32),.045,.16,RUST,(math.pi/2,0,0),16)
+        elif kind=="shrine":
+            cube("AltarBase",(0,0,.22),(1.6,.72,.42),DARKCONC,.045)
+            cube("AltarTop",(0,-.02,.48),(1.8,.82,.12),RUST,.025)
+            for x in (-.62,.62):
+                cube("Candle",(x,0,.78),(.10,.10,.46),LIGHT,.018)
+                cyl("WaxPool",(x,0,.55),.09,.025,LIGHT,verts=16)
+            cube("BackPanel",(0,.32,1.12),(1.45,.12,1.18),WOOD,.025)
+            for x in (-.42,0,.42): cyl("RitualMark",(x,.235,1.15),.025,.018,RUST,(math.pi/2,0,0),12)
+        elif kind=="flesh":
+            flesh=pbr("Desiccated organic growth",(.19,.045,.04),.96,0,281)
+            for i in range(13):
+                x=((i*37)%11-5)*.11
+                z=.35+((i*19)%9)*.22
+                bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=1,location=(x,0,z))
+                blob=bpy.context.object; blob.name="Organic wall mass"; blob.scale=(.12+(i%3)*.035,.10,.18+(i%4)*.025)
+                blob.data.materials.append(flesh)
+            for x in (-.38,.38): cyl("Tendon",(x,-.01,.92),.025,.9,flesh,(0,0,x),12)
+        elif kind=="restraint":
+            cube("ChairSeat",(0,0,.72),(.72,.72,.16),FABRIC,.05)
+            cube("ChairBack",(0,.28,1.22),(.72,.16,1.0),METAL,.025)
+            for x in (-.30,.30):
+                cube("ArmRest",(x,-.02,.98),(.12,.60,.10),METAL,.025)
+                cube("WristCuff",(x,-.25,1.04),(.16,.12,.08),RUST,.025)
+                cube("ChairLeg",(x,.22,.35),(.07,.07,.70),METAL,.012)
+            cube("FootBar",(0,-.38,.34),(.62,.08,.08),METAL,.018)
+        elif kind=="gurney":
+            cube("GurneyMattress",(0,0,.76),(1.95,.68,.18),FABRIC,.07)
+            for x in (-.82,.82):
+                cube("GurneyRail",(x,0,.96),(.055,.68,.25),METAL,.015)
+                cube("GurneyLeg",(x,0,.40),(.055,.055,.72),METAL,.012)
+                for y in (-.24,.24): cyl("GurneyWheel",(x,y,.10),.075,.045,RUBBER,(math.pi/2,0,0),16)
+        elif kind=="television":
+            cube("CRTCase",(0,0,.76),(.88,.62,.72),DARKCONC,.10)
+            cube("CRTGlass",(0,-.325,.80),(.72,.035,.52),GLASS,.09)
+            cube("TVStand",(0,.02,.30),(.62,.42,.18),WOOD,.025)
+            for x in (-.25,.25): cyl("TuningKnob",(x,-.35,.48),.035,.035,METAL,(math.pi/2,0,0),12)
+        elif kind=="fan":
+            cube("FanHousing",(0,0,1.0),(.92,.35,1.25),METAL,.035)
+            for x in (-.26,.26):
+                cyl("FanHub",(x,-.21,1.0),.11,.12,RUST,(math.pi/2,0,0),20)
+                for angle in range(4):
+                    blade=cube("FanBlade",(x,-.29,1.0),(.08,.035,.62),METAL,.012)
+                    blade.rotation_euler.y=angle*math.pi/2
+            cube("FanFoot",(0,0,.12),(1.0,.55,.20),DARKCONC,.025)
+        elif kind=="evidence":
+            cube("CorkBoard",(0,0,1.15),(1.5,.10,1.15),WOOD,.025)
+            for i in range(7):
+                x=((i*41)%13-6)*.10
+                z=.78+((i*23)%8)*.10
+                cube("PinnedEvidence",(x,-.075,z),(.20,.018,.14),FABRIC,.006)
+                cyl("EvidencePin",(x,-.09,z),.018,.02,RUST,(math.pi/2,0,0),10)
         elif kind=="wheelchair":
             for x in (-.35,.35):
                 bpy.ops.mesh.primitive_torus_add(major_radius=.31,minor_radius=.025,major_segments=32,minor_segments=8,location=(x,.12,.36),rotation=(math.pi/2,0,0))
@@ -412,6 +502,6 @@ def main():
     for args in buildings:
         building(*args)
     furniture_assets()
-    print("MODERN HORROR PACK COMPLETE: buildings=%d interior_props=%d"%(len(buildings),20))
+    print("MODERN HORROR PACK COMPLETE: buildings=%d interior_props=%d"%(len(buildings),32))
 
 if __name__=="__main__": main()
