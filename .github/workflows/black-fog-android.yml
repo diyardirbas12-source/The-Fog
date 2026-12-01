@@ -587,7 +587,7 @@ jobs:
           done
           grep -Fq '_make_urban_street_blocks()' black_fog/scripts/game.gd
           grep -Fq 'func _make_urban_block(' black_fog/scripts/game.gd
-          grep -Fq 'overcast, fog-filled daytime grade' black_fog/scripts/game.gd
+          grep -Fq '# Overcast, fog-filled daytime grade matching the urban reference images.' black_fog/scripts/game.gd
           grep -Fq 'func _place_urban_street_assets()' black_fog/scripts/environment_realism.gd
           grep -Fq 'STREET VEHICLE AUDIT: textured CC0 GLB cars with collision=' black_fog/scripts/environment_realism.gd
           grep -Fq 'URBAN STREET ASSET AUDIT: lamps=6 dumpsters=3 hydrants=4 traffic_lights=2 post_boxes=1 barricades=2' black_fog/scripts/environment_realism.gd
