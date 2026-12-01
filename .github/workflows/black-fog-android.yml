@@ -287,12 +287,38 @@ jobs:
           await io.write(output,doc);
           EOF
           while IFS= read -r -d '' asset; do
-            node scripts/convert-glb.mjs "$asset" "$asset.converted"
-            mv "$asset.converted" "$asset"
+            converted="${asset%.glb}.converted.glb"
+            node scripts/convert-glb.mjs "$asset" "$converted"
+            mv "$converted" "$asset"
             if grep -aEq 'EXT_meshopt_compression|KHR_mesh_quantization' "$asset"; then
               echo "Unsupported glTF extension in $asset"; exit 1
             fi
           done < <(find black_fog/assets -type f -name '*.glb' -print0)
+
+          # The previous extensionless temporary output caused glTF-Transform
+          # to leave large external *.glb.bin buffers beside self-contained GLBs.
+          # Verify every binary GLB embeds its buffers before deleting only those
+          # now-orphaned sidecars; this prevents hundreds of MB being copied into APK.
+          python3 - <<'PY'
+          import json, pathlib, struct
+          removed = 0
+          for path in pathlib.Path("black_fog/assets").rglob("*.glb"):
+              data = path.read_bytes()
+              if len(data) < 20 or data[:4] != b"glTF":
+                  raise SystemExit(f"Invalid binary GLB while checking buffers: {path}")
+              chunk_length, chunk_type = struct.unpack_from("<II", data, 12)
+              if chunk_type != 0x4E4F534A or 20 + chunk_length > len(data):
+                  raise SystemExit(f"Invalid GLB JSON chunk: {path}")
+              document = json.loads(data[20:20 + chunk_length].decode("utf-8").rstrip(" \\x00"))
+              external = [buffer.get("uri") for buffer in document.get("buffers", []) if buffer.get("uri")]
+              if external:
+                  raise SystemExit(f"GLB unexpectedly references external buffers: {path}: {external}")
+              sidecar = path.with_suffix(path.suffix + ".bin")
+              if sidecar.exists():
+                  sidecar.unlink()
+                  removed += 1
+          print(f"ORPHAN GLB BUFFER CLEANUP: removed={removed}; all GLBs verified self-contained")
+          PY
           cat > scripts/convert-polyhaven.mjs <<'EOF'
           import { NodeIO } from '@gltf-transform/core';
           import { EXTMeshoptCompression, KHRONOS_EXTENSIONS } from '@gltf-transform/extensions';
