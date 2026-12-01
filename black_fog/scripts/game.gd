@@ -250,51 +250,87 @@ func _make_urban_block(pos: Vector3, side: float, index: int, wall_color: Color)
     var dark_glass := _material(Color(0.018,0.031,0.038),0.20,0.28)
     var iron := _material(Color(0.045,0.052,0.055),0.74,0.68)
     var rust := _material(Color(0.20,0.075,0.035),0.86,0.35)
-    # Continuous stone string courses and cornice break up the large brick mass.
+    var courses: Array[Transform3D] = []
     for y in [3.05, 6.35, 9.65, height - 0.55]:
-        _box(self, "FacadeStringCourse", Vector3(facade_x, y, pos.z),
-            Vector3(0.24,0.16,17.7), stone)
+        courses.append(Transform3D(Basis.IDENTITY, Vector3(facade_x, y, pos.z)))
+    _add_box_multimesh("FacadeStringCourses", Vector3(0.24,0.16,17.7), stone, courses)
     _box(self, "ShopfrontHeader", Vector3(facade_x + front*0.08, 3.0, pos.z),
-        Vector3(0.18,0.22,17.5), iron)
-    # Three broad shop windows at street level with damaged metal shutters.
+        Vector3(0.18,0.22,17.5), Color(0.045,0.052,0.055))
+    var shop_glass: Array[Transform3D] = []
+    var shop_sills: Array[Transform3D] = []
+    var shop_lintels: Array[Transform3D] = []
     for col in range(3):
         var z := pos.z + (float(col)-1.0)*5.35
-        _box(self,"ShopWindow",Vector3(facade_x+front*0.10,1.65,z),Vector3(0.10,2.25,3.55),dark_glass)
-        _box(self,"ShopSill",Vector3(facade_x+front*0.18,0.48,z),Vector3(0.28,0.12,3.85),stone)
-        _box(self,"ShopLintel",Vector3(facade_x+front*0.18,2.82,z),Vector3(0.28,0.14,3.85),stone)
+        shop_glass.append(Transform3D(Basis.IDENTITY, Vector3(facade_x+front*0.10,1.65,z)))
+        shop_sills.append(Transform3D(Basis.IDENTITY, Vector3(facade_x+front*0.18,0.48,z)))
+        shop_lintels.append(Transform3D(Basis.IDENTITY, Vector3(facade_x+front*0.18,2.82,z)))
         if col == 1 and index % 2 == 0:
-            _box(self,"ClosedRollerShutter",Vector3(facade_x+front*0.18,1.55,z),Vector3(0.12,2.0,2.1),rust)
-    # Repeated upper-storey windows, recessed dark glazing and stone surrounds.
+            _box(self,"ClosedRollerShutter",Vector3(facade_x+front*0.18,1.55,z),Vector3(0.12,2.0,2.1),Color(0.20,0.075,0.035))
+    _add_box_multimesh("ShopfrontGlazing",Vector3(0.10,2.25,3.55),dark_glass,shop_glass)
+    _add_box_multimesh("ShopfrontSills",Vector3(0.28,0.12,3.85),stone,shop_sills)
+    _add_box_multimesh("ShopfrontLintels",Vector3(0.28,0.14,3.85),stone,shop_lintels)
+    var upper_glass: Array[Transform3D] = []
+    var upper_horizontal: Array[Transform3D] = []
+    var upper_vertical: Array[Transform3D] = []
+    var broken_boards: Array[Transform3D] = []
     for floor in range(3):
         var y := 4.55 + float(floor)*3.25
         for col in range(3):
             var z := pos.z + (float(col)-1.0)*5.35
-            _box(self,"UpperWindowGlass",Vector3(facade_x+front*0.12,y,z),Vector3(0.10,1.62,1.72),dark_glass)
-            _box(self,"WindowSill",Vector3(facade_x+front*0.20,y-0.88,z),Vector3(0.25,0.12,2.02),stone)
-            _box(self,"WindowLintel",Vector3(facade_x+front*0.20,y+0.88,z),Vector3(0.25,0.12,2.02),stone)
-            for dz in [-0.94,0.94]:
-                _box(self,"WindowJamb",Vector3(facade_x+front*0.20,y,z+dz),Vector3(0.25,1.82,0.12),stone)
+            upper_glass.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.12,y,z)))
+            upper_horizontal.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.20,y-0.88,z)))
+            upper_horizontal.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.20,y+0.88,z)))
+            upper_vertical.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.20,y,z-0.94)))
+            upper_vertical.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.20,y,z+0.94)))
             if (index + col + floor) % 4 == 0:
-                _box(self,"BrokenWindowBoard",Vector3(facade_x+front*0.30,y,z),Vector3(0.08,0.18,1.75),rust)
-    # Metal balconies/fire escapes on selected blocks, inspired by the reference streets.
+                broken_boards.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.30,y,z)))
+    _add_box_multimesh("UpperWindowGlass",Vector3(0.10,1.62,1.72),dark_glass,upper_glass)
+    _add_box_multimesh("UpperWindowSillsAndLintels",Vector3(0.25,0.12,2.02),stone,upper_horizontal)
+    _add_box_multimesh("UpperWindowJambs",Vector3(0.25,1.82,0.12),stone,upper_vertical)
+    if not broken_boards.is_empty():
+        _add_box_multimesh("BrokenWindowBoards",Vector3(0.08,0.18,1.75),rust,broken_boards)
     if index % 2 == 0:
+        var landings: Array[Transform3D] = []
+        var rails: Array[Transform3D] = []
+        var posts: Array[Transform3D] = []
+        var stairs: Array[Transform3D] = []
         for floor in range(3):
             var y := 3.35 + float(floor)*3.25
             var z := pos.z + 5.2
-            _box(self,"FireEscapeLanding",Vector3(facade_x+front*1.05,y,z),Vector3(1.75,0.13,4.1),iron)
-            _box(self,"FireEscapeOuterRail",Vector3(facade_x+front*1.88,y+0.62,z),Vector3(0.10,1.2,4.1),iron)
+            landings.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*1.05,y,z)))
+            rails.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*1.88,y+0.62,z)))
             for dz in [-1.9,-0.95,0.0,0.95,1.9]:
-                _box(self,"FireEscapeRailingPost",Vector3(facade_x+front*1.88,y+0.60,z+dz),Vector3(0.10,1.2,0.10),iron)
+                posts.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*1.88,y+0.60,z+dz)))
             if floor < 2:
                 for step in range(7):
                     var t := float(step)/6.0
-                    var stair := _box(self,"FireEscapeStair",Vector3(facade_x+front*(2.15+1.25*t),y+0.20+1.0*t,z-2.25),Vector3(0.85,0.09,0.48),iron)
-                    stair.rotation.z = -front*0.62
-    # Rooftop water tank, aerials and a few broken parapet sections.
-    _box(self,"RoofParapet",Vector3(pos.x,height+0.38,pos.z),Vector3(16.2,0.76,18.2),stone)
+                    var stair_basis := Basis(Vector3(0,0,1),-front*0.62)
+                    stairs.append(Transform3D(stair_basis,Vector3(facade_x+front*(2.15+1.25*t),y+0.20+1.0*t,z-2.25)))
+        _add_box_multimesh("FireEscapeLandings",Vector3(1.75,0.13,4.1),iron,landings)
+        _add_box_multimesh("FireEscapeOuterRails",Vector3(0.10,1.2,4.1),iron,rails)
+        _add_box_multimesh("FireEscapeRailingPosts",Vector3(0.10,1.2,0.10),iron,posts)
+        _add_box_multimesh("FireEscapeStairTreads",Vector3(0.85,0.09,0.48),iron,stairs)
+    _box(self,"RoofParapet",Vector3(pos.x,height+0.38,pos.z),Vector3(16.2,0.76,18.2),Color(0.31,0.30,0.27))
     if index % 3 == 0:
-        _box(self,"RooftopWaterTank",Vector3(pos.x+side*2.8,height+1.55,pos.z-4.0),Vector3(2.4,2.3,2.4),iron)
+        _box(self,"RooftopWaterTank",Vector3(pos.x+side*2.8,height+1.55,pos.z-4.0),Vector3(2.4,2.3,2.4),Color(0.045,0.052,0.055))
     print("URBAN BLOCK AUDIT: ", body.name, " floors=4 fire_escape=", index%2==0)
+
+func _add_box_multimesh(node_name: String, dimensions: Vector3, material: Material, transforms: Array[Transform3D]) -> void:
+    if transforms.is_empty():
+        return
+    var box := BoxMesh.new()
+    box.size = dimensions
+    var instances := MultiMesh.new()
+    instances.transform_format = MultiMesh.TRANSFORM_3D
+    instances.mesh = box
+    instances.instance_count = transforms.size()
+    for i in range(transforms.size()):
+        instances.set_instance_transform(i, transforms[i])
+    var node := MultiMeshInstance3D.new()
+    node.name = node_name
+    node.multimesh = instances
+    node.material_override = material
+    add_child(node)
 
 func _place_house(pos: Vector3, color: Color, index: int) -> void:
     var paths := ["res://assets/village_house_lod1.glb","res://assets/red_cottage_lod1.glb","res://assets/timber_frame_house_lod2.glb"]
