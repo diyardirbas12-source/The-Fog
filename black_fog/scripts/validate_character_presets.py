@@ -57,12 +57,17 @@ for path in sorted(preset_dir.glob("*.json")):
                             f"is not in enum {style_enum}"
                         )
     if path.stem in {"adam_cole", "emily_cole"}:
-        required = {"name", "gender", "age", "hair", "hairColor", "top", "bottom", "shoes", "accessories", "rig", "faceBones"}
+        required = {"name", "gender", "age", "hair", "hairColor", "top", "bottom", "shoes", "accessories", "garmentStyles", "rig", "faceBones"}
         missing = sorted(required - set(params))
         if missing:
             errors.append(f"{path}: missing required reference fields: {', '.join(missing)}")
         if params.get("detail") != "high":
             errors.append(f"{path}: Adam/Emily must use high detail")
+        styles = params.get("garmentStyles", {})
+        for garment_field in ("top", "bottom"):
+            garment_id = params.get(garment_field)
+            if garment_id and garment_id != "none" and garment_id not in styles:
+                errors.append(f"{path}: missing garmentStyles entry for {garment_field}={garment_id!r}")
     print(f"PRESET SCHEMA CHECK: {path.name} keys={len(params)}")
 if errors:
     print("\n".join("ERROR: " + e for e in errors), file=sys.stderr)
