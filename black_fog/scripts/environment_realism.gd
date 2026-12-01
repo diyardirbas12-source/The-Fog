@@ -42,6 +42,7 @@ func setup(owner_game: Node3D, campaign: Node) -> void:
     _build_ambient_audio()
     _build_scare_events()
     _dress_exterior()
+    _place_urban_street_assets()
     _dress_interiors(campaign)
     _place_authored_horror_props(campaign)
     _apply_surface_noise()
@@ -192,66 +193,71 @@ func _build_horror_accents() -> void:
     print("HORROR LIGHTING AUDIT: alternating low-intensity police red/blue beacons enabled")
 
 func _build_abandoned_street_cars() -> void:
-    var positions := [
-        Vector3(-4.9, 0.0, -18.0),
-        Vector3(4.8, 0.0, 3.0),
-        Vector3(-4.8, 0.0, 25.0)
+    # CC0 textured GLB vehicles replace the previous primitive-box car placeholders.
+    var vehicles := [
+        ["silver_sedan", Vector3(-2.15,0.02,-51.0), 0.0, 2.35],
+        ["gray_station_wagon", Vector3(2.15,0.02,-8.0), PI, 2.35],
+        ["black_suv", Vector3(-2.15,0.02,31.0), 0.0, 2.35],
+        ["green_vintage_roadster", Vector3(2.15,0.02,61.0), PI, 2.35]
     ]
-    var colors := [Color(0.10, 0.12, 0.14), Color(0.22, 0.075, 0.055), Color(0.16, 0.17, 0.16)]
-    for i in range(positions.size()):
-        var car := Node3D.new()
-        car.name = "AbandonedWreck_%02d" % (i + 1)
-        car.position = positions[i]
-        car.rotation.y = [-0.10, PI + 0.16, 0.08][i]
-        world.add_child(car)
+    for spec in vehicles:
+        var vehicle := _spawn_urban_glb("vehicles/" + str(spec[0]) + ".glb", "Abandoned_" + str(spec[0]), spec[1], float(spec[2]), float(spec[3]))
+        if vehicle == null:
+            continue
         var body := StaticBody3D.new()
         body.name = "VehicleCollision"
-        car.add_child(body)
-        var hull_shape := CollisionShape3D.new()
+        vehicle.add_child(body)
+        var shape_node := CollisionShape3D.new()
         var hull := BoxShape3D.new()
-        hull.size = Vector3(2.05, 1.0, 4.25)
-        hull_shape.shape = hull
-        hull_shape.position.y = 0.78
-        body.add_child(hull_shape)
-        _car_box(car, "LowerBody", Vector3(0, 0.72, 0), Vector3(2.0, 0.62, 4.2), colors[i])
-        _car_box(car, "Cabin", Vector3(0, 1.22, -0.18), Vector3(1.72, 0.76, 2.15), Color(0.045, 0.058, 0.068))
-        _car_box(car, "Windshield", Vector3(0, 1.28, 0.91), Vector3(1.55, 0.54, 0.035), Color(0.018, 0.034, 0.044))
-        _car_box(car, "RearGlass", Vector3(0, 1.28, -1.23), Vector3(1.5, 0.5, 0.035), Color(0.012, 0.022, 0.03))
-        _car_box(car, "FrontBumper", Vector3(0, 0.48, 2.13), Vector3(2.05, 0.18, 0.16), Color(0.055, 0.06, 0.065))
-        for side in [-1.0, 1.0]:
-            for axle in [-1.35, 1.35]:
-                var wheel := MeshInstance3D.new()
-                wheel.name = "Tire"
-                var cylinder := CylinderMesh.new()
-                cylinder.top_radius = 0.37
-                cylinder.bottom_radius = 0.37
-                cylinder.height = 0.22
-                wheel.mesh = cylinder
-                wheel.position = Vector3(side, 0.38, axle)
-                wheel.rotation_degrees.z = 90.0
-                var tire_mat := StandardMaterial3D.new()
-                tire_mat.albedo_color = Color(0.012, 0.014, 0.016)
-                tire_mat.roughness = 0.98
-                wheel.material_override = tire_mat
-                car.add_child(wheel)
-        for side in [-1.0, 1.0]:
-            var lamp := MeshInstance3D.new()
-            var lens := BoxMesh.new()
-            lens.size = Vector3(0.28, 0.14, 0.035)
-            lamp.mesh = lens
-            lamp.position = Vector3(side * 0.68, 0.86, 2.12)
-            var lens_mat := StandardMaterial3D.new()
-            lens_mat.albedo_color = Color(0.42, 0.025, 0.012) if i != 1 else Color(0.48, 0.39, 0.20)
-            lens_mat.emission_enabled = true
-            lens_mat.emission = lens_mat.albedo_color
-            lens_mat.emission_energy_multiplier = 0.12
-            lamp.material_override = lens_mat
-            car.add_child(lamp)
-        if i != 1:
-            var bent_hood := _car_box(car, "BentHood", Vector3(0, 1.04, 1.55), Vector3(1.85, 0.12, 1.0), Color(0.055, 0.06, 0.065))
-            bent_hood.rotation_degrees.x = -7.0
+        hull.size = Vector3(2.05, 1.45, 4.8)
+        shape_node.shape = hull
+        shape_node.position.y = 0.76
+        body.add_child(shape_node)
         abandoned_car_count += 1
-    print("STREET DRESSING AUDIT: abandoned collision-enabled vehicles=", abandoned_car_count)
+    print("STREET VEHICLE AUDIT: textured CC0 GLB cars with collision=", abandoned_car_count)
+
+func _spawn_urban_glb(relative_path: String, node_name: String, position: Vector3, yaw: float, scale_factor: float) -> Node3D:
+    var path := "res://assets/urban/" + relative_path
+    if not ResourceLoader.exists(path):
+        push_warning("Missing urban GLB asset: " + path)
+        return null
+    var packed := load(path) as PackedScene
+    if packed == null:
+        push_warning("Could not load urban GLB asset: " + path)
+        return null
+    var instance := packed.instantiate() as Node3D
+    if instance == null:
+        push_warning("Urban GLB root is not Node3D: " + path)
+        return null
+    instance.name = node_name
+    instance.position = position
+    instance.rotation.y = yaw
+    instance.scale = Vector3.ONE * scale_factor
+    world.add_child(instance)
+    return instance
+
+func _place_urban_street_assets() -> void:
+    var lamp_positions := [
+        Vector3(-5.65,0.0,-68.0), Vector3(5.65,0.0,-43.0),
+        Vector3(-5.65,0.0,-9.0), Vector3(5.65,0.0,17.0),
+        Vector3(-5.65,0.0,43.0), Vector3(5.65,0.0,70.0)
+    ]
+    for i in range(lamp_positions.size()):
+        var lamp := _spawn_urban_glb("street/victorian_street_lamp.glb", "VictorianStreetLamp_%02d" % i, lamp_positions[i], 0.0, 3.0)
+        if lamp != null:
+            var glow := OmniLight3D.new()
+            glow.name = "StreetLampGlow"
+            glow.position.y = 5.2
+            glow.light_color = Color(0.62,0.72,0.82)
+            glow.light_energy = 0.48
+            glow.omni_range = 9.0
+            glow.shadow_enabled = false
+            lamp.add_child(glow)
+    for i in range(3):
+        var side := -1.0 if i % 2 == 0 else 1.0
+        _spawn_urban_glb("street/green_metal_dumpster.glb", "AbandonedDumpster_%02d" % i,
+            Vector3(side*7.4,0.0,-31.0+float(i)*34.0), [0.2,-0.5,0.7][i], 1.0)
+    print("URBAN STREET ASSET AUDIT: lamps=6 dumpsters=3")
 
 func _car_box(parent: Node3D, node_name: String, pos: Vector3, dimensions: Vector3, color: Color) -> MeshInstance3D:
     var mesh_instance := MeshInstance3D.new()
