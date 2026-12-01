@@ -2,7 +2,7 @@
   "$schema": "https://ara3dgen.com/schemas/character.v1.json",
   "kind": "ara-character",
   "version": 1,
-  "preset": "The Wasteland Survivor",
+  "preset": "Athletic man",
   "params": {
     "name": "Adam Cole",
     "seed": 14032,
@@ -18,14 +18,13 @@
     "skin": "young_caucasian_male",
     "eyes": "brown",
     "eyebrows": "eyebrow005",
-    "hair": "long01",
+    "hair": "short02",
     "hairColor": "#241b19",
     "hairTint": "#241b19",
     "facialHair": "stubble",
     "beardColor": "#241b19",
     "outfit": "none",
-    "top": "fatigue_shirt",
-    "jacket": "overcoat",
+    "top": "techwear_jacket",
     "bottom": "fatigue_pants",
     "shoes": "combat_boots",
     "accessories": [
@@ -39,15 +38,15 @@
         "color": "#171717",
         "color2": "#292725"
       },
-      "overcoat": {
-        "pattern": "solid",
-        "color": "#292725",
-        "color2": "#403a35"
-      },
       "fatigue_pants": {
         "pattern": "solid",
         "color": "#242321",
         "color2": "#393530"
+      },
+      "techwear_jacket": {
+        "pattern": "solid",
+        "color": "#292725",
+        "color2": "#403a35"
       }
     },
     "detail": "high",
