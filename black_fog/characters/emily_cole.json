@@ -28,12 +28,33 @@
     "jacket": "overcoat",
     "bottom": "baggy_jeans",
     "shoes": "combat_boots",
-    "accessories": ["arm_wraps", "watch", "gloves", "belt"],
+    "accessories": [
+      "arm_wraps",
+      "watch",
+      "gloves",
+      "belt"
+    ],
     "garmentStyles": {
-      "fatigue_shirt": {"pattern":"solid","color":"#242326","color2":"#343238"},
-      "overcoat": {"pattern":"workwear","color":"#76262d","color2":"#4d2024"},
-      "baggy_jeans": {"pattern":"denim","color":"#27282d","color2":"#3b3b40"},
-      "arm_wraps": {"pattern":"solid","color":"#554943","color2":"#382f2b"}
+      "fatigue_shirt": {
+        "pattern": "solid",
+        "color": "#242326",
+        "color2": "#343238"
+      },
+      "overcoat": {
+        "pattern": "solid",
+        "color": "#76262d",
+        "color2": "#4d2024"
+      },
+      "baggy_jeans": {
+        "pattern": "denim",
+        "color": "#27282d",
+        "color2": "#3b3b40"
+      },
+      "arm_wraps": {
+        "pattern": "solid",
+        "color": "#554943",
+        "color2": "#382f2b"
+      }
     },
     "detail": "high",
     "rig": "full",
