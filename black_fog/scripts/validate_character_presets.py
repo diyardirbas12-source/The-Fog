@@ -68,6 +68,20 @@ for path in sorted(preset_dir.glob("*.json")):
             garment_id = params.get(garment_field)
             if garment_id and garment_id != "none" and garment_id not in styles:
                 errors.append(f"{path}: missing garmentStyles entry for {garment_field}={garment_id!r}")
+        if path.stem == "adam_cole":
+            if params.get("gender") != 1:
+                errors.append(f"{path}: Adam Cole must use the male body setting gender=1")
+            if params.get("facialHair") != "stubble":
+                errors.append(f"{path}: Adam Cole must retain visible stubble")
+            if params.get("top") != "techwear_jacket":
+                errors.append(f"{path}: Adam Cole must use the fitted techwear jacket")
+        if path.stem == "emily_cole":
+            if params.get("gender") != 0:
+                errors.append(f"{path}: Emily Cole must use the female body setting gender=0")
+            if params.get("top") != "techwear_jacket":
+                errors.append(f"{path}: Emily Cole must use the techwear jacket")
+            if params.get("hair") != "ponytail01":
+                errors.append(f"{path}: Emily Cole must retain the tied-back ponytail")
     print(f"PRESET SCHEMA CHECK: {path.name} keys={len(params)}")
 if errors:
     print("\n".join("ERROR: " + e for e in errors), file=sys.stderr)
