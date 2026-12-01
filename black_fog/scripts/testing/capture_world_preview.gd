@@ -69,6 +69,21 @@ func _capture_world() -> void:
         return
     print("SCARE EVENT AUDIT: spatial cues=", scare_count, " all authored and loaded")
     print("HORROR STREET AUDIT: cars=", car_count, " blood_trails=", blood_count, " rain_audio=", rain_audio.playing, " spatial_groans=", groan_audio.stream != null)
+    var horror_runtime := game.get_node_or_null("HorrorEnvironmentRuntime")
+    if horror_runtime == null:
+        push_error("STALKER TEST FAILED: HorrorEnvironmentRuntime is missing")
+        quit(1)
+        return
+    var watcher_start := watcher.global_position
+    game.set("clues_found", 1)
+    for frame_index in range(90):
+        await physics_frame
+    var watcher_travel := watcher_start.distance_to(watcher.global_position)
+    print("STALKER PURSUIT AUDIT: moved_after_first_clue=", watcher_travel > 0.8, " distance=", snappedf(watcher_travel, 0.01))
+    if watcher_travel <= 0.8:
+        push_error("STALKER TEST FAILED: distant watcher did not stalk Adam after first clue")
+        quit(1)
+        return
     var camera_distance := active_camera.global_position.distance_to(player_node.global_position)
     var camera_pivot_node := game.get("camera_pivot") as Node3D
     var spring_arm_node := active_camera.get_parent() as SpringArm3D
