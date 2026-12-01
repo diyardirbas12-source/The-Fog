@@ -34,6 +34,18 @@ func _capture_world() -> void:
         push_error("WORLD CAPTURE FAILED: Adam Cole player node is missing")
         quit(1)
         return
+    var watcher := game.get_node_or_null("DistantStreetWatcher") as Node3D
+    if watcher == null:
+        push_error("WORLD CAPTURE FAILED: distant horror watcher was not staged")
+        quit(1)
+        return
+    var red_beacon := game.find_child("AbandonedPoliceBeacon_00", true, false) as OmniLight3D
+    var blue_beacon := game.find_child("AbandonedPoliceBeacon_01", true, false) as OmniLight3D
+    if red_beacon == null or blue_beacon == null:
+        push_error("WORLD CAPTURE FAILED: emergency horror lighting accents are missing")
+        quit(1)
+        return
+    print("HORROR WORLD AUDIT: watcher=", watcher.name, " red_beacon=", red_beacon.name, " blue_beacon=", blue_beacon.name)
     var camera_distance := active_camera.global_position.distance_to(player_node.global_position)
     var camera_pivot_node := game.get("camera_pivot") as Node3D
     var spring_arm_node := active_camera.get_parent() as SpringArm3D
