@@ -573,7 +573,11 @@ jobs:
             black_fog/assets/urban/vehicles/black_suv.glb \
             black_fog/assets/urban/vehicles/green_vintage_roadster.glb \
             black_fog/assets/urban/street/victorian_street_lamp.glb \
-            black_fog/assets/urban/street/green_metal_dumpster.glb; do
+            black_fog/assets/urban/street/green_metal_dumpster.glb \
+            black_fog/assets/urban/street/red_fire_hydrant.glb \
+            black_fog/assets/urban/street/three_lamp_traffic_light.glb \
+            black_fog/assets/urban/street/cylindrical_pillar_post_box.glb \
+            black_fog/assets/urban/street/striped_road_barricade.glb; do
             test -s "$asset"
             test "$(head -c 4 "$asset")" = "glTF"
           done
@@ -582,8 +586,8 @@ jobs:
           grep -Fq 'overcast, fog-filled daytime grade' black_fog/scripts/game.gd
           grep -Fq 'func _place_urban_street_assets()' black_fog/scripts/environment_realism.gd
           grep -Fq 'STREET VEHICLE AUDIT: textured CC0 GLB cars with collision=' black_fog/scripts/environment_realism.gd
-          grep -Fq 'URBAN STREET ASSET AUDIT: lamps=6 dumpsters=3' black_fog/scripts/environment_realism.gd
-          echo "Urban reference environment validation passed: dense multi-storey street blocks, overcast fog, four textured cars, six lamps and three dumpsters."
+          grep -Fq 'URBAN STREET ASSET AUDIT: lamps=6 dumpsters=3 hydrants=4 traffic_lights=2 post_boxes=1 barricades=2' black_fog/scripts/environment_realism.gd
+          echo "Urban reference environment validation passed: dense multi-storey street blocks, overcast fog, four textured cars, six lamps, three dumpsters, four hydrants, two traffic lights, one post box and two barricades."
       - name: Validate playable chapter progression
         shell: bash
         run: |
