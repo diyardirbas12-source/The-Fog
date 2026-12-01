@@ -243,6 +243,68 @@ func _blood_material(texture: Texture2D) -> StandardMaterial3D:
         mat.albedo_texture = texture
     return mat
 
+func _build_ambient_audio() -> void:
+    ambient_audio = AudioStreamPlayer.new()
+    ambient_audio.name = "GravenRainAndWind"
+    ambient_audio.volume_db = -17.0
+    ambient_audio.stream = _make_ambient_loop()
+    world.add_child(ambient_audio)
+    ambient_audio.play()
+    distant_groan = AudioStreamPlayer3D.new()
+    distant_groan.name = "DistantMetalGroan"
+    distant_groan.volume_db = -11.0
+    distant_groan.max_distance = 42.0
+    distant_groan.unit_size = 8.0
+    distant_groan.stream = _make_groan_sound()
+    world.add_child(distant_groan)
+    print("AUDIO AUDIT: looping wind/rain bed and spatial metallic groans generated")
+
+func _make_ambient_loop() -> AudioStreamWAV:
+    var stream := AudioStreamWAV.new()
+    var rate := 22050
+    var frames := rate * 4
+    var bytes := PackedByteArray()
+    bytes.resize(frames * 2)
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 17041
+    var low := 0.0
+    for i in range(frames):
+        var t := float(i) / float(rate)
+        low = low * 0.965 + rng.randf_range(-1.0, 1.0) * 0.035
+        var rain_noise := rng.randf_range(-1.0, 1.0) * 0.10
+        var wind := sin(TAU * 47.0 * t) * 0.08 + sin(TAU * 63.0 * t) * 0.045
+        var sample := clampf(low * 0.62 + rain_noise + wind, -1.0, 1.0)
+        bytes.encode_s16(i * 2, int(sample * 2600.0))
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = rate
+    stream.stereo = false
+    stream.data = bytes
+    stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+    stream.loop_begin = 0
+    stream.loop_end = frames
+    return stream
+
+func _make_groan_sound() -> AudioStreamWAV:
+    var stream := AudioStreamWAV.new()
+    var rate := 22050
+    var frames := rate * 2
+    var bytes := PackedByteArray()
+    bytes.resize(frames * 2)
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 8831
+    for i in range(frames):
+        var t := float(i) / float(rate)
+        var envelope := sin(PI * t / 2.0)
+        var tone := sin(TAU * (72.0 + 13.0 * sin(TAU * 0.7 * t)) * t)
+        var rasp := rng.randf_range(-1.0, 1.0) * 0.16
+        var sample := clampf((tone * 0.7 + rasp) * envelope * 0.42, -1.0, 1.0)
+        bytes.encode_s16(i * 2, int(sample * 4800.0))
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = rate
+    stream.stereo = false
+    stream.data = bytes
+    return stream
+
 func _build_storm_lightning() -> void:
     lightning = DirectionalLight3D.new()
     lightning.name = "DistantStormFlash"
