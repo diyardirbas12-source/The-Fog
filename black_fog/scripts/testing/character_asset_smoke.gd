@@ -57,6 +57,18 @@ const STATIC_ASSETS := {
     "Bathroom Sink":"res://assets/interiors/bathroom_sink.glb",
     "Modern Toilet":"res://assets/interiors/toilet_modern.glb",
     "Dining Table":"res://assets/interiors/dining_table.glb",
+    "Rusted Surgical Table":"res://assets/interiors/rusted_surgical_table.glb",
+    "Sealed Body Bag":"res://assets/interiors/sealed_body_bag.glb",
+    "Hanging Chain Cluster":"res://assets/interiors/hanging_chain_cluster.glb",
+    "Damaged Hospital Mannequin":"res://assets/interiors/damaged_hospital_mannequin.glb",
+    "HELIOS Specimen Tank":"res://assets/interiors/helios_specimen_tank.glb",
+    "Occult Shrine":"res://assets/interiors/occult_shrine.glb",
+    "Organic Wall Growth":"res://assets/interiors/wall_flesh_growth.glb",
+    "Restraint Chair":"res://assets/interiors/restraint_chair.glb",
+    "Abandoned Gurney":"res://assets/interiors/abandoned_gurney.glb",
+    "Broken CRT Television":"res://assets/interiors/broken_crt_television.glb",
+    "Industrial Extraction Fan":"res://assets/interiors/industrial_extraction_fan.glb",
+    "Police Evidence Board":"res://assets/interiors/evidence_board.glb",
     "Emily Pump-Action Shotgun":"res://assets/props/emily_pump_shotgun.glb"
 }
 
