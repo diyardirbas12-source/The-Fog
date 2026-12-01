@@ -200,10 +200,13 @@ func _build_world() -> void:
     _box(self,"Main road",Vector3(0,0.015,0),Vector3(7,0.08,170),Color(0.12,0.13,0.14))
     _box(self,"Cross street",Vector3(0,0.025,-18),Vector3(112,0.08,6),Color(0.11,0.12,0.13))
     _box(self,"Hospital approach",Vector3(38,0.03,20),Vector3(5,0.08,70),Color(0.10,0.11,0.12))
-    var house_positions := [Vector3(-16,0,-18),Vector3(17,0,-31),Vector3(-18,0,18),Vector3(18,0,13),Vector3(-44,0,-37),Vector3(48,0,42)]
-    var house_colors := [Color(0.22,0.20,0.18),Color(0.20,0.23,0.25),Color(0.27,0.22,0.18),Color(0.19,0.22,0.21),Color(0.22,0.20,0.18),Color(0.20,0.22,0.24)]
-    for i in range(house_positions.size()):
-        _place_house(house_positions[i],house_colors[i],i)
+    # Dense abandoned urban street: continuous brick/concrete blocks replace sparse village houses.
+    _make_urban_street_blocks()
+    for side in [-1.0, 1.0]:
+        _box(self, "Raised sidewalk", Vector3(side * 5.0, 0.10, 0.0), Vector3(3.0, 0.20, 170.0), Color(0.22,0.22,0.21))
+        _box(self, "Stone curb", Vector3(side * 3.62, 0.11, 0.0), Vector3(0.22, 0.22, 170.0), Color(0.31,0.30,0.27))
+    _box(self, "Cross street sidewalk north", Vector3(0,0.10,-21.7), Vector3(112,0.20,2.4), Color(0.22,0.22,0.21))
+    _box(self, "Cross street sidewalk south", Vector3(0,0.10,-14.3), Vector3(112,0.20,2.4), Color(0.22,0.22,0.21))
     # A recognizable police station and the distant Helios hospital.
     _make_landmark(Vector3(-2,0,-39),Vector3(18,7,13),Color(0.19,0.22,0.25),"مركز الشرطة")
     _make_landmark(Vector3(38,0,48),Vector3(23,11,19),Color(0.22,0.24,0.26),"مستشفى سانت ماري")
@@ -221,6 +224,77 @@ func _build_world() -> void:
     for p in [Vector3(-8,0,-13),Vector3(9,0,-27),Vector3(-8,0,20),Vector3(33,0,8),Vector3(39,0,35)]:
         _make_lamp(p)
     print("ASSET AUDIT: houses=",imported_house_count," trees=",imported_tree_count," mesh_instances=",imported_model_mesh_count)
+
+func _make_urban_street_blocks() -> void:
+    var positions := [-72.0, -48.0, -23.0, 3.0, 29.0, 55.0, 79.0]
+    var brick_colors := [
+        Color(0.24,0.19,0.16), Color(0.29,0.27,0.24), Color(0.20,0.22,0.23),
+        Color(0.26,0.22,0.19), Color(0.31,0.29,0.25), Color(0.19,0.20,0.21),
+        Color(0.25,0.23,0.21)
+    ]
+    for side in [-1.0, 1.0]:
+        for i in range(positions.size()):
+            # Leave the police-station frontage and the central junction readable.
+            if side < 0.0 and i == 2:
+                continue
+            _make_urban_block(Vector3(side * 16.0, 0.0, positions[i]), side, i, brick_colors[i])
+
+func _make_urban_block(pos: Vector3, side: float, index: int, wall_color: Color) -> void:
+    var height := 13.2 + float(index % 3) * 1.4
+    var front := -side
+    var body := _box(self, "UrbanBrickBlock_%s_%02d" % [str(int(side)), index],
+        pos + Vector3(0.0, height * 0.5, 0.0), Vector3(16.0, height, 18.0), wall_color, true)
+    body.material_override = _material(wall_color, 0.96, 0.0)
+    var facade_x := pos.x + front * 8.08
+    var stone := _material(Color(0.31,0.30,0.27),0.91)
+    var dark_glass := _material(Color(0.018,0.031,0.038),0.20,0.28)
+    var iron := _material(Color(0.045,0.052,0.055),0.74,0.68)
+    var rust := _material(Color(0.20,0.075,0.035),0.86,0.35)
+    # Continuous stone string courses and cornice break up the large brick mass.
+    for y in [3.05, 6.35, 9.65, height - 0.55]:
+        _box(self, "FacadeStringCourse", Vector3(facade_x, y, pos.z),
+            Vector3(0.24,0.16,17.7), stone)
+    _box(self, "ShopfrontHeader", Vector3(facade_x + front*0.08, 3.0, pos.z),
+        Vector3(0.18,0.22,17.5), iron)
+    # Three broad shop windows at street level with damaged metal shutters.
+    for col in range(3):
+        var z := pos.z + (float(col)-1.0)*5.35
+        _box(self,"ShopWindow",Vector3(facade_x+front*0.10,1.65,z),Vector3(0.10,2.25,3.55),dark_glass)
+        _box(self,"ShopSill",Vector3(facade_x+front*0.18,0.48,z),Vector3(0.28,0.12,3.85),stone)
+        _box(self,"ShopLintel",Vector3(facade_x+front*0.18,2.82,z),Vector3(0.28,0.14,3.85),stone)
+        if col == 1 and index % 2 == 0:
+            _box(self,"ClosedRollerShutter",Vector3(facade_x+front*0.18,1.55,z),Vector3(0.12,2.0,2.1),rust)
+    # Repeated upper-storey windows, recessed dark glazing and stone surrounds.
+    for floor in range(3):
+        var y := 4.55 + float(floor)*3.25
+        for col in range(3):
+            var z := pos.z + (float(col)-1.0)*5.35
+            _box(self,"UpperWindowGlass",Vector3(facade_x+front*0.12,y,z),Vector3(0.10,1.62,1.72),dark_glass)
+            _box(self,"WindowSill",Vector3(facade_x+front*0.20,y-0.88,z),Vector3(0.25,0.12,2.02),stone)
+            _box(self,"WindowLintel",Vector3(facade_x+front*0.20,y+0.88,z),Vector3(0.25,0.12,2.02),stone)
+            for dz in [-0.94,0.94]:
+                _box(self,"WindowJamb",Vector3(facade_x+front*0.20,y,z+dz),Vector3(0.25,1.82,0.12),stone)
+            if (index + col + floor) % 4 == 0:
+                _box(self,"BrokenWindowBoard",Vector3(facade_x+front*0.30,y,z),Vector3(0.08,0.18,1.75),rust)
+    # Metal balconies/fire escapes on selected blocks, inspired by the reference streets.
+    if index % 2 == 0:
+        for floor in range(3):
+            var y := 3.35 + float(floor)*3.25
+            var z := pos.z + 5.2
+            _box(self,"FireEscapeLanding",Vector3(facade_x+front*1.05,y,z),Vector3(1.75,0.13,4.1),iron)
+            _box(self,"FireEscapeOuterRail",Vector3(facade_x+front*1.88,y+0.62,z),Vector3(0.10,1.2,4.1),iron)
+            for dz in [-1.9,-0.95,0.0,0.95,1.9]:
+                _box(self,"FireEscapeRailingPost",Vector3(facade_x+front*1.88,y+0.60,z+dz),Vector3(0.10,1.2,0.10),iron)
+            if floor < 2:
+                for step in range(7):
+                    var t := float(step)/6.0
+                    var stair := _box(self,"FireEscapeStair",Vector3(facade_x+front*(2.15+1.25*t),y+0.20+1.0*t,z-2.25),Vector3(0.85,0.09,0.48),iron)
+                    stair.rotation.z = -front*0.62
+    # Rooftop water tank, aerials and a few broken parapet sections.
+    _box(self,"RoofParapet",Vector3(pos.x,height+0.38,pos.z),Vector3(16.2,0.76,18.2),stone)
+    if index % 3 == 0:
+        _box(self,"RooftopWaterTank",Vector3(pos.x+side*2.8,height+1.55,pos.z-4.0),Vector3(2.4,2.3,2.4),iron)
+    print("URBAN BLOCK AUDIT: ", body.name, " floors=4 fire_escape=", index%2==0)
 
 func _place_house(pos: Vector3, color: Color, index: int) -> void:
     var paths := ["res://assets/village_house_lod1.glb","res://assets/red_cottage_lod1.glb","res://assets/timber_frame_house_lod2.glb"]
