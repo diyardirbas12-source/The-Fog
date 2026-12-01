@@ -482,7 +482,15 @@ def furniture_assets():
             cube("Cistern",(0,.34,.95),(.58,.22,.78),CERAMIC,.04)
         # export_glb performs one deterministic multi-object UV unwrap and topology audit.
         # Keep this call inside the asset loop so every one of the 32 props is exported.
-        export_glb(os.path.join(PROPS,name+".glb"))
+        output_path = os.path.join(PROPS, name + ".glb")
+        export_glb(output_path)
+        if not os.path.isfile(output_path) or os.path.getsize(output_path) < 1024:
+            raise RuntimeError("Interior prop export missing or invalid: " + output_path)
+    generated = sorted(name for name, _ in specs if os.path.isfile(os.path.join(PROPS, name + ".glb")))
+    if len(generated) != len(specs):
+        missing = sorted(name for name, _ in specs if name not in generated)
+        raise RuntimeError("Interior prop generation incomplete; missing: " + ", ".join(missing))
+    print("INTERIOR PROP GENERATION AUDIT: generated=%d expected=%d" % (len(generated), len(specs)))
 
 def main():
     bpy.context.scene.unit_settings.system="METRIC"
