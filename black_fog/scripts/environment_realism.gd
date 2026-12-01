@@ -24,12 +24,17 @@ var scare_rng := RandomNumberGenerator.new()
 var scare_events: Array[AudioStreamPlayer3D] = []
 var scare_event_fired: Array[bool] = [false, false, false]
 var scare_flash: OmniLight3D
+var distant_watcher: Node3D
+var watcher_animator: AnimationPlayer
+var watcher_stalking := false
+var watcher_last_distance := INF
 
 func setup(owner_game: Node3D, campaign: Node) -> void:
     world = owner_game
     storm_rng.randomize()
     scare_rng.randomize()
     _build_rain()
+    _bind_distant_watcher()
     _build_storm_lightning()
     _build_horror_accents()
     _build_abandoned_street_cars()
@@ -52,6 +57,8 @@ func _process(delta: float) -> void:
         distant_groan.global_position = world.global_position + Vector3(storm_rng.randf_range(-22.0, 22.0), 1.1, storm_rng.randf_range(-28.0, 18.0))
         distant_groan.play()
         groan_timer = storm_rng.randf_range(19.0, 34.0)
+    var player := world.get("player") as Node3D
+    _update_distant_watcher(delta, player)
     var clues_now := int(world.get("clues_found"))
     if clues_now > last_clue_count:
         last_clue_count = clues_now
@@ -92,6 +99,64 @@ func _process(delta: float) -> void:
         if sin(clock * (7.0 + float(i)) + float(i) * 2.4) > 0.997:
             irregular = -0.32
         lamp.light_energy = maxf(0.08, base_light_energy[i] * pulse + irregular)
+
+func _bind_distant_watcher() -> void:
+    distant_watcher = world.get_node_or_null("DistantStreetWatcher") as Node3D
+    if not is_instance_valid(distant_watcher):
+        push_warning("STALKER AUDIT: distant watcher scene is absent")
+        return
+    watcher_animator = _find_animation_player(distant_watcher)
+    print("STALKER AUDIT: watcher bound; animated=", is_instance_valid(watcher_animator))
+
+func _find_animation_player(root: Node) -> AnimationPlayer:
+    if root is AnimationPlayer:
+        return root as AnimationPlayer
+    for child in root.get_children():
+        var found := _find_animation_player(child)
+        if found != null:
+            return found
+    return null
+
+func _play_watcher_motion(wanted: String) -> void:
+    if not is_instance_valid(watcher_animator):
+        return
+    var normalized_wanted := wanted.to_lower().replace("_", "").replace(" ", "").replace("-", "")
+    for clip in watcher_animator.get_animation_list():
+        var normalized_clip := str(clip).to_lower().replace("_", "").replace(" ", "").replace("-", "")
+        if normalized_clip == normalized_wanted or (wanted == "Walk" and normalized_clip.contains("walk")) or (wanted == "Run" and normalized_clip.contains("run")):
+            var animation := watcher_animator.get_animation(clip)
+            if animation != null:
+                animation.loop_mode = Animation.LOOP_LINEAR
+            if watcher_animator.current_animation != clip:
+                watcher_animator.play(clip, 0.18)
+            return
+
+func _update_distant_watcher(delta: float, player: Node3D) -> void:
+    if not is_instance_valid(distant_watcher) or not is_instance_valid(player):
+        return
+    var clues_now := int(world.get("clues_found"))
+    if clues_now < 1:
+        return
+    watcher_stalking = true
+    var offset := player.global_position - distant_watcher.global_position
+    offset.y = 0.0
+    var distance := offset.length()
+    watcher_last_distance = distance
+    if distance > 6.5:
+        var direction := offset.normalized()
+        distant_watcher.global_position += direction * minf(1.35 * delta, distance - 6.0)
+        distant_watcher.look_at(distant_watcher.global_position + direction, Vector3.UP)
+        _play_watcher_motion("Walk")
+    else:
+        _play_watcher_motion("Idle")
+    if distance < 9.0 and distance > 6.5 and not scare_event_fired[2]:
+        scare_event_fired[2] = true
+        if scare_events.size() > 2 and is_instance_valid(scare_events[2]):
+            scare_events[2].global_position = distant_watcher.global_position
+            scare_events[2].play()
+        if world.has_method("_set_message"):
+            world.call("_set_message", "هناك شيء يقترب خلف الضباب. لا تدعه يحاصرك.")
+        print("STALKER EVENT: distant watcher entered pursuit range at distance=", snappedf(distance, 0.1))
 
 func _build_horror_accents() -> void:
     # Alternating red/blue spill suggests an abandoned emergency response near the police station.
