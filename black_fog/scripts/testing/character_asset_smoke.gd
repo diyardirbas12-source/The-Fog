@@ -69,7 +69,13 @@ const STATIC_ASSETS := {
     "Broken CRT Television":"res://assets/interiors/broken_crt_television.glb",
     "Industrial Extraction Fan":"res://assets/interiors/industrial_extraction_fan.glb",
     "Police Evidence Board":"res://assets/interiors/evidence_board.glb",
-    "Emily Pump-Action Shotgun":"res://assets/props/emily_pump_shotgun.glb"
+    "Emily Pump-Action Shotgun":"res://assets/props/emily_pump_shotgun.glb",
+    "Abandoned Silver Sedan":"res://assets/urban/vehicles/silver_sedan.glb",
+    "Abandoned Gray Station Wagon":"res://assets/urban/vehicles/gray_station_wagon.glb",
+    "Abandoned Black SUV":"res://assets/urban/vehicles/black_suv.glb",
+    "Abandoned Vintage Roadster":"res://assets/urban/vehicles/green_vintage_roadster.glb",
+    "Victorian Street Lamp":"res://assets/urban/street/victorian_street_lamp.glb",
+    "Green Metal Dumpster":"res://assets/urban/street/green_metal_dumpster.glb"
 }
 
 func _initialize() -> void:
