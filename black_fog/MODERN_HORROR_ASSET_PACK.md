@@ -19,7 +19,7 @@ All building roots use metres, with the origin at the centre of the ground footp
 
 ## Interior prop library
 
-Twenty separate GLBs are generated in `assets/interiors/`: modern office desk, abandoned office chair, damaged hospital bed, medical cart, patient monitor, ventilator, apartment wardrobe, abandoned sofa, filing cabinet, metal shelving, broken fluorescent light, modern security door, stairwell fire door, metro bench, laboratory table, abandoned wheelchair, server rack, bathroom sink, modern toilet and dining table.
+Thirty-two separate GLBs are generated in `assets/interiors/`: modern office desk, abandoned office chair, damaged hospital bed, medical cart, patient monitor, ventilator, apartment wardrobe, abandoned sofa, filing cabinet, metal shelving, broken fluorescent light, modern security door, stairwell fire door, metro bench, laboratory table, abandoned wheelchair, server rack, bathroom sink, modern toilet and dining table.
 
 The existing hospital, metro and police props remain in `assets/props/`. The horror-specific props are placed in the Graven street set and across the police, metro, hospital, HELIOS, Level Seven, Nightmare, Room 014 and Other Town interiors by `environment_realism.gd`.
 
@@ -33,6 +33,12 @@ The urban street dressing now includes six externally authored, textured GLB ass
 - `assets/urban/vehicles/green_vintage_roadster.glb` — vintage roadster (19,482 triangles)
 - `assets/urban/street/victorian_street_lamp.glb` — Victorian cast-iron street lamp (18,974 triangles)
 - `assets/urban/street/green_metal_dumpster.glb` — worn metal dumpster (19,462 triangles)
+
+Additional CC0 1.0 street props:
+- `assets/urban/street/red_fire_hydrant.glb`
+- `assets/urban/street/three_lamp_traffic_light.glb`
+- `assets/urban/street/cylindrical_pillar_post_box.glb`
+- `assets/urban/street/striped_road_barricade.glb`
 
 These are static, textured GLBs and are used as street dressing; vehicle collision hulls are added by the Godot runtime. CC0 permits use and modification without attribution. Source catalogue: https://mint.gg/free-3d-models/category/cars and https://mint.gg/free-3d-models/category/street-props.
 
