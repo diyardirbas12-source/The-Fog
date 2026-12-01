@@ -249,6 +249,8 @@ func _play_idle(node: Node) -> void:
     if animator == null:
         return
     var clips := animator.get_animation_list()
+    if node.name == "EMILY COLE":
+        print("EMILY AVAILABLE ANIMATIONS: ", clips)
     # Emily's rifle export contains a fitted two-hand shooter idle. Prefer it
     # over the unarmed idle so the attached shotgun can be inspected in context.
     if node.name == "EMILY COLE":
@@ -296,11 +298,17 @@ func _audit_emily_two_hand_weapon_contact() -> void:
     var fore_end_point := weapon.global_transform * Vector3(0.305, 0.0, 0.065)
     var right_grip_distance := right_wrist.distance_to(grip_point)
     var left_fore_end_distance := left_wrist.distance_to(fore_end_point)
+    var right_local := weapon.global_transform.affine_inverse() * right_wrist
+    var left_local := weapon.global_transform.affine_inverse() * left_wrist
     var rifle_idle_active := _is_rifle_idle_playing(emily)
     print("EMILY TWO-HAND GRIP AUDIT: rifle_idle_active=", rifle_idle_active,
         " right_wrist_to_grip_m=", snappedf(right_grip_distance, 0.001),
         " left_wrist_to_fore_end_m=", snappedf(left_fore_end_distance, 0.001),
-        " left_right_wrist_span_m=", snappedf(left_wrist.distance_to(right_wrist), 0.001))
+        " left_right_wrist_span_m=", snappedf(left_wrist.distance_to(right_wrist), 0.001),
+        " right_wrist_weapon_local=", right_local,
+        " left_wrist_weapon_local=", left_local,
+        " weapon_grip_local=", weapon.to_local(grip_point),
+        " weapon_fore_end_local=", Vector3(0.305, 0.0, 0.065))
     if not rifle_idle_active:
         push_error("EMILY GRIP AUDIT FAILED: rifle-ready idle is not active")
     if right_grip_distance > 0.22 or left_fore_end_distance > 0.28:
