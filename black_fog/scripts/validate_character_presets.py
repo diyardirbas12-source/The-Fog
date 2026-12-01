@@ -35,6 +35,27 @@ for path in sorted(preset_dir.glob("*.json")):
             invalid = [item for item in value if item not in item_enum]
             if invalid:
                 errors.append(f"{path}: {key} contains unsupported values {invalid}")
+        if key == "garmentStyles" and isinstance(value, dict):
+            allowed_names = set(spec.get("propertyNames", {}).get("enum", []))
+            style_props = spec.get("additionalProperties", {}).get("properties", {})
+            for garment_id, style in value.items():
+                if garment_id not in allowed_names:
+                    errors.append(f"{path}: garmentStyles has unsupported garment ID {garment_id!r}")
+                    continue
+                if not isinstance(style, dict):
+                    errors.append(f"{path}: garmentStyles.{garment_id} must be an object")
+                    continue
+                for style_key, style_value in style.items():
+                    style_spec = style_props.get(style_key)
+                    if style_spec is None:
+                        errors.append(f"{path}: garmentStyles.{garment_id}.{style_key} is unsupported")
+                        continue
+                    style_enum = style_spec.get("enum")
+                    if style_enum is not None and style_value not in style_enum:
+                        errors.append(
+                            f"{path}: garmentStyles.{garment_id}.{style_key}={style_value!r} "
+                            f"is not in enum {style_enum}"
+                        )
     if path.stem in {"adam_cole", "emily_cole"}:
         required = {"name", "gender", "age", "hair", "hairColor", "top", "bottom", "shoes", "accessories", "rig", "faceBones"}
         missing = sorted(required - set(params))
