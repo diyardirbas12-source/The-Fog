@@ -70,7 +70,7 @@ var imported_house_count := 0
 var imported_tree_count := 0
 var imported_model_mesh_count := 0
 var mesh_triangle_cache: Dictionary = {}
-var weathered_brick_texture: Texture2D
+var weathered_brick_textures: Dictionary = {}
 var chapter_started := false
 var evidence_log: Array[String] = []
 var touch_buttons: Dictionary = {}
@@ -196,36 +196,37 @@ func _box(parent: Node, name: String, pos: Vector3, size: Vector3, color: Color,
     return mesh_instance
 
 func _make_weathered_brick_material(base_color: Color) -> StandardMaterial3D:
-    if weathered_brick_texture == null:
-        # Deterministic running-bond brick atlas: real mortar joints and subtle
-        # per-brick/pixel variation replace the flat single-colour block faces.
-        var image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
-        var rng := RandomNumberGenerator.new()
-        rng.seed = 481516
-        for y in range(256):
-            var row := int(y / 32)
-            var row_y := y % 32
-            for x in range(256):
-                var shifted_x := (x + (32 if row % 2 == 1 else 0)) % 64
-                var mortar := row_y < 3 or shifted_x < 3
-                var variation := rng.randf_range(0.88, 1.10)
-                var grain := rng.randf_range(-0.018, 0.018)
-                var factor := 0.40 if mortar else variation
-                var pixel := Color(
-                    clampf(base_color.r * factor + grain, 0.0, 1.0),
-                    clampf(base_color.g * factor + grain, 0.0, 1.0),
-                    clampf(base_color.b * factor + grain, 0.0, 1.0),
-                    1.0
-                )
-                image.set_pixel(x, y, pixel)
-        weathered_brick_texture = ImageTexture.create_from_image(image)
+    var cache_key: String = base_color.to_html(false)
+    if weathered_brick_textures.has(cache_key):
+        return weathered_brick_textures[cache_key] as StandardMaterial3D
+    # Per-building running-bond brick atlas. Each facade keeps its own colour family;
+    # mortar, brick-to-brick variation and fine grain prevent a flat toy-like finish.
+    var image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 481516 + int(base_color.r * 10000.0) + int(base_color.g * 1000.0)
+    for y in range(256):
+        var row := int(y / 32)
+        var row_y := y % 32
+        for x in range(256):
+            var shifted_x := (x + (32 if row % 2 == 1 else 0)) % 64
+            var mortar := row_y < 3 or shifted_x < 3
+            var variation := rng.randf_range(0.82, 1.12)
+            var grain := rng.randf_range(-0.022, 0.022)
+            var factor := 0.34 if mortar else variation
+            var pixel := Color(
+                clampf(base_color.r * factor + grain, 0.0, 1.0),
+                clampf(base_color.g * factor + grain, 0.0, 1.0),
+                clampf(base_color.b * factor + grain, 0.0, 1.0),
+                1.0
+            )
+            image.set_pixel(x, y, pixel)
     var material := StandardMaterial3D.new()
-    material.albedo_color = Color(1.0, 1.0, 1.0)
-    material.albedo_texture = weathered_brick_texture
+    material.albedo_texture = ImageTexture.create_from_image(image)
     material.roughness = 0.96
     material.metallic = 0.0
     material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     material.uv1_scale = Vector3(8.0, 8.0, 8.0)
+    weathered_brick_textures[cache_key] = material
     return material
 
 func _build_world() -> void:
