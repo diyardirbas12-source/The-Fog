@@ -410,6 +410,33 @@ func _make_urban_block(pos: Vector3, side: float, index: int, wall_color: Color)
                 var lit_z := pos.z + (float(col) - 1.0) * 5.35
                 lit_windows.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.145, lit_y, lit_z)))
     _add_box_multimesh("SparseWarmOccupiedWindows", Vector3(0.105, 1.52, 1.62), lit_glass, lit_windows)
+    # Rooftop service clutter breaks the repeated block silhouette and reads clearly
+    # from elevated camera angles; grouped into MultiMeshes to protect mobile draw calls.
+    var chimney_stacks: Array[Transform3D] = []
+    var chimney_caps: Array[Transform3D] = []
+    var roof_hatches: Array[Transform3D] = []
+    var rooftop_hvac: Array[Transform3D] = []
+    var antenna_masts: Array[Transform3D] = []
+    var antenna_crossbars: Array[Transform3D] = []
+    if index % 2 == 0:
+        chimney_stacks.append(Transform3D(Basis.IDENTITY, Vector3(pos.x - side * 4.8, height + 0.95, pos.z - 5.8)))
+        chimney_caps.append(Transform3D(Basis.IDENTITY, Vector3(pos.x - side * 4.8, height + 1.92, pos.z - 5.8)))
+    if index % 3 != 1:
+        chimney_stacks.append(Transform3D(Basis.IDENTITY, Vector3(pos.x + side * 4.9, height + 0.72, pos.z + 5.9)))
+        chimney_caps.append(Transform3D(Basis.IDENTITY, Vector3(pos.x + side * 4.9, height + 1.48, pos.z + 5.9)))
+    roof_hatches.append(Transform3D(Basis.IDENTITY, Vector3(pos.x + side * 1.8, height + 0.48, pos.z - 1.8)))
+    if index % 2 == 1:
+        rooftop_hvac.append(Transform3D(Basis.IDENTITY, Vector3(pos.x - side * 2.4, height + 0.72, pos.z + 2.8)))
+        rooftop_hvac.append(Transform3D(Basis.IDENTITY, Vector3(pos.x - side * 0.8, height + 0.72, pos.z + 2.8)))
+    if index % 3 == 0:
+        antenna_masts.append(Transform3D(Basis.IDENTITY, Vector3(pos.x + side * 5.8, height + 1.45, pos.z - 2.8)))
+        antenna_crossbars.append(Transform3D(Basis.IDENTITY, Vector3(pos.x + side * 5.8, height + 1.95, pos.z - 2.8)))
+    _add_box_multimesh("WeatheredRoofChimneyStacks", Vector3(0.62, 1.75, 0.62), rust, chimney_stacks)
+    _add_box_multimesh("RoofChimneyStoneCaps", Vector3(0.86, 0.16, 0.86), stone, chimney_caps)
+    _add_box_multimesh("RoofAccessHatches", Vector3(1.15, 0.48, 1.35), iron, roof_hatches)
+    _add_box_multimesh("RooftopVentilationUnits", Vector3(1.15, 0.82, 0.92), dark_glass, rooftop_hvac)
+    _add_box_multimesh("RooftopAntennaMasts", Vector3(0.055, 2.9, 0.055), iron, antenna_masts)
+    _add_box_multimesh("RooftopAntennaCrossbars", Vector3(0.85, 0.055, 0.055), iron, antenna_crossbars)
     print("URBAN BLOCK AUDIT: ", body.name, " floors=4 fire_escape=", index%2==0, " drainpipes=", drainpipes.size(), " AC_units=", air_conditioners.size(), " quoins=", corner_stones.size(), " lit_windows=", lit_windows.size())
 
 func _add_box_multimesh(node_name: String, dimensions: Vector3, material: Material, transforms: Array[Transform3D]) -> void:
