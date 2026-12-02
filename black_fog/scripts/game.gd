@@ -432,13 +432,19 @@ func _make_landmark(pos: Vector3, size: Vector3, color: Color, label: String) ->
     glass_mat.emission_enabled = true
     glass_mat.emission = Color(0.012,0.022,0.028)
     _box(root,"Masonry foundation",Vector3(0,0.28,0),Vector3(size.x+0.45,0.56,size.z+0.45),stone_mat.albedo_color,true)
-    _box(root,"Rear masonry wall",Vector3(0,size.y*0.5, size.z*0.46),Vector3(size.x,size.y,size.z*0.08),color,true)
-    _box(root,"Left masonry wall",Vector3(-size.x*0.46,size.y*0.5,0),Vector3(size.x*0.08,size.y,size.z),color,true)
-    _box(root,"Right masonry wall",Vector3(size.x*0.46,size.y*0.5,0),Vector3(size.x*0.08,size.y,size.z),color,true)
+    var brick_mat := _make_weathered_brick_material(color)
+    var rear_wall := _box(root,"Rear masonry wall",Vector3(0,size.y*0.5, size.z*0.46),Vector3(size.x,size.y,size.z*0.08),color,true)
+    rear_wall.material_override = brick_mat
+    var left_wall := _box(root,"Left masonry wall",Vector3(-size.x*0.46,size.y*0.5,0),Vector3(size.x*0.08,size.y,size.z),color,true)
+    left_wall.material_override = brick_mat
+    var right_wall := _box(root,"Right masonry wall",Vector3(size.x*0.46,size.y*0.5,0),Vector3(size.x*0.08,size.y,size.z),color,true)
+    right_wall.material_override = brick_mat
     # Front is split around a visible entrance instead of presenting a featureless solid cube.
     var side_width := maxf(1.0,(size.x-2.2)*0.5)
-    _box(root,"Front facade left",Vector3(-(size.x-side_width)*0.5,size.y*0.5,-size.z*0.46),Vector3(side_width,size.y,size.z*0.08),color,true)
-    _box(root,"Front facade right",Vector3((size.x-side_width)*0.5,size.y*0.5,-size.z*0.46),Vector3(side_width,size.y,size.z*0.08),color,true)
+    var front_left := _box(root,"Front facade left",Vector3(-(size.x-side_width)*0.5,size.y*0.5,-size.z*0.46),Vector3(side_width,size.y,size.z*0.08),color,true)
+    front_left.material_override = brick_mat
+    var front_right := _box(root,"Front facade right",Vector3((size.x-side_width)*0.5,size.y*0.5,-size.z*0.46),Vector3(side_width,size.y,size.z*0.08),color,true)
+    front_right.material_override = brick_mat
     _box(root,"Entrance lintel",Vector3(0,size.y-0.32,-size.z*0.46),Vector3(2.25,0.64,size.z*0.08),stone_mat.albedo_color,true)
     _box(root,"Entrance recess",Vector3(0,1.18,-size.z*0.515),Vector3(1.72,2.36,0.12),trim_mat.albedo_color)
     _box(root,"Entrance door",Vector3(0,1.12,-size.z*0.535),Vector3(1.35,2.20,0.10),Color(0.075,0.065,0.052))
