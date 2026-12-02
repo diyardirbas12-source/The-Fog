@@ -118,7 +118,35 @@ func _capture_world() -> void:
         push_error("WORLD CAPTURE FAILED: PNG save error %s" % error)
         quit(1)
         return
+
     print("IN-GAME WORLD SCREENSHOT SAVED: ", output_path, " size=", image.get_width(), "x", image.get_height())
+
+    # Capture additional genuine views from the same running playable scene.
+    var output_dir := output_path.get_base_dir()
+    var original_camera_transform := active_camera.global_transform
+    var original_fov := active_camera.fov
+    var capture_specs := [
+        {"name": "city-aerial-high.png", "offset": Vector3(0.0, 48.0, 0.1), "target_offset": Vector3(0.0, 0.0, 0.0), "fov": 78.0},
+        {"name": "city-aerial-oblique.png", "offset": Vector3(18.0, 23.0, 24.0), "target_offset": Vector3(0.0, 0.0, 0.0), "fov": 72.0},
+        {"name": "street-wide.png", "offset": Vector3(8.0, 5.0, 12.0), "target_offset": Vector3(0.0, 1.0, -5.0), "fov": 82.0}
+    ]
+    for spec in capture_specs:
+        active_camera.global_position = player_node.global_position + spec["offset"]
+        active_camera.look_at(player_node.global_position + spec["target_offset"], Vector3.UP)
+        active_camera.fov = spec["fov"]
+        await process_frame
+        await RenderingServer.frame_post_draw
+        var view_image := viewport.get_texture().get_image()
+        var view_path := output_dir.path_join(spec["name"])
+        var view_error := view_image.save_png(view_path)
+        if view_error != OK:
+            push_error("WORLD CAPTURE FAILED: could not save %s error=%s" % [view_path, view_error])
+            quit(1)
+            return
+        print("IN-GAME WORLD VIEW SAVED: ", view_path, " size=", view_image.get_width(), "x", view_image.get_height())
+    active_camera.global_transform = original_camera_transform
+    active_camera.fov = original_fov
+    await process_frame
     var enemy_node := game.get("enemy") as CharacterBody3D
     if enemy_node == null:
         push_error("HORROR PURSUIT FAILED: active creature body is missing")
