@@ -543,7 +543,7 @@ func _apply_surface_noise() -> void:
     var broad_ramp := Gradient.new()
     broad_ramp.set_color(0, Color(0.30, 0.32, 0.33))
     broad_ramp.set_color(1, Color(0.82, 0.84, 0.85))
-    var road_color := NoiseTexture2D.new()
+    var road_color: Texture2D = NoiseTexture2D.new()
     road_color.width = 512
     road_color.height = 512
     road_color.seamless = true
@@ -554,7 +554,7 @@ func _apply_surface_noise() -> void:
     grain_noise.noise_type = FastNoiseLite.TYPE_CELLULAR
     grain_noise.frequency = 0.11
     grain_noise.fractal_octaves = 2
-    var road_normal := NoiseTexture2D.new()
+    var road_normal: Texture2D = NoiseTexture2D.new()
     road_normal.width = 512
     road_normal.height = 512
     road_normal.seamless = true
@@ -568,7 +568,7 @@ func _apply_surface_noise() -> void:
     var rough_ramp := Gradient.new()
     rough_ramp.set_color(0, Color(0.42, 0.42, 0.42))
     rough_ramp.set_color(1, Color(0.94, 0.94, 0.94))
-    var road_roughness := NoiseTexture2D.new()
+    var road_roughness: Texture2D = NoiseTexture2D.new()
     road_roughness.width = 256
     road_roughness.height = 256
     road_roughness.seamless = true
