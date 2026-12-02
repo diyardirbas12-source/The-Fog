@@ -199,20 +199,26 @@ func _make_weathered_brick_material(base_color: Color) -> StandardMaterial3D:
     var cache_key: String = base_color.to_html(false)
     if weathered_brick_textures.has(cache_key):
         return weathered_brick_textures[cache_key] as StandardMaterial3D
-    # Per-building running-bond brick atlas. Each facade keeps its own colour family;
-    # mortar, brick-to-brick variation and fine grain prevent a flat toy-like finish.
+    # Build a running-bond masonry atlas with coherent brick-to-brick variation.
+    # Variation is calculated once per brick (not once per pixel), avoiding a noisy
+    # speckled/cartoon finish while preserving subtle mineral grain.
     var image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
     var rng := RandomNumberGenerator.new()
     rng.seed = 481516 + int(base_color.r * 10000.0) + int(base_color.g * 1000.0)
+    var brick_tones: Array[float] = []
+    for row in range(8):
+        for brick in range(4):
+            brick_tones.append(rng.randf_range(0.91, 1.07))
     for y in range(256):
         var row := int(y / 32)
         var row_y := y % 32
+        var row_offset := 32 if row % 2 == 1 else 0
         for x in range(256):
-            var shifted_x := (x + (32 if row % 2 == 1 else 0)) % 64
+            var shifted_x := (x + row_offset) % 64
             var mortar := row_y < 3 or shifted_x < 3
-            var variation := rng.randf_range(0.82, 1.12)
-            var grain := rng.randf_range(-0.022, 0.022)
-            var factor := 0.34 if mortar else variation
+            var brick_index := row * 4 + int(x / 64)
+            var grain := rng.randf_range(-0.009, 0.009)
+            var factor := 0.34 if mortar else brick_tones[brick_index]
             var pixel := Color(
                 clampf(base_color.r * factor + grain, 0.0, 1.0),
                 clampf(base_color.g * factor + grain, 0.0, 1.0),
@@ -220,8 +226,13 @@ func _make_weathered_brick_material(base_color: Color) -> StandardMaterial3D:
                 1.0
             )
             image.set_pixel(x, y, pixel)
+    var normal_image := image.duplicate()
+    normal_image.bump_map(1.6)
     var material := StandardMaterial3D.new()
     material.albedo_texture = ImageTexture.create_from_image(image)
+    material.normal_enabled = true
+    material.normal_texture = ImageTexture.create_from_image(normal_image)
+    material.normal_scale = 0.22
     material.roughness = 0.96
     material.metallic = 0.0
     material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
