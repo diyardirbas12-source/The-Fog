@@ -380,7 +380,37 @@ func _make_urban_block(pos: Vector3, side: float, index: int, wall_color: Color)
         var cable_y := 2.9 + float(cable_index) * 0.13
         cable_runs.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.31, cable_y, pos.z)))
     _add_box_multimesh("ShopfrontServiceCables", Vector3(0.045, 0.045, 16.8), iron, cable_runs)
-    print("URBAN BLOCK AUDIT: ", body.name, " floors=4 fire_escape=", index%2==0, " drainpipes=", drainpipes.size(), " AC_units=", air_conditioners.size())
+    # Architectural wear: stone corner quoins, rain-stained masonry and a few
+    # occupied-looking windows. MultiMesh keeps the extra facade detail inexpensive.
+    var corner_stones: Array[Transform3D] = []
+    var grime_bands: Array[Transform3D] = []
+    for floor_index in range(5):
+        var stone_y := 0.72 + float(floor_index) * 2.48
+        for corner_z in [-8.72, 8.72]:
+            corner_stones.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.16, stone_y, pos.z + corner_z)))
+        if floor_index < 4:
+            grime_bands.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.055, 1.8 + float(floor_index) * 3.05, pos.z - 2.68)))
+            grime_bands.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.055, 1.8 + float(floor_index) * 3.05, pos.z + 2.68)))
+    _add_box_multimesh("FacadeCornerStoneQuoins", Vector3(0.30, 0.72, 0.42), stone, corner_stones)
+    var grime_material := _material(Color(0.105, 0.095, 0.082), 1.0)
+    _add_box_multimesh("RainStreakedFacadeBands", Vector3(0.025, 2.25, 0.34), grime_material, grime_bands)
+
+    var lit_glass := StandardMaterial3D.new()
+    lit_glass.albedo_color = Color(0.22, 0.17, 0.095)
+    lit_glass.roughness = 0.32
+    lit_glass.metallic = 0.12
+    lit_glass.emission_enabled = true
+    lit_glass.emission = Color(0.62, 0.34, 0.12)
+    lit_glass.emission_energy_multiplier = 0.32
+    var lit_windows: Array[Transform3D] = []
+    for floor_index in range(3):
+        for col in range(3):
+            if (index * 7 + floor_index * 3 + col) % 8 == 0:
+                var lit_y := 4.55 + float(floor_index) * 3.25
+                var lit_z := pos.z + (float(col) - 1.0) * 5.35
+                lit_windows.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.145, lit_y, lit_z)))
+    _add_box_multimesh("SparseWarmOccupiedWindows", Vector3(0.105, 1.52, 1.62), lit_glass, lit_windows)
+    print("URBAN BLOCK AUDIT: ", body.name, " floors=4 fire_escape=", index%2==0, " drainpipes=", drainpipes.size(), " AC_units=", air_conditioners.size(), " quoins=", corner_stones.size(), " lit_windows=", lit_windows.size())
 
 func _add_box_multimesh(node_name: String, dimensions: Vector3, material: Material, transforms: Array[Transform3D]) -> void:
     if transforms.is_empty():
