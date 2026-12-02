@@ -320,7 +320,7 @@ func _make_urban_block(pos: Vector3, side: float, index: int, wall_color: Color)
     var air_conditioners: Array[Transform3D] = []
     var cable_runs: Array[Transform3D] = []
     for pipe_side in [-1.0, 1.0]:
-        var pipe_z := pos.z + pipe_side * 8.55
+        var pipe_z: float = pos.z + float(pipe_side) * 8.55
         drainpipes.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.28, height * 0.5, pipe_z)))
         for floor_index in range(4):
             pipe_brackets.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.39, 1.2 + float(floor_index) * 3.25, pipe_z)))
