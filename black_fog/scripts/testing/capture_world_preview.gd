@@ -126,8 +126,8 @@ func _capture_world() -> void:
     var original_camera_transform := active_camera.global_transform
     var original_fov := active_camera.fov
     var capture_specs := [
-        {"name": "city-aerial-high.png", "offset": Vector3(0.0, 48.0, 0.1), "target_offset": Vector3(0.0, 0.0, 0.0), "fov": 78.0},
-        {"name": "city-aerial-oblique.png", "offset": Vector3(18.0, 23.0, 24.0), "target_offset": Vector3(0.0, 0.0, 0.0), "fov": 72.0},
+        {"name": "city-aerial-high.png", "offset": Vector3(0.0, 72.0, 42.0), "target_offset": Vector3(0.0, 0.0, -24.0), "fov": 92.0},
+        {"name": "city-aerial-oblique.png", "offset": Vector3(48.0, 36.0, 54.0), "target_offset": Vector3(-12.0, 0.0, -28.0), "fov": 88.0},
         {"name": "street-wide.png", "offset": Vector3(8.0, 5.0, 12.0), "target_offset": Vector3(0.0, 1.0, -5.0), "fov": 82.0}
     ]
     for spec in capture_specs:
