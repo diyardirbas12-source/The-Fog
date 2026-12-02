@@ -532,28 +532,58 @@ func _build_rain() -> void:
     world.add_child(rain)
 
 func _apply_surface_noise() -> void:
-    var noise := FastNoiseLite.new()
-    noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-    noise.frequency = 0.028
-    noise.fractal_octaves = 4
-    noise.fractal_gain = 0.52
-    var ramp := Gradient.new()
-    ramp.set_color(0, Color(0.48, 0.49, 0.50))
-    ramp.set_color(1, Color(1.0, 1.0, 1.0))
-    var texture := NoiseTexture2D.new()
-    texture.width = 256
-    texture.height = 256
-    texture.seamless = true
-    texture.noise = noise
-    texture.color_ramp = ramp
-    var road_color: Texture2D
-    var road_normal: Texture2D
-    var road_roughness: Texture2D
+    # Layered procedural asphalt: broad worn patches, fine aggregate and a subtle
+    # normal map. This avoids the flat single-colour road look without large textures.
+    var broad_noise := FastNoiseLite.new()
+    broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+    broad_noise.frequency = 0.018
+    broad_noise.fractal_octaves = 4
+    broad_noise.fractal_gain = 0.54
+    broad_noise.fractal_lacunarity = 2.1
+    var broad_ramp := Gradient.new()
+    broad_ramp.set_color(0, Color(0.30, 0.32, 0.33))
+    broad_ramp.set_color(1, Color(0.82, 0.84, 0.85))
+    var road_color := NoiseTexture2D.new()
+    road_color.width = 512
+    road_color.height = 512
+    road_color.seamless = true
+    road_color.noise = broad_noise
+    road_color.color_ramp = broad_ramp
+
+    var grain_noise := FastNoiseLite.new()
+    grain_noise.noise_type = FastNoiseLite.TYPE_CELLULAR
+    grain_noise.frequency = 0.11
+    grain_noise.fractal_octaves = 2
+    var road_normal := NoiseTexture2D.new()
+    road_normal.width = 512
+    road_normal.height = 512
+    road_normal.seamless = true
+    road_normal.noise = grain_noise
+    road_normal.as_normal_map = true
+    road_normal.bump_strength = 0.22
+
+    var rough_noise := FastNoiseLite.new()
+    rough_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+    rough_noise.frequency = 0.035
+    var rough_ramp := Gradient.new()
+    rough_ramp.set_color(0, Color(0.42, 0.42, 0.42))
+    rough_ramp.set_color(1, Color(0.94, 0.94, 0.94))
+    var road_roughness := NoiseTexture2D.new()
+    road_roughness.width = 256
+    road_roughness.height = 256
+    road_roughness.seamless = true
+    road_roughness.noise = rough_noise
+    road_roughness.color_ramp = rough_ramp
+
+    # Prefer authored PBR maps when present; generated maps remain a deterministic fallback.
     if ResourceLoader.exists("res://assets/pbr/road/color.jpg"):
         road_color = load("res://assets/pbr/road/color.jpg") as Texture2D
+    if ResourceLoader.exists("res://assets/pbr/road/normal_gl.jpg"):
         road_normal = load("res://assets/pbr/road/normal_gl.jpg") as Texture2D
+    if ResourceLoader.exists("res://assets/pbr/road/roughness.jpg"):
         road_roughness = load("res://assets/pbr/road/roughness.jpg") as Texture2D
     print("PBR AUDIT: road color=", road_color != null, " normal=", road_normal != null, " roughness=", road_roughness != null)
+
     for node_name in ["Wet asphalt", "Main road", "Cross street", "Hospital approach"]:
         var surface := world.get_node_or_null(NodePath(node_name)) as MeshInstance3D
         if not is_instance_valid(surface):
@@ -562,15 +592,18 @@ func _apply_surface_noise() -> void:
         if mat == null:
             mat = StandardMaterial3D.new()
             surface.material_override = mat
-        mat.albedo_texture = road_color if road_color != null else texture
+        mat.albedo_color = Color(0.48, 0.50, 0.51)
+        mat.albedo_texture = road_color
+        mat.normal_enabled = road_normal != null
         if road_normal != null:
-            mat.normal_enabled = true
             mat.normal_texture = road_normal
-            mat.normal_scale = 0.72
+            mat.normal_scale = 0.28
         if road_roughness != null:
             mat.roughness_texture = road_roughness
-        mat.uv1_scale = Vector3(7.0, 7.0, 7.0)
-        mat.roughness = 0.72
+        mat.uv1_scale = Vector3(11.0, 11.0, 11.0)
+        mat.roughness = 0.66
+        mat.metallic = 0.025
+        mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 func _add_road_markings() -> void:
     # Broken centre line, edge lines, curb stones and drainage details.
