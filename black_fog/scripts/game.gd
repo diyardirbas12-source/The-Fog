@@ -140,21 +140,21 @@ func _build_environment() -> void:
     env.background_mode = Environment.BG_SKY
     var sky := Sky.new()
     var sky_mat := ProceduralSkyMaterial.new()
-    # Overcast, fog-filled daytime grade matching the urban reference images.
-    sky_mat.sky_top_color = Color(0.40,0.44,0.47)
-    sky_mat.sky_horizon_color = Color(0.68,0.69,0.68)
-    sky_mat.ground_bottom_color = Color(0.17,0.19,0.20)
-    sky_mat.ground_horizon_color = Color(0.39,0.41,0.42)
+    # Cloud-heavy midnight sky: retain a faint horizon lift without the flat grey daylight look.
+    sky_mat.sky_top_color = Color(0.018,0.030,0.048)
+    sky_mat.sky_horizon_color = Color(0.105,0.135,0.158)
+    sky_mat.ground_bottom_color = Color(0.008,0.012,0.018)
+    sky_mat.ground_horizon_color = Color(0.052,0.072,0.088)
     sky.sky_material = sky_mat
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.48,0.52,0.55)
-    env.ambient_light_energy = 0.58 if OS.has_feature("mobile") else 0.68
+    env.ambient_light_color = Color(0.27,0.34,0.42)
+    env.ambient_light_energy = 0.40 if OS.has_feature("mobile") else 0.48
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.tonemap_exposure = 1.08
     env.fog_enabled = true
-    env.fog_light_color = Color(0.34,0.39,0.42)
-    env.fog_density = 0.0105
+    env.fog_light_color = Color(0.105,0.145,0.18)
+    env.fog_density = 0.012
     env.fog_sky_affect = 0.82
     env.adjustment_enabled = true
     env.adjustment_contrast = 1.12
@@ -163,8 +163,8 @@ func _build_environment() -> void:
     add_child(world_env)
     var moon := DirectionalLight3D.new()
     moon.rotation_degrees = Vector3(-48,-28,0)
-    moon.light_color = Color(0.76,0.79,0.80)
-    moon.light_energy = 0.48 if OS.has_feature("mobile") else 0.58
+    moon.light_color = Color(0.63,0.72,0.82)
+    moon.light_energy = 0.38 if OS.has_feature("mobile") else 0.46
     moon.shadow_enabled = not OS.has_feature("mobile")
     add_child(moon)
 
