@@ -313,7 +313,28 @@ func _make_urban_block(pos: Vector3, side: float, index: int, wall_color: Color)
     _box(self,"RoofParapet",Vector3(pos.x,height+0.38,pos.z),Vector3(16.2,0.76,18.2),Color(0.31,0.30,0.27))
     if index % 3 == 0:
         _box(self,"RooftopWaterTank",Vector3(pos.x+side*2.8,height+1.55,pos.z-4.0),Vector3(2.4,2.3,2.4),Color(0.045,0.052,0.055))
-    print("URBAN BLOCK AUDIT: ", body.name, " floors=4 fire_escape=", index%2==0)
+    # Small, repeated facade services break up the procedural silhouette without
+    # adding expensive individual draw calls.
+    var drainpipes: Array[Transform3D] = []
+    var pipe_brackets: Array[Transform3D] = []
+    var air_conditioners: Array[Transform3D] = []
+    var cable_runs: Array[Transform3D] = []
+    for pipe_side in [-1.0, 1.0]:
+        var pipe_z := pos.z + pipe_side * 8.55
+        drainpipes.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.28, height * 0.5, pipe_z)))
+        for floor_index in range(4):
+            pipe_brackets.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.39, 1.2 + float(floor_index) * 3.25, pipe_z)))
+        if pipe_side > 0.0:
+            for floor_index in range(2):
+                air_conditioners.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.42, 5.0 + float(floor_index) * 3.25, pos.z - 5.1)))
+    _add_box_multimesh("WeatheredRainwaterDownpipes", Vector3(0.12, height, 0.12), iron, drainpipes)
+    _add_box_multimesh("DownpipeWallBrackets", Vector3(0.28, 0.055, 0.16), rust, pipe_brackets)
+    _add_box_multimesh("FacadeAirConditioningUnits", Vector3(0.72, 0.48, 0.42), dark_glass, air_conditioners)
+    for cable_index in range(3):
+        var cable_y := 2.9 + float(cable_index) * 0.13
+        cable_runs.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.31, cable_y, pos.z)))
+    _add_box_multimesh("ShopfrontServiceCables", Vector3(0.045, 0.045, 16.8), iron, cable_runs)
+    print("URBAN BLOCK AUDIT: ", body.name, " floors=4 fire_escape=", index%2==0, " drainpipes=", drainpipes.size(), " AC_units=", air_conditioners.size())
 
 func _add_box_multimesh(node_name: String, dimensions: Vector3, material: Material, transforms: Array[Transform3D]) -> void:
     if transforms.is_empty():
