@@ -86,18 +86,30 @@ func setup(owner_game: Node) -> void:
     print("CAMPAIGN AUDIT: police, metro, hospital, HELIOS, Level Seven, Nightmare Corridor, Other Town and Room 014 interiors generated")
 
 func _process(_delta: float) -> void:
+    # UI and owner nodes can be freed during scene reloads; never dereference them
+    # after teardown has started.
+    if not is_instance_valid(interaction_button):
+        return
     if not is_instance_valid(game) or not is_instance_valid(player):
+        interaction_button.visible = false
         return
     if game.get("chapter_started") != true or get_tree().paused:
         interaction_button.visible = false
         return
     nearest_interaction.clear()
     var nearest_distance := 3.4
-    for item in get_meta("interactions", []):
-        var distance: float = player.global_position.distance_to(item.position)
-        if distance < nearest_distance:
-            nearest_distance = distance
-            nearest_interaction = item
+    var interactions: Variant = get_meta("interactions", [])
+    if interactions is Array:
+        for item in interactions:
+            if not item is Dictionary or not item.has("position") or not item.has("action"):
+                continue
+            var item_position: Variant = item.get("position")
+            if not item_position is Vector3:
+                continue
+            var distance := player.global_position.distance_to(item_position)
+            if distance < nearest_distance:
+                nearest_distance = distance
+                nearest_interaction = item
     interaction_button.visible = not nearest_interaction.is_empty()
     if interaction_button.visible:
         interaction_button.text = "تفاعل"
@@ -646,9 +658,11 @@ func _build_ui() -> void:
     ending_column.add_child(ending_restart)
 
 func _activate_nearest() -> void:
-    if nearest_interaction.is_empty() or not is_instance_valid(player):
+    if nearest_interaction.is_empty() or not is_instance_valid(player) or not is_instance_valid(game):
         return
-    var action: String = nearest_interaction.action
+    if not nearest_interaction.has("action"):
+        return
+    var action := str(nearest_interaction.get("action", ""))
     if not _is_available(action):
         _message("هذا المسار مغلق. أكمل التحقيق السابق أولاً.")
         return
