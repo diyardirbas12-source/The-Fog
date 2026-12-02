@@ -942,33 +942,113 @@ func _build_clues() -> void:
     var positions := [Vector3(-5,0,-29),Vector3(12,0,-14),Vector3(-26,0,8),Vector3(40,0,26),Vector3(51.5,0,34)]
     for i in range(CLUE_TOTAL):
         var root := Node3D.new()
-        root.name="Evidence_"+str(i+1)
-        root.position=positions[i]+Vector3(0,0.15,0)
+        root.name = "Evidence_" + str(i + 1)
+        root.position = positions[i] + Vector3(0, 0.035, 0)
         add_child(root)
+        # Evidence should be discovered through inspection, not an oversized glowing marker.
         var glow := OmniLight3D.new()
-        glow.position.y=0.8
-        glow.light_color=Color(0.8,0.22,0.10)
-        glow.light_energy=0.8
-        glow.omni_range=3.8
+        glow.position.y = 0.22
+        glow.light_color = Color(0.58, 0.16, 0.08)
+        glow.light_energy = 0.12
+        glow.omni_range = 1.15
+        glow.shadow_enabled = false
         root.add_child(glow)
-        var item := MeshInstance3D.new()
-        var mesh := BoxMesh.new()
-        mesh.size=Vector3(0.42,0.06,0.3)
-        item.mesh=mesh
-        item.position.y=0.28
-        item.material_override=_material(Color(0.42,0.12,0.08))
-        root.add_child(item)
-        var marker := Label3D.new()
-        marker.text="EVIDENCE"
-        marker.position.y=1.4
-        marker.font_size=24
-        marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-        root.add_child(marker)
+        _build_evidence_prop(root, i)
         clue_nodes.append(root)
         clue_data.append(CLUES[i].duplicate(true))
     _spawn_pickup(Vector3(5,0,-8),"بطارية")
     _spawn_pickup(Vector3(-30,0,14),"ذخيرة")
 
+func _evidence_mesh(parent: Node3D, node_name: String, mesh: Mesh, pos: Vector3, material: Material, rotation_value := Vector3.ZERO) -> MeshInstance3D:
+    var instance := MeshInstance3D.new()
+    instance.name = node_name
+    instance.mesh = mesh
+    instance.position = pos
+    instance.rotation = rotation_value
+    instance.material_override = material
+    parent.add_child(instance)
+    return instance
+
+func _build_evidence_prop(root: Node3D, evidence_index: int) -> void:
+    var paper := _material(Color(0.48, 0.43, 0.34), 0.94)
+    var faded_paper := _material(Color(0.30, 0.31, 0.29), 0.98)
+    var dark_metal := _material(Color(0.055, 0.064, 0.068), 0.38, 0.72)
+    var worn_metal := _material(Color(0.27, 0.24, 0.18), 0.58, 0.78)
+    var blood := _material(Color(0.19, 0.018, 0.012), 0.82)
+    var glass := _material(Color(0.12, 0.19, 0.20, 0.78), 0.16, 0.25)
+    var black_plastic := _material(Color(0.025, 0.031, 0.034), 0.72)
+    match evidence_index:
+        0:
+            # Worn police badge with a recessed centre and small attachment pin.
+            var badge := CylinderMesh.new()
+            badge.top_radius = 0.17
+            badge.bottom_radius = 0.17
+            badge.height = 0.035
+            badge.radial_segments = 12
+            _evidence_mesh(root, "PoliceBadge", badge, Vector3(0,0.07,0), worn_metal)
+            var inset := CylinderMesh.new()
+            inset.top_radius = 0.105
+            inset.bottom_radius = 0.105
+            inset.height = 0.039
+            inset.radial_segments = 12
+            _evidence_mesh(root, "BadgeInset", inset, Vector3(0,0.091,0), dark_metal)
+            var pin := BoxMesh.new()
+            pin.size = Vector3(0.035,0.025,0.16)
+            _evidence_mesh(root, "BadgePin", pin, Vector3(0,0.12,0.22), worn_metal)
+        1:
+            # Portable field recorder: casing, display, speaker grille and control keys.
+            var casing := BoxMesh.new()
+            casing.size = Vector3(0.28,0.075,0.19)
+            _evidence_mesh(root, "RecorderCasing", casing, Vector3(0,0.045,0), black_plastic, Vector3(0,0.12,0))
+            var display := BoxMesh.new()
+            display.size = Vector3(0.105,0.008,0.055)
+            _evidence_mesh(root, "RecorderDisplay", display, Vector3(-0.055,0.086,-0.025), glass)
+            for button_index in range(3):
+                var key := CylinderMesh.new()
+                key.top_radius = 0.014
+                key.bottom_radius = 0.014
+                key.height = 0.012
+                key.radial_segments = 8
+                _evidence_mesh(root, "RecorderKey_%d" % button_index, key, Vector3(0.045 + button_index * 0.045,0.09,0.045), worn_metal)
+        2:
+            # Patient file with paper sheets, a dark clip and a small dried blood mark.
+            var folder := BoxMesh.new()
+            folder.size = Vector3(0.31,0.025,0.23)
+            _evidence_mesh(root, "PatientFolder", folder, Vector3(0,0.035,0), paper, Vector3(0,0.08,0))
+            var sheet := BoxMesh.new()
+            sheet.size = Vector3(0.25,0.009,0.18)
+            _evidence_mesh(root, "PatientSheet", sheet, Vector3(0.012,0.053,-0.005), faded_paper, Vector3(0,0.08,0))
+            var clip := BoxMesh.new()
+            clip.size = Vector3(0.07,0.018,0.025)
+            _evidence_mesh(root, "FolderClip", clip, Vector3(0,0.067,-0.09), dark_metal)
+            var stain := SphereMesh.new()
+            stain.radius = 0.025
+            stain.height = 0.008
+            _evidence_mesh(root, "DriedBloodMark", stain, Vector3(0.075,0.061,0.035), blood)
+        3:
+            # Damaged archival photograph in a thin, tarnished metal frame.
+            var photo := BoxMesh.new()
+            photo.size = Vector3(0.27,0.018,0.19)
+            _evidence_mesh(root, "SubjectPhotograph", photo, Vector3(0,0.035,0), faded_paper, Vector3(0,-0.1,0))
+            var frame := BoxMesh.new()
+            frame.size = Vector3(0.295,0.012,0.215)
+            _evidence_mesh(root, "PhotographFrame", frame, Vector3(0,0.024,0), worn_metal, Vector3(0,-0.1,0))
+        4:
+            # Heavy facility key on a split ring with a rectangular stamped tag.
+            var shaft := BoxMesh.new()
+            shaft.size = Vector3(0.22,0.022,0.035)
+            _evidence_mesh(root, "FacilityKeyShaft", shaft, Vector3(0.04,0.035,0), worn_metal, Vector3(0,0,0.08))
+            var bow := TorusMesh.new()
+            bow.inner_radius = 0.045
+            bow.outer_radius = 0.058
+            _evidence_mesh(root, "FacilityKeyBow", bow, Vector3(-0.105,0.045,0), dark_metal, Vector3(PI * 0.5,0,0))
+            var tag := BoxMesh.new()
+            tag.size = Vector3(0.11,0.018,0.07)
+            _evidence_mesh(root, "HeliosKeyTag", tag, Vector3(0.14,0.035,0.055), paper)
+        _:
+            var fallback := BoxMesh.new()
+            fallback.size = Vector3(0.16,0.035,0.12)
+            _evidence_mesh(root, "EvidenceObject", fallback, Vector3(0,0.035,0), paper)
 func _spawn_pickup(pos: Vector3, label: String) -> void:
     var root := Node3D.new()
     root.name = "Pickup_" + label
