@@ -228,7 +228,8 @@ func _make_weathered_brick_material(base_color: Color) -> StandardMaterial3D:
             image.set_pixel(x, y, pixel)
     # Godot 4.3 Image has no bump_map() method. Build a tangent-space
     # normal map from the brick/mortar height contrast using finite differences.
-    var normal_image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+    # Godot 4.3-compatible tangent-space normal map; avoid Image.bump_map(), which is unavailable.
+var normal_image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
     var height_scale: float = 2.4
     for normal_y in range(256):
         var sample_y0: int = maxi(normal_y - 1, 0)
