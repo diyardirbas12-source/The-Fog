@@ -226,8 +226,31 @@ func _make_weathered_brick_material(base_color: Color) -> StandardMaterial3D:
                 1.0
             )
             image.set_pixel(x, y, pixel)
-    var normal_image := image.duplicate()
-    normal_image.bump_map(1.6)
+    # Godot 4.3 Image has no bump_map() method. Build a tangent-space
+    # normal map from the brick/mortar height contrast using finite differences.
+    var normal_image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+    var height_scale: float = 2.4
+    for normal_y in range(256):
+        var sample_y0: int = maxi(normal_y - 1, 0)
+        var sample_y1: int = mini(normal_y + 1, 255)
+        for normal_x in range(256):
+            var sample_x0: int = maxi(normal_x - 1, 0)
+            var sample_x1: int = mini(normal_x + 1, 255)
+            var left_height: float = image.get_pixel(sample_x0, normal_y).get_luminance()
+            var right_height: float = image.get_pixel(sample_x1, normal_y).get_luminance()
+            var up_height: float = image.get_pixel(normal_x, sample_y0).get_luminance()
+            var down_height: float = image.get_pixel(normal_x, sample_y1).get_luminance()
+            var normal_vector := Vector3(
+                -(right_height - left_height) * height_scale,
+                -(down_height - up_height) * height_scale,
+                1.0
+            ).normalized()
+            normal_image.set_pixel(normal_x, normal_y, Color(
+                normal_vector.x * 0.5 + 0.5,
+                normal_vector.y * 0.5 + 0.5,
+                normal_vector.z * 0.5 + 0.5,
+                1.0
+            ))
     var material := StandardMaterial3D.new()
     material.albedo_texture = ImageTexture.create_from_image(image)
     material.normal_enabled = true
