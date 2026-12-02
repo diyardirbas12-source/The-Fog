@@ -70,6 +70,7 @@ var imported_house_count := 0
 var imported_tree_count := 0
 var imported_model_mesh_count := 0
 var mesh_triangle_cache: Dictionary = {}
+var weathered_brick_texture: Texture2D
 var chapter_started := false
 var evidence_log: Array[String] = []
 var touch_buttons: Dictionary = {}
@@ -194,6 +195,39 @@ func _box(parent: Node, name: String, pos: Vector3, size: Vector3, color: Color,
         parent.add_child(body)
     return mesh_instance
 
+func _make_weathered_brick_material(base_color: Color) -> StandardMaterial3D:
+    if weathered_brick_texture == null:
+        # Deterministic running-bond brick atlas: real mortar joints and subtle
+        # per-brick/pixel variation replace the flat single-colour block faces.
+        var image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+        var rng := RandomNumberGenerator.new()
+        rng.seed = 481516
+        for y in range(256):
+            var row := int(y / 32)
+            var row_y := y % 32
+            for x in range(256):
+                var shifted_x := (x + (32 if row % 2 == 1 else 0)) % 64
+                var mortar := row_y < 3 or shifted_x < 3
+                var variation := rng.randf_range(0.88, 1.10)
+                var grain := rng.randf_range(-0.018, 0.018)
+                var factor := 0.40 if mortar else variation
+                var pixel := Color(
+                    clampf(base_color.r * factor + grain, 0.0, 1.0),
+                    clampf(base_color.g * factor + grain, 0.0, 1.0),
+                    clampf(base_color.b * factor + grain, 0.0, 1.0),
+                    1.0
+                )
+                image.set_pixel(x, y, pixel)
+        weathered_brick_texture = ImageTexture.create_from_image(image)
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(1.0, 1.0, 1.0)
+    material.albedo_texture = weathered_brick_texture
+    material.roughness = 0.96
+    material.metallic = 0.0
+    material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+    material.uv1_scale = Vector3(8.0, 8.0, 8.0)
+    return material
+
 func _build_world() -> void:
     var ground := _box(self,"Wet asphalt",Vector3(0,-0.25,0),Vector3(180,0.5,180),Color(0.075,0.085,0.09),true)
     ground.material_override = _material(Color(0.075,0.085,0.09),0.38,0.12)
@@ -244,7 +278,7 @@ func _make_urban_block(pos: Vector3, side: float, index: int, wall_color: Color)
     var front := -side
     var body := _box(self, "UrbanBrickBlock_%s_%02d" % [str(int(side)), index],
         pos + Vector3(0.0, height * 0.5, 0.0), Vector3(16.0, height, 18.0), wall_color, true)
-    body.material_override = _material(wall_color, 0.96, 0.0)
+    body.material_override = _make_weathered_brick_material(wall_color)
     var facade_x := pos.x + front * 8.08
     var stone := _material(Color(0.31,0.30,0.27),0.91)
     var dark_glass := _material(Color(0.018,0.031,0.038),0.20,0.28)
