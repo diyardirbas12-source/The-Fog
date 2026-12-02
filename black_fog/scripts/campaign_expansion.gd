@@ -660,9 +660,25 @@ func _build_ui() -> void:
 func _activate_nearest() -> void:
     if nearest_interaction.is_empty() or not is_instance_valid(player) or not is_instance_valid(game):
         return
-    if not nearest_interaction.has("action"):
+    if not is_instance_valid(interaction_button) or not interaction_button.visible:
         return
-    var action := str(nearest_interaction.get("action", ""))
+    var item_position: Variant = nearest_interaction.get("position")
+    var action_value: Variant = nearest_interaction.get("action")
+    if not item_position is Vector3 or not action_value is String:
+        nearest_interaction.clear()
+        interaction_button.visible = false
+        return
+    # Re-check distance at click time so a stale prompt cannot activate an
+    # interaction after the player has moved away.
+    if player.global_position.distance_to(item_position) > 3.4:
+        nearest_interaction.clear()
+        interaction_button.visible = false
+        return
+    var action := str(action_value).strip_edges()
+    if action.is_empty():
+        nearest_interaction.clear()
+        interaction_button.visible = false
+        return
     if not _is_available(action):
         _message("هذا المسار مغلق. أكمل التحقيق السابق أولاً.")
         return
