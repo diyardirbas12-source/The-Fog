@@ -6,7 +6,7 @@ const WALK_SPEED := 3.2
 const RUN_SPEED := 5.0
 # The exterior ground plane is 180 m wide; keep the player inside its safe 84 m radius.
 # Campaign interiors use separate room coordinates and bypass this exterior clamp.
-const MAP_LIMIT := 84.0
+const MAP_LIMIT := 164.0
 const CLUE_TOTAL := 5
 const SAVE_PATH := "user://black_fog_save.cfg"
 
@@ -272,18 +272,18 @@ func _make_weathered_brick_material(base_color: Color) -> StandardMaterial3D:
     return material
 
 func _build_world() -> void:
-    var ground := _box(self,"Wet asphalt",Vector3(0,-0.25,0),Vector3(180,0.5,180),Color(0.075,0.085,0.09),true)
+    var ground := _box(self,"Wet asphalt",Vector3(0,-0.25,0),Vector3(340,0.5,340),Color(0.075,0.085,0.09),true)
     ground.material_override = _material(Color(0.075,0.085,0.09),0.38,0.12)
-    _box(self,"Main road",Vector3(0,0.015,0),Vector3(7,0.08,170),Color(0.12,0.13,0.14))
-    _box(self,"Cross street",Vector3(0,0.025,-18),Vector3(112,0.08,6),Color(0.11,0.12,0.13))
-    _box(self,"Hospital approach",Vector3(38,0.03,20),Vector3(5,0.08,70),Color(0.10,0.11,0.12))
+    _box(self,"Main road",Vector3(0,0.015,0),Vector3(7,0.08,330),Color(0.12,0.13,0.14))
+    _box(self,"Cross street",Vector3(0,0.025,-18),Vector3(220,0.08,6),Color(0.11,0.12,0.13))
+    _box(self,"Hospital approach",Vector3(38,0.03,20),Vector3(5,0.08,110),Color(0.10,0.11,0.12))
     # Dense abandoned urban street: continuous brick/concrete blocks replace sparse village houses.
     _make_urban_street_blocks()
     for side in [-1.0, 1.0]:
-        _box(self, "Raised sidewalk", Vector3(side * 5.0, 0.10, 0.0), Vector3(3.0, 0.20, 170.0), Color(0.22,0.22,0.21))
-        _box(self, "Stone curb", Vector3(side * 3.62, 0.11, 0.0), Vector3(0.22, 0.22, 170.0), Color(0.31,0.30,0.27))
-    _box(self, "Cross street sidewalk north", Vector3(0,0.10,-21.7), Vector3(112,0.20,2.4), Color(0.22,0.22,0.21))
-    _box(self, "Cross street sidewalk south", Vector3(0,0.10,-14.3), Vector3(112,0.20,2.4), Color(0.22,0.22,0.21))
+        _box(self, "Raised sidewalk", Vector3(side * 5.0, 0.10, 0.0), Vector3(3.0, 0.20, 330.0), Color(0.22,0.22,0.21))
+        _box(self, "Stone curb", Vector3(side * 3.62, 0.11, 0.0), Vector3(0.22, 0.22, 330.0), Color(0.31,0.30,0.27))
+    _box(self, "Cross street sidewalk north", Vector3(0,0.10,-21.7), Vector3(220,0.20,2.4), Color(0.22,0.22,0.21))
+    _box(self, "Cross street sidewalk south", Vector3(0,0.10,-14.3), Vector3(220,0.20,2.4), Color(0.22,0.22,0.21))
     # A recognizable police station and the distant Helios hospital.
     _make_landmark(Vector3(-2,0,-39),Vector3(18,7,13),Color(0.19,0.22,0.25),"مركز الشرطة")
     _make_landmark(Vector3(38,0,48),Vector3(23,11,19),Color(0.22,0.24,0.26),"مستشفى سانت ماري")
@@ -292,10 +292,10 @@ func _build_world() -> void:
     _place_polyhaven_facade("res://assets/modular_urban_apartments_facade.glb",Vector3(-2,0,-58),0.58)
     _place_polyhaven_facade("res://assets/modular_factory_facade.glb",Vector3(38,0,69),0.62)
     # Keep a consistent mobile-friendly foliage budget in editor, CI and Android builds.
-    var tree_budget := 42
+    var tree_budget := 64
     for i in range(tree_budget):
-        var x := float((i*71)%166)-83.0
-        var z := float((i*43)%166)-83.0
+        var x := float((i*137)%316)-158.0
+        var z := float((i*193)%316)-158.0
         if absf(x)>24.0 or absf(z)>27.0:
             _make_tree(Vector3(x,0,z),0.8+float(i%5)*0.12)
     for p in [Vector3(-8,0,-13),Vector3(9,0,-27),Vector3(-8,0,20),Vector3(33,0,8),Vector3(39,0,35)]:
@@ -303,7 +303,7 @@ func _build_world() -> void:
     print("ASSET AUDIT: houses=",imported_house_count," trees=",imported_tree_count," mesh_instances=",imported_model_mesh_count)
 
 func _make_urban_street_blocks() -> void:
-    var positions := [-72.0, -48.0, -23.0, 3.0, 29.0, 55.0, 79.0]
+    var positions := [-140.0, -112.0, -84.0, -56.0, -28.0, 0.0, 28.0, 56.0, 84.0, 112.0, 140.0]
     var brick_colors := [
         Color(0.24,0.19,0.16), Color(0.29,0.27,0.24), Color(0.20,0.22,0.23),
         Color(0.26,0.22,0.19), Color(0.31,0.29,0.25), Color(0.19,0.20,0.21),
@@ -312,9 +312,9 @@ func _make_urban_street_blocks() -> void:
     for side in [-1.0, 1.0]:
         for i in range(positions.size()):
             # Leave the police-station frontage and the central junction readable.
-            if side < 0.0 and i == 2:
+            if side < 0.0 and i == 4:
                 continue
-            _make_urban_block(Vector3(side * 16.0, 0.0, positions[i]), side, i, brick_colors[i])
+            _make_urban_block(Vector3(side * 16.0, 0.0, positions[i]), side, i, brick_colors[i % brick_colors.size()])
 
 func _make_urban_block(pos: Vector3, side: float, index: int, wall_color: Color) -> void:
     var height := 13.2 + float(index % 3) * 1.4
@@ -360,20 +360,9 @@ func _make_urban_block(pos: Vector3, side: float, index: int, wall_color: Color)
             upper_horizontal.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.20,y+0.88,z)))
             upper_vertical.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.20,y,z-0.94)))
             upper_vertical.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.20,y,z+0.94)))
-            # Sparse warm interior light breaks the uniform black-window pattern.
-            if (index * 3 + col * 5 + floor * 7) % 7 == 0:
-                lit_windows.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.17,y,z)))
             if (index + col + floor) % 4 == 0:
                 broken_boards.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.30,y,z)))
     _add_box_multimesh("UpperWindowGlass",Vector3(0.10,1.62,1.72),dark_glass,upper_glass)
-    if not lit_windows.is_empty():
-        var warm_window := StandardMaterial3D.new()
-        warm_window.albedo_color = Color(0.48,0.25,0.095)
-        warm_window.roughness = 0.34
-        warm_window.emission_enabled = true
-        warm_window.emission = Color(0.92,0.48,0.19)
-        warm_window.emission_energy_multiplier = 0.42
-        _add_box_multimesh("ScatteredWarmInteriorWindows",Vector3(0.035,1.30,1.40),warm_window,lit_windows)
     _add_box_multimesh("UpperWindowSillsAndLintels",Vector3(0.25,0.12,2.02),stone,upper_horizontal)
     _add_box_multimesh("UpperWindowJambs",Vector3(0.25,1.82,0.12),stone,upper_vertical)
     if not broken_boards.is_empty():
