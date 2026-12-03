@@ -218,7 +218,8 @@ jobs:
           python3 -m py_compile black_fog/scripts/generate_lead_props.py black_fog/scripts/generate_modern_horror_assets.py black_fog/scripts/enhance_character_pbr.py black_fog/scripts/embed_glb_occlusion.py
           blender --background --python-expr "import numpy; print('BLENDER NUMPY READY:', numpy.__version__)"
           blender --background --python black_fog/scripts/generate_lead_props.py
-          blender --background --python black_fog/scripts/generate_modern_horror_assets.py
+          blender --background --python black_fog/scripts/generate_modern_horror_assets.py 2>&1 | tee modern-horror-generation.log
+          grep -q "MODERN HORROR PACK COMPLETE: buildings=10 interior_props=32" modern-horror-generation.log || { echo "Modern horror asset generation did not complete successfully."; exit 1; }
           mapfile -t modern_glbs < <(find black_fog/assets/buildings black_fog/assets/interiors -type f -name '*.glb' -print)
           python3 black_fog/scripts/embed_glb_occlusion.py black_fog/assets/_generated_pbr "${modern_glbs[@]}"
           blender --background --python black_fog/scripts/enhance_character_pbr.py
