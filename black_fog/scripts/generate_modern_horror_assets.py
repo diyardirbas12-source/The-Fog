@@ -126,8 +126,8 @@ def apply_external_pbr(material, folder):
     color=bpy.data.images.load(color_path,check_existing=True)
     normal=bpy.data.images.load(normal_path,check_existing=True)
     rough=bpy.data.images.load(rough_path,check_existing=True)
-    normal.colorspace_settings.name="Non-Color"
-    rough.colorspace_settings.name="Non-Color"
+    normal.colorspace_settings.name="Linear"
+    rough.colorspace_settings.name="Linear"
     color_node=nodes.new("ShaderNodeTexImage"); color_node.image=color; color_node.label="CC0 Concrete 049 Albedo"
     rough_node=nodes.new("ShaderNodeTexImage"); rough_node.image=rough; rough_node.label="CC0 Concrete 049 Roughness"
     normal_node=nodes.new("ShaderNodeTexImage"); normal_node.image=normal; normal_node.label="CC0 Concrete 049 OpenGL Normal"
