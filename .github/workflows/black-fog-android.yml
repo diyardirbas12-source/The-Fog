@@ -239,6 +239,17 @@ jobs:
           import pathlib, struct, sys
           expected = [(pathlib.Path("black_fog/assets/buildings"), int(sys.argv[1]), 10),
                       (pathlib.Path("black_fog/assets/interiors"), int(sys.argv[2]), 32)]
+          required_buildings = {
+              "apartment_block.glb", "medical_clinic.glb", "administrative_office.glb",
+              "police_station_annex.glb", "metro_station_concourse.glb", "motel_building.glb",
+              "research_laboratory.glb", "industrial_warehouse.glb", "hospital_wing.glb",
+              "residential_tower_lobby.glb",
+          }
+          actual_buildings = {path.name for path in pathlib.Path("black_fog/assets/buildings").glob("*.glb")}
+          missing_buildings = sorted(required_buildings - actual_buildings)
+          if missing_buildings:
+              raise SystemExit("MANDATORY AUTHORED BUILDINGS MISSING: " + ", ".join(missing_buildings))
+          print("MANDATORY BUILDING MANIFEST AUDIT: all 10 authored PBR GLBs present")
           for root, actual, minimum in expected:
               files = sorted(root.glob("*.glb"))
               print(f"ASSET DIRECTORY AUDIT: {root} count={len(files)} expected_min={minimum}")
