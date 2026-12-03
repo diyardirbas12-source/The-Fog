@@ -340,7 +340,7 @@ func _populate_city_districts() -> void:
             var width := 15.0 + float(int(absf(x + z)) % 3) * 2.0
             var depth := 15.0 + float(int(absf(x * 2.0 - z)) % 3) * 2.0
             var floors := 7.5 + float(count % 4) * 1.15
-            _make_landmark(Vector3(x,0,z),Vector3(width,floors,depth),palette[variation],"مبنى سكني مهجور")
+            _make_district_building(Vector3(x,0,z),Vector3(width,floors,depth),palette[variation],count)
             count += 1
     # Open civic squares and a derelict industrial yard give the districts distinct breathing space.
     for plaza in [Vector3(-120,0,24),Vector3(120,0,24),Vector3(-120,0,-120),Vector3(120,0,-120)]:
@@ -350,6 +350,114 @@ func _populate_city_districts() -> void:
     _make_landmark(Vector3(-168,0,120),Vector3(26,9,24),Color(0.16,0.18,0.19),"مستودع صناعي")
     _make_landmark(Vector3(168,0,120),Vector3(24,8,22),Color(0.22,0.20,0.18),"مبنى البلدية القديم")
     print("CITY DISTRICT AUDIT: procedural buildings=",count+2," plazas=4 industrial/civic landmarks=2")
+
+
+func _make_district_building(pos: Vector3, size: Vector3, wall_color: Color, seed: int) -> void:
+    # Multi-use European block with varied masonry, recessed windows, balconies and roof clutter.
+    var root := Node3D.new()
+    root.name = "DistrictBuilding_%02d" % seed
+    root.position = pos
+    add_child(root)
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 91000 + seed * 7919
+    var wall := _material(wall_color,0.96)
+    var stone := _material(wall_color.darkened(0.30),0.94)
+    var iron := _material(Color(0.055,0.065,0.072),0.78,0.42)
+    var glass := StandardMaterial3D.new()
+    glass.albedo_color = Color(0.012,0.026,0.034)
+    glass.roughness = 0.24
+    glass.metallic = 0.18
+    var warm := StandardMaterial3D.new()
+    warm.albedo_color = Color(0.28,0.19,0.095)
+    warm.emission_enabled = true
+    warm.emission = Color(0.42,0.22,0.075)
+    warm.emission_energy_multiplier = 0.28
+    warm.roughness = 0.34
+    var hx := size.x * 0.5
+    var hz := size.z * 0.5
+    var floors := maxi(3,int(round(size.y / 2.8)))
+    var fh := size.y / float(floors)
+    _box(root,"Stone foundation",Vector3(0,0.42,0),Vector3(size.x+0.5,0.84,size.z+0.5),stone.albedo_color,true)
+    var shell := _box(root,"Weathered brick shell",Vector3(0,size.y*0.5,0),Vector3(size.x,size.y,size.z),wall_color,true)
+    shell.material_override = _make_weathered_brick_material(wall_color)
+    _box(root,"Roof parapet",Vector3(0,size.y+0.38,0),Vector3(size.x+0.55,0.72,size.z+0.55),stone.albedo_color,true)
+    _box(root,"Front cornice",Vector3(0,size.y-0.18,-hz-0.10),Vector3(size.x+0.35,0.24,0.22),stone.albedo_color)
+    _box(root,"Ground floor fascia",Vector3(0,3.05,-hz-0.12),Vector3(size.x+0.25,0.22,0.24),iron.albedo_color)
+    var windows: Array[Transform3D] = []
+    var surrounds: Array[Transform3D] = []
+    var sills: Array[Transform3D] = []
+    var warm_windows: Array[Transform3D] = []
+    var side_windows: Array[Transform3D] = []
+    var balconies: Array[Transform3D] = []
+    var balcony_rails: Array[Transform3D] = []
+    var balcony_posts: Array[Transform3D] = []
+    var columns := maxi(2,int(floor(size.x / 4.2)))
+    for floor_index in range(1,floors):
+        var y := 1.55 + float(floor_index)*fh
+        for column in range(columns):
+            var x := -hx + (float(column)+0.5)*size.x/float(columns)
+            var p := Vector3(x,y,-hz-0.075)
+            windows.append(Transform3D(Basis.IDENTITY,p))
+            surrounds.append(Transform3D(Basis.IDENTITY,p+Vector3(0,0,-0.10)))
+            sills.append(Transform3D(Basis.IDENTITY,p+Vector3(0,-0.83,-0.15)))
+            if (seed + floor_index*3 + column) % 9 == 0:
+                warm_windows.append(Transform3D(Basis.IDENTITY,p+Vector3(0,0,-0.13)))
+            if seed % 3 == 0 and column % 2 == 0:
+                balconies.append(Transform3D(Basis.IDENTITY,Vector3(x,y-0.98,-hz-0.78)))
+                balcony_rails.append(Transform3D(Basis.IDENTITY,Vector3(x,y-0.35,-hz-1.10)))
+                for post in range(3):
+                    balcony_posts.append(Transform3D(Basis.IDENTITY,Vector3(x-0.72+float(post)*0.72,y-0.62,-hz-1.10)))
+        for side in [-1.0,1.0]:
+            for side_index in range(2):
+                var z := -hz + (float(side_index)+0.5)*size.z*0.5
+                side_windows.append(Transform3D(Basis.IDENTITY,Vector3(side*(hx+0.075),y,z)))
+    _add_district_multimesh(root,"Recessed facade glazing",Vector3(1.42,1.55,0.12),glass,windows)
+    _add_district_multimesh(root,"Stone window surrounds",Vector3(1.66,1.78,0.10),stone,surrounds)
+    _add_district_multimesh(root,"Projecting stone sills",Vector3(1.82,0.13,0.30),stone,sills)
+    _add_district_multimesh(root,"Side elevation windows",Vector3(0.12,1.45,1.48),glass,side_windows)
+    _add_district_multimesh(root,"Warm occupied windows",Vector3(1.30,1.42,0.13),warm,warm_windows)
+    _add_district_multimesh(root,"Concrete balcony slabs",Vector3(2.0,0.14,0.82),stone,balconies)
+    _add_district_multimesh(root,"Iron balcony rails",Vector3(1.95,0.10,0.10),iron,balcony_rails)
+    _add_district_multimesh(root,"Balcony railing posts",Vector3(0.075,0.72,0.075),iron,balcony_posts)
+    var shop_glass: Array[Transform3D] = []
+    var shutters: Array[Transform3D] = []
+    for column in range(columns):
+        var x := -hx + (float(column)+0.5)*size.x/float(columns)
+        var p := Transform3D(Basis.IDENTITY,Vector3(x,1.65,-hz-0.09))
+        if (seed+column) % 4 == 0:
+            shutters.append(p)
+        else:
+            shop_glass.append(p)
+    _add_district_multimesh(root,"Abandoned shopfronts",Vector3(size.x/float(columns)*0.72,2.25,0.14),glass,shop_glass)
+    _add_district_multimesh(root,"Corroded roller shutters",Vector3(size.x/float(columns)*0.72,2.1,0.12),iron,shutters)
+    var roof_units: Array[Transform3D] = []
+    var chimneys: Array[Transform3D] = []
+    for roof_index in range(1+seed%3):
+        var rx := rng.randf_range(-hx*0.68,hx*0.68)
+        var rz := rng.randf_range(-hz*0.55,hz*0.55)
+        roof_units.append(Transform3D(Basis.IDENTITY,Vector3(rx,size.y+0.95,rz)))
+        if roof_index % 2 == 0:
+            chimneys.append(Transform3D(Basis.IDENTITY,Vector3(rx+1.4,size.y+1.35,rz-1.0)))
+    _add_district_multimesh(root,"Rooftop ventilation",Vector3(1.45,0.9,1.15),iron,roof_units)
+    _add_district_multimesh(root,"Old masonry chimneys",Vector3(0.72,1.8,0.72),stone,chimneys)
+    print("DISTRICT ARCHITECTURE AUDIT: ",root.name," floors=",floors," windows=",windows.size()," balconies=",balconies.size()," roof_units=",roof_units.size())
+
+func _add_district_multimesh(parent: Node3D, node_name: String, dimensions: Vector3, material: Material, transforms: Array[Transform3D]) -> void:
+    if transforms.is_empty():
+        return
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    var mm := MultiMesh.new()
+    mm.transform_format = MultiMesh.TRANSFORM_3D
+    mm.mesh = mesh
+    mm.instance_count = transforms.size()
+    for i in range(transforms.size()):
+        mm.set_instance_transform(i,transforms[i])
+    var instance := MultiMeshInstance3D.new()
+    instance.name = node_name
+    instance.multimesh = mm
+    instance.material_override = material
+    parent.add_child(instance)
 
 func _make_urban_street_blocks() -> void:
     var positions := [-140.0, -112.0, -84.0, -56.0, -28.0, 0.0, 28.0, 56.0, 84.0, 112.0, 140.0]
