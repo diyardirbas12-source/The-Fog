@@ -483,7 +483,7 @@ func _make_urban_block(pos: Vector3, side: float, index: int, wall_color: Color)
     lit_glass.emission_enabled = true
     lit_glass.emission = Color(0.62, 0.34, 0.12)
     lit_glass.emission_energy_multiplier = 0.32
-    var lit_windows: Array[Transform3D] = []
+
     for floor_index in range(3):
         for col in range(3):
             if (index * 7 + floor_index * 3 + col) % 8 == 0:
