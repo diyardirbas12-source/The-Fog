@@ -350,6 +350,7 @@ func _make_urban_block(pos: Vector3, side: float, index: int, wall_color: Color)
     var upper_horizontal: Array[Transform3D] = []
     var upper_vertical: Array[Transform3D] = []
     var broken_boards: Array[Transform3D] = []
+    var lit_windows: Array[Transform3D] = []
     for floor in range(3):
         var y := 4.55 + float(floor)*3.25
         for col in range(3):
@@ -359,9 +360,20 @@ func _make_urban_block(pos: Vector3, side: float, index: int, wall_color: Color)
             upper_horizontal.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.20,y+0.88,z)))
             upper_vertical.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.20,y,z-0.94)))
             upper_vertical.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.20,y,z+0.94)))
+            # Sparse warm interior light breaks the uniform black-window pattern.
+            if (index * 3 + col * 5 + floor * 7) % 7 == 0:
+                lit_windows.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.17,y,z)))
             if (index + col + floor) % 4 == 0:
                 broken_boards.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.30,y,z)))
     _add_box_multimesh("UpperWindowGlass",Vector3(0.10,1.62,1.72),dark_glass,upper_glass)
+    if not lit_windows.is_empty():
+        var warm_window := StandardMaterial3D.new()
+        warm_window.albedo_color = Color(0.48,0.25,0.095)
+        warm_window.roughness = 0.34
+        warm_window.emission_enabled = true
+        warm_window.emission = Color(0.92,0.48,0.19)
+        warm_window.emission_energy_multiplier = 0.42
+        _add_box_multimesh("ScatteredWarmInteriorWindows",Vector3(0.035,1.30,1.40),warm_window,lit_windows)
     _add_box_multimesh("UpperWindowSillsAndLintels",Vector3(0.25,0.12,2.02),stone,upper_horizontal)
     _add_box_multimesh("UpperWindowJambs",Vector3(0.25,1.82,0.12),stone,upper_vertical)
     if not broken_boards.is_empty():
