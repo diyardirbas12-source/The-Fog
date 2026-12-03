@@ -307,8 +307,6 @@ func _build_city_grid() -> void:
     # Six secondary avenues in each direction turn the old single corridor into a navigable grid.
     var avenue_lines: Array[float] = [-144.0, -96.0, -48.0, 48.0, 96.0, 144.0]
     var asphalt := _material(Color(0.085,0.095,0.105),0.72,0.015)
-    var sidewalk := _material(Color(0.19,0.19,0.18),0.94)
-    var curb := _material(Color(0.29,0.28,0.25),0.88)
     for x in avenue_lines:
         var road := _box(self,"NorthSouth Avenue",Vector3(x,0.012,0),Vector3(6.5,0.075,410),Color(0.085,0.095,0.105))
         road.material_override = asphalt
