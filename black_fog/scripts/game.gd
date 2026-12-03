@@ -164,8 +164,9 @@ func _build_environment() -> void:
     var moon := DirectionalLight3D.new()
     moon.rotation_degrees = Vector3(-48,-28,0)
     moon.light_color = Color(0.63,0.72,0.82)
-    moon.light_energy = 0.38 if OS.has_feature("mobile") else 0.46
-    moon.shadow_enabled = not OS.has_feature("mobile")
+    moon.light_energy = 0.46 if OS.has_feature("mobile") else 0.54
+    # Keep one restrained moon key light with real cast shadows on both renderers.
+    moon.shadow_enabled = true
     add_child(moon)
 
 func _material(color: Color, roughness := 0.92, metallic := 0.0) -> StandardMaterial3D:
@@ -229,7 +230,8 @@ func _make_weathered_brick_material(base_color: Color) -> StandardMaterial3D:
     # Godot 4.3 Image has no bump_map() method. Build a tangent-space
     # normal map from the brick/mortar height contrast using finite differences.
     # Godot 4.3-compatible tangent-space normal map; avoid Image.bump_map(), which is unavailable.
-var normal_image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+    var normal_image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+    var roughness_image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
     var height_scale: float = 2.4
     for normal_y in range(256):
         var sample_y0: int = maxi(normal_y - 1, 0)
@@ -252,12 +254,17 @@ var normal_image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
                 normal_vector.z * 0.5 + 0.5,
                 1.0
             ))
+            var surface_luminance: float = image.get_pixel(normal_x, normal_y).get_luminance()
+            var roughness_value: float = 0.94 if surface_luminance < 0.16 else 0.78
+            roughness_value += rng.randf_range(-0.025, 0.025)
+            roughness_image.set_pixel(normal_x, normal_y, Color(roughness_value, roughness_value, roughness_value, 1.0))
     var material := StandardMaterial3D.new()
     material.albedo_texture = ImageTexture.create_from_image(image)
     material.normal_enabled = true
     material.normal_texture = ImageTexture.create_from_image(normal_image)
     material.normal_scale = 0.22
-    material.roughness = 0.96
+    material.roughness_texture = ImageTexture.create_from_image(roughness_image)
+    material.roughness = 0.88
     material.metallic = 0.0
     material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     material.uv1_scale = Vector3(8.0, 8.0, 8.0)
