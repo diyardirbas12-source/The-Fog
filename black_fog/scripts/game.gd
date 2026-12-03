@@ -375,7 +375,7 @@ func _place_authored_district_building(pos: Vector3, size: Vector3, wall_color: 
         if packed != null:
             var root := packed.instantiate() as Node3D
             if root != null:
-                root.name = "AuthoredDistrict_" + str(spec[0]).trim_suffix(".glb") + "_%02d" % seed
+                root.name = "AuthoredDistrict_%s_%02d" % [str(spec[0]).trim_suffix(".glb"),seed]
                 var scale_x := size.x / float(spec[1])
                 var scale_z := size.z / float(spec[2])
                 var scale_value := minf(scale_x,scale_z)
@@ -388,7 +388,7 @@ func _place_authored_district_building(pos: Vector3, size: Vector3, wall_color: 
                 collision_body.name = "BuildingExteriorCollision"
                 var collision := CollisionShape3D.new()
                 var shape := BoxShape3D.new()
-                shape.size = Vector3(float(spec[1])*scale_value,float(spec[3])*3.25*scale_value,float(spec[2])*scale_value)
+                shape.size = Vector3(float(spec[1]),float(spec[3])*3.25,float(spec[2]))
                 collision.shape = shape
                 collision.position.y = shape.size.y * 0.5
                 collision_body.add_child(collision)
@@ -406,7 +406,6 @@ func _make_district_building(pos: Vector3, size: Vector3, wall_color: Color, see
     add_child(root)
     var rng := RandomNumberGenerator.new()
     rng.seed = 91000 + seed * 7919
-    var wall := _material(wall_color,0.96)
     var stone := _material(wall_color.darkened(0.30),0.94)
     var iron := _material(Color(0.055,0.065,0.072),0.78,0.42)
     var glass := StandardMaterial3D.new()
