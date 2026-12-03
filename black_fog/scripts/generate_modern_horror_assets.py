@@ -110,6 +110,37 @@ CERAMIC=pbr("Sanitary ceramic",(.55,.56,.52),.28,.02,101)
 RUST=pbr("Flaking rust",(.24,.09,.035),.88,.28,111)
 LIGHT=pbr("Dead fluorescent housing",(.65,.62,.48),.45,.12,121)
 
+def apply_external_pbr(material, folder):
+    """Use downloaded CC0 texture maps for real surface detail, not generated noise alone."""
+    color_path=os.path.join(folder,"color.jpg")
+    normal_path=os.path.join(folder,"normal_gl.jpg")
+    rough_path=os.path.join(folder,"roughness.jpg")
+    if not all(os.path.isfile(path) for path in (color_path,normal_path,rough_path)):
+        raise RuntimeError("Required external PBR texture set missing: "+folder)
+    nodes=material.node_tree.nodes
+    links=material.node_tree.links
+    bs=nodes.get("Principled BSDF")
+    for socket in (bs.inputs["Base Color"],bs.inputs["Roughness"],bs.inputs["Normal"]):
+        for link in list(socket.links):
+            links.remove(link)
+    color=bpy.data.images.load(color_path,check_existing=True)
+    normal=bpy.data.images.load(normal_path,check_existing=True)
+    rough=bpy.data.images.load(rough_path,check_existing=True)
+    normal.colorspace_settings.name="Non-Color"
+    rough.colorspace_settings.name="Non-Color"
+    color_node=nodes.new("ShaderNodeTexImage"); color_node.image=color; color_node.label="CC0 Concrete 049 Albedo"
+    rough_node=nodes.new("ShaderNodeTexImage"); rough_node.image=rough; rough_node.label="CC0 Concrete 049 Roughness"
+    normal_node=nodes.new("ShaderNodeTexImage"); normal_node.image=normal; normal_node.label="CC0 Concrete 049 OpenGL Normal"
+    normal_map=nodes.new("ShaderNodeNormalMap")
+    normal_map.space="TANGENT"
+    links.new(color_node.outputs["Color"],bs.inputs["Base Color"])
+    links.new(rough_node.outputs["Color"],bs.inputs["Roughness"])
+    links.new(normal_node.outputs["Color"],normal_map.inputs["Color"])
+    links.new(normal_map.outputs["Normal"],bs.inputs["Normal"])
+    print("EXTERNAL CC0 PBR TEXTURES APPLIED:",material.name,folder)
+
+apply_external_pbr(CONCRETE,os.path.join(OUT,"pbr","concrete"))
+
 def cube(name, loc, dims, material, bevel=.025):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
     o=bpy.context.object; o.name=name; o.dimensions=dims
@@ -240,6 +271,40 @@ def building(kind, label, width=14, depth=10, floors=1, layout="rooms"):
             wall_segment("FacadeEndA",xx,-halfd/2,z+floor_h/2,wall,depth/2-1.0,floor_h)
             wall_segment("FacadeEndB",xx,halfd/2,z+floor_h/2,wall,depth/2-1.0,floor_h)
             door_frame("SideExit",xx+side*wall*.55,0,z,1.25,2.2,.18)
+        # Exterior architectural detailing: balconies, steel rails, AC units,
+        # rainwater downpipes, rooftop machinery and fire escapes.
+        if kind in ("apartment","motel","residential_tower_lobby","medical_clinic","administrative_office"):
+            for side in (-1,1):
+                for level in range(floors):
+                    z=level*floor_h
+                    for column_x in (-width*.28,width*.28):
+                        cube("ProjectingConcreteBalcony",(column_x,side*(halfd+.52),z+1.38),(2.15,1.05,.16),DARKCONC,.025)
+                        cube("BalconyFrontSteelRail",(column_x,side*(halfd+1.02),z+1.98),(2.15,.055,.075),METAL,.012)
+                        for post_x in (-.98,-.49,0,.49,.98):
+                            cube("BalconySteelBaluster",(column_x+post_x,side*(halfd+1.02),z+1.72),(.035,.035,.52),METAL,.006)
+                        cube("BalconySideRail",(column_x-1.05,side*(halfd+.52),z+1.72),(.055,1.0,.075),METAL,.012)
+                        cube("BalconySideRail",(column_x+1.05,side*(halfd+.52),z+1.72),(.055,1.0,.075),METAL,.012)
+                    if level>0 and level%2==0:
+                        for ac_x in (-width*.40,width*.40):
+                            cube("ExteriorAirConditioner",(ac_x,side*(halfd+.28),z+2.55),(.78,.48,.52),METAL,.045)
+                            cyl("ACFanHub",(ac_x,side*(halfd+.535),z+2.55),.13,.035,DARKCONC,(math.pi/2,0,0),20)
+        for side in (-1,1):
+            for corner_x in (-halfw+.22,halfw-.22):
+                cyl("RainwaterDownpipe",(corner_x,side*(halfd+.16),floors*floor_h*.5),.055,floors*floor_h,METAL,verts=16)
+                for bracket_level in range(floors):
+                    cube("DownpipeWallBracket",(corner_x,side*(halfd+.10),bracket_level*floor_h+.38),(.20,.10,.055),RUST,.008)
+        for roof_x in (-width*.30,0,width*.30):
+            cube("RoofMechanicalPlinth",(roof_x,0,floors*floor_h+.18),(1.35,1.0,.36),DARKCONC,.025)
+            cube("RoofVentilationHousing",(roof_x,0,floors*floor_h+.62),(1.0,.72,.58),METAL,.035)
+            for vent_side in (-1,1):
+                cube("VentilationLouvre",(roof_x,vent_side*.37,floors*floor_h+.62),(.72,.035,.30),RUST,.008)
+        if floors>1 and kind in ("apartment","administrative_office","police","lab"):
+            ladder_x=halfw+.16
+            for y in (-halfd*.35,halfd*.35):
+                cyl("FireEscapeVerticalRail",(ladder_x,y,floors*floor_h*.5),.035,floors*floor_h,METAL,verts=12)
+            for rung in range(floors*10):
+                z=.45+rung*.31
+                cube("FireEscapeRung",(ladder_x,0,z),(.08,depth*.72,.055),METAL,.008)
         # Interior central corridor with cross openings and partition walls.
         if layout in ("rooms","clinic","office","lab"):
             for yy in (-depth*.20, depth*.20):
