@@ -63,7 +63,6 @@ REQUIRED = {
     "road network": ["roads/graven_road_network.glb"],
     "vegetation": [
         "vegetation/norway_spruce.glb", "vegetation/spooky_tree.glb",
-        "vegetation/tree_small_02.glb",
     ],
 }
 CHARACTER_PATHS = set(REQUIRED["human characters"] + REQUIRED["animated creatures"])
