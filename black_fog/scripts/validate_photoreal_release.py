@@ -16,16 +16,15 @@ import sys
 
 ROOT = pathlib.Path("black_fog")
 ASSETS = ROOT / "assets"
-RUNTIME_SCRIPTS = [
-    ROOT / "Main.tscn",
-    ROOT / "scripts/game.gd",
-    ROOT / "scripts/environment_realism.gd",
-    ROOT / "scripts/campaign_expansion.gd",
-    ROOT / "scripts/horror_building_runtime.gd",
-]
+RUNTIME_SCRIPTS = [ROOT / "Main.tscn"] + sorted((ROOT / "scripts").rglob("*.gd"))
 FORBIDDEN_MESH = re.compile(
     r"\b(?:BoxMesh|SphereMesh|CylinderMesh|CapsuleMesh|PlaneMesh|PrismMesh|"
-    r"QuadMesh|TorusMesh|ArrayMesh|ImmediateMesh|SurfaceTool)\s*\.\s*new\s*\("
+    r"QuadMesh|TorusMesh|ArrayMesh|ImmediateMesh|SurfaceTool|CSGBox3D|"
+    r"CSGSphere3D|CSGCylinder3D|CSGTorus3D|CSGPolygon3D)\s*\.\s*new\s*\("
+)
+FORBIDDEN_TEXTURE = re.compile(
+    r"\b(?:Image\.create|ImageTexture\.create_from_image|NoiseTexture2D\.new|"
+    r"FastNoiseLite\.new)\s*\("
 )
 REQUIRED = {
     "human characters": [
@@ -107,6 +106,12 @@ def inspect_glb(path: pathlib.Path) -> dict:
         if "TEXCOORD_0" in prim.get("attributes", {})
     )
     pbr = [m for m in materials if "pbrMetallicRoughness" in m]
+    fully_textured = [
+        m for m in pbr
+        if m["pbrMetallicRoughness"].get("baseColorTexture")
+        and m["pbrMetallicRoughness"].get("metallicRoughnessTexture")
+        and m.get("normalTexture")
+    ]
     ao = [m for m in pbr if "occlusionTexture" in m]
     external = [
         image.get("uri", "") for image in images
@@ -116,13 +121,13 @@ def inspect_glb(path: pathlib.Path) -> dict:
         fail(f"{path}: missing mesh, UVs, PBR material or material bindings")
     if not images or not textures or external:
         fail(f"{path}: textures must be embedded; external image URI found or textures missing")
-    if len(ao) != len(pbr):
-        fail(f"{path}: every PBR material must bind an ambient-occlusion texture")
+    if len(fully_textured) != len(pbr):
+        fail(f"{path}: every PBR material must bind base-colour, metallic/roughness and normal textures")
     if str(path.relative_to(ASSETS)).replace("\\", "/") in CHARACTER_PATHS:
         if not doc.get("skins") or not doc.get("animations"):
             fail(f"{path}: character/creature GLB requires skin and authored animations")
     return {"meshes": len(meshes), "materials": len(materials), "textures": len(textures),
-            "images": len(images), "uv_primitives": uv_count,
+            "images": len(images), "uv_primitives": uv_count, "ao_materials": len(ao),
             "skins": len(doc.get("skins", [])), "animations": len(doc.get("animations", []))}
 
 
@@ -169,11 +174,13 @@ def audit_no_procedural_meshes() -> int:
             continue
         for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if FORBIDDEN_MESH.search(line):
-                errors.append(f"{path}:{line_no}: procedural mesh constructor is forbidden: {line.strip()}")
+                errors.append(f"{path}:{line_no}: procedural geometry constructor is forbidden: {line.strip()}")
+            if FORBIDDEN_TEXTURE.search(line):
+                errors.append(f"{path}:{line_no}: procedurally generated surface texture is forbidden: {line.strip()}")
     if errors:
         for error in errors:
             print(" -", error)
-        print("Runtime scene must instantiate authored GLB assets; physics collision shapes remain allowed.")
+        print("Runtime scene must instantiate authored GLB assets; only the sky may use atmospheric shading. Physics collision shapes and rain particles remain allowed.")
         return 1
     print("NO-PROCEDURAL-MESH GATE PASSED: runtime world geometry is GLB-backed.")
     return 0
