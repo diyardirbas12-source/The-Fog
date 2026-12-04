@@ -23,16 +23,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node for Ara character generation
+      - name: Set up Node for GLB asset processing
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-
-      - name: Cache Ara character source data
-        uses: actions/cache@v4
-        with:
-          path: .ara3d-cache
-          key: ara3d-data-0.9.0
 
       - name: Download environment and character models
         shell: bash
@@ -117,156 +111,13 @@ jobs:
           find black_fog/assets -type f -name '*.jpg' -print0 | xargs -0 sha256sum > black_fog/assets/PBR_SHA256SUMS.txt
           find black_fog/assets -type f -name '*.glb' -print0 | sort -z | xargs -0 sha256sum > black_fog/assets/SHA256SUMS.txt
 
-      - name: Inspect presets and wardrobe IDs supported by the pinned Ara CLI
-        shell: bash
-        run: |
-          npx -y "ara3d@0.9.0" presets | tee ara3d-presets.log
-          npx -y "ara3d@0.9.0" schema character > ara3d-character-schema.json
-          python3 - <<'PY'
-          import json
-          schema = json.load(open("ara3d-character-schema.json"))
-          params = schema.get("properties", {}).get("params", {}).get("properties", {})
-          for field in ("gender", "skin", "top", "jacket", "bottom", "shoes", "accessories", "hair", "facialHair", "outfit", "weapon"):
-              print("ARA SUPPORTED IDS:", field, params.get(field, {}).get("items", {}).get("enum", params.get(field, {}).get("enum", [])))
-          for field in ("garmentStyles",):
-              spec = params.get(field, {})
-              print("ARA GARMENT STYLE IDS:", sorted(spec.get("propertyNames", {}).get("enum", [])))
-              print("ARA GARMENT STYLE SCHEMA:", json.dumps(spec.get("additionalProperties", {}).get("properties", {}), sort_keys=True))
-          PY
-          python3 black_fog/scripts/validate_character_presets.py ara3d-character-schema.json black_fog/characters
-
-      - name: Generate the five authored human cast models
-        shell: bash
-        env:
-          ARA3D_VERSION: "0.9.0"
-          ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
-        run: |
-          set -euo pipefail
-          mkdir -p black_fog/assets/characters black_fog/licenses/ara3d "$RUNNER_TEMP/ara3d"
-          build_character() {
-            local id="$1"
-            local param="black_fog/characters/$id.json"
-            local output="black_fog/assets/characters/$id.glb"
-            local temp="$RUNNER_TEMP/ara3d/$id"
-            test -s "$param"
-            mkdir -p "$temp"
-            local animations="idle,walk,run,emotes,interaction"
-            if [[ "$id" == "adam_cole" ]]; then
-              animations="idle,walk,run,emotes,interaction,combat,shooter"
-              npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail high --animations "$animations" --weapon pistol --carry backpack --out "$temp"
-            elif [[ "$id" == "emily_cole" ]]; then
-              animations="idle,walk,run,emotes,interaction,combat,shooter"
-              # Keep the fitted two-hand shooter pose and backpack; Godot replaces the separate rifle with Emily's authored pump-action shotgun on WeaponR.
-              npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail high --animations "$animations" --weapon rifle --carry backpack --separate-props --out "$temp"
-            else
-              npx -y "ara3d@$ARA3D_VERSION" export --params "$param" --formats zip --detail high --animations "$animations" --out "$temp"
-            fi
-            mapfile -t bundles < <(find "$temp" -maxdepth 1 -type f -iname '*.zip' -print)
-            if [[ "${#bundles[@]}" -ne 1 ]]; then
-              echo "Expected exactly one Ara licence bundle for $id, found ${#bundles[@]}"
-              find "$temp" -maxdepth 3 -type f -print
-              exit 1
-            fi
-            mkdir -p "$temp/unpacked"
-            unzip -q "${bundles[0]}" -d "$temp/unpacked"
-            mapfile -t files < <(find "$temp/unpacked" -type f -iname '*.glb' -print)
-            if [[ "$id" == "emily_cole" ]]; then
-              if [[ "${#files[@]}" -ne 2 ]]; then
-                echo "Expected Emily character GLB and separate rifle prop; found ${#files[@]}"
-                find "$temp/unpacked" -maxdepth 4 -type f -print
-                exit 1
-              fi
-              mapfile -t character_files < <(for file in "${files[@]}"; do printf '%s %s\n' "$(stat -c '%s' "$file")" "$file"; done | sort -nr | head -n 1 | cut -d' ' -f2-)
-              test "${#character_files[@]}" -eq 1
-              files=("${character_files[0]}")
-            elif [[ "${#files[@]}" -ne 1 ]]; then
-              echo "Expected exactly one GLB in Ara export bundle for $id, found ${#files[@]}"
-              find "$temp/unpacked" -maxdepth 4 -type f -print
-              exit 1
-            fi
-            mapfile -t notices < <(find "$temp/unpacked" -type f \( -iname 'LICENSE*' -o -iname '*LICENCE*' -o -iname 'CREDITS*' \) -print)
-            if [[ "${#notices[@]}" -lt 1 ]]; then
-              echo "Ara export bundle did not include third-party licence notices for $id"
-              find "$temp/unpacked" -maxdepth 4 -type f -print
-              exit 1
-            fi
-            for notice in "${notices[@]}"; do
-              cp "$notice" "black_fog/licenses/ara3d/$id-$(basename "$notice")"
-            done
-            cp "${files[0]}" "$output"
-            test "$(head -c 4 "$output")" = "glTF"
-            echo "ARA CHARACTER READY: $id ($(du -h "$output" | cut -f1))"
-          }
-          build_character adam_cole
-          build_character emily_cole
-          build_character police_officer_male
-          build_character police_officer_female
-          build_character victor_hall
-          build_character mara_voss
-          build_character elias_rook
-          find black_fog/assets -type f -name '*.glb' -print0 | sort -z | xargs -0 sha256sum > black_fog/assets/SHA256SUMS.txt
-
-      - name: Generate authored lead equipment props
+      - name: Require complete artist-authored GLB asset library (no procedural generation)
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
-          # Ubuntu's Blender 3.0 package uses its bundled Python 3.10 runtime.
-          # Install the matching distro NumPy module required by Blender's glTF exporter.
-          sudo apt-get install -y blender python3-numpy imagemagick
-          export PYTHONPATH="/usr/lib/python3/dist-packages${PYTHONPATH:+:$PYTHONPATH}"
-          python3 -m py_compile black_fog/scripts/generate_lead_props.py black_fog/scripts/generate_modern_horror_assets.py black_fog/scripts/enhance_character_pbr.py black_fog/scripts/embed_glb_occlusion.py
-          blender --background --python-expr "import numpy; print('BLENDER NUMPY READY:', numpy.__version__)"
-          blender --background --python black_fog/scripts/generate_lead_props.py
-          blender --background --python black_fog/scripts/generate_modern_horror_assets.py 2>&1 | tee modern-horror-generation.log
-          grep -q "MODERN HORROR PACK COMPLETE: buildings=10 interior_props=32" modern-horror-generation.log || { echo "Modern horror asset generation did not complete successfully."; exit 1; }
-          mapfile -t modern_glbs < <(find black_fog/assets/buildings black_fog/assets/interiors -type f -name '*.glb' -print)
-          python3 black_fog/scripts/embed_glb_occlusion.py black_fog/assets/_generated_pbr "${modern_glbs[@]}"
-          blender --background --python black_fog/scripts/enhance_character_pbr.py
-          for asset in black_fog/assets/characters/adam_cole.glb black_fog/assets/characters/emily_cole.glb black_fog/assets/characters/police_officer_male.glb black_fog/assets/characters/police_officer_female.glb black_fog/assets/characters/victor_hall.glb black_fog/assets/characters/mara_voss.glb black_fog/assets/characters/elias_rook.glb; do
-            test -s "$asset"
-            test "$(head -c 4 "$asset")" = "glTF"
-            echo "CHARACTER PBR GLB READY: $asset ($(du -h "$asset" | cut -f1))"
-          done
-          for asset in black_fog/assets/props/emily_pump_shotgun.glb black_fog/assets/props/adam_olive_backpack.glb black_fog/assets/props/emily_olive_backpack.glb; do
-            test -s "$asset"
-            test "$(head -c 4 "$asset")" = "glTF"
-            echo "LEAD PROP READY: $asset ($(du -h "$asset" | cut -f1))"
-          done
-          building_count="$(find black_fog/assets/buildings -maxdepth 1 -type f -name '*.glb' | wc -l | tr -d ' ')"
-          interior_count="$(find black_fog/assets/interiors -maxdepth 1 -type f -name '*.glb' | wc -l | tr -d ' ')"
-          echo "GENERATED ASSET COUNTS: buildings=$building_count interior_props=$interior_count"
-          python3 - "$building_count" "$interior_count" <<'PY'
-          import pathlib, struct, sys
-          expected = [(pathlib.Path("black_fog/assets/buildings"), int(sys.argv[1]), 10),
-                      (pathlib.Path("black_fog/assets/interiors"), int(sys.argv[2]), 32)]
-          required_buildings = {
-              "apartment_block.glb", "medical_clinic.glb", "administrative_office.glb",
-              "police_station_annex.glb", "metro_station_concourse.glb", "motel_building.glb",
-              "research_laboratory.glb", "industrial_warehouse.glb", "hospital_wing.glb",
-              "residential_tower_lobby.glb",
-          }
-          actual_buildings = {path.name for path in pathlib.Path("black_fog/assets/buildings").glob("*.glb")}
-          missing_buildings = sorted(required_buildings - actual_buildings)
-          if missing_buildings:
-              raise SystemExit("MANDATORY AUTHORED BUILDINGS MISSING: " + ", ".join(missing_buildings))
-          print("MANDATORY BUILDING MANIFEST AUDIT: all 10 authored PBR GLBs present")
-          for root, actual, minimum in expected:
-              files = sorted(root.glob("*.glb"))
-              print(f"ASSET DIRECTORY AUDIT: {root} count={len(files)} expected_min={minimum}")
-              if actual != len(files) or len(files) < minimum:
-                  raise SystemExit(f"Asset count mismatch in {root}: shell={actual}, python={len(files)}")
-              for path in files:
-                  data = path.read_bytes()
-                  if len(data) < 1024 or data[:4] != b"glTF":
-                      raise SystemExit(f"Invalid GLB: {path} size={len(data)}")
-                  version, total = struct.unpack_from("<II", data, 4)
-                  if version != 2 or total != len(data):
-                      raise SystemExit(f"Invalid GLB header/length: {path}")
-                  print(f"MODERN HORROR GLB READY: {path} ({len(data)//1024} KiB)")
-          PY
-          echo "MODERN HORROR PACK: buildings=$building_count interior_props=$interior_count" >> "$GITHUB_STEP_SUMMARY"
-          find black_fog/assets -type f -name '*.glb' -print0 | sort -z | xargs -0 sha256sum > black_fog/assets/SHA256SUMS.txt
+          python3 -m py_compile black_fog/scripts/validate_photoreal_release.py
+          python3 black_fog/scripts/validate_photoreal_release.py --assets-only | tee photoreal-glb-asset-gate.txt
+          cat photoreal-glb-asset-gate.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: Convert compressed GLB assets for Godot
         shell: bash
@@ -503,6 +354,13 @@ jobs:
           test "$(grep -c "URBAN BLOCK AUDIT:" black-fog-runtime.log)" -ge 12
           grep -Eq "trees=([2-9][0-9]|[1-9][0-9]{2,})" black-fog-runtime.log
 
+      - name: Reject procedural meshes in the playable world
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 black_fog/scripts/validate_photoreal_release.py --geometry-only | tee photoreal-geometry-gate.txt
+          cat photoreal-geometry-gate.txt >> "$GITHUB_STEP_SUMMARY"
+
       - name: Capture actual in-game world screenshot
         shell: bash
         run: |
@@ -684,6 +542,13 @@ jobs:
           grep -Fq '"enter_room014": return current_room == "other_town" and other_town_done' "$campaign"
           echo "Other Town and Hall progression gate passed."
           
+      - name: Require approved photoreal scene evidence before APK export
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 black_fog/scripts/validate_photoreal_release.py --visual-only | tee photoreal-visual-gate.txt
+          cat photoreal-visual-gate.txt >> "$GITHUB_STEP_SUMMARY"
+
       - name: Prepare Android signing
         id: signing
         shell: bash
