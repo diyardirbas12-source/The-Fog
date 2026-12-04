@@ -32,12 +32,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p black_fog/assets
+          mkdir -p black_fog/assets black_fog/assets/vegetation
           curl -fL --retry 3 "https://tevy.dev/models/village-house/v2/lod1.glb" -o black_fog/assets/village_house_lod1.glb
           curl -fL --retry 3 "https://tevy.dev/models/red-cottage/v2/lod1.glb" -o black_fog/assets/red_cottage_lod1.glb
           curl -fL --retry 3 "https://tevy.dev/models/timber-frame-house/v1/lod2.glb" -o black_fog/assets/timber_frame_house_lod2.glb
-          curl -fL --retry 3 "https://tevy.dev/models/norway-spruce/v1/lod2.glb" -o black_fog/assets/norway_spruce_lod2.glb
-          curl -fL --retry 3 "https://tevy.dev/models/spooky-tree/v1/lod2.glb" -o black_fog/assets/spooky_tree_lod2.glb
+          curl -fL --retry 3 "https://tevy.dev/models/norway-spruce/v1/lod2.glb" -o black_fog/assets/vegetation/norway_spruce.glb
+          curl -fL --retry 3 "https://tevy.dev/models/spooky-tree/v1/lod2.glb" -o black_fog/assets/vegetation/spooky_tree.glb
           for asset in black_fog/assets/*.glb; do
             test -s "$asset"
             test "$(head -c 4 "$asset")" = "glTF"
@@ -431,7 +431,7 @@ jobs:
           grep -Fq 'Engine.max_fps = 30' black_fog/scripts/game.gd
           grep -Fq 'scaling_3d_scale = 0.75' black_fog/scripts/game.gd
           grep -Fq 'rain.amount = 260 if OS.has_feature("mobile") else 900' black_fog/scripts/environment_realism.gd
-          grep -Fq 'anti_aliasing/quality/msaa_3d=0' black_fog/project.godot
+          grep -Fq 'anti_aliasing/quality/msaa_3d=2' black_fog/project.godot
           grep -Fq 'DistantStormFlash' "$realism"
           grep -Fq 'WornCentreLine_' "$realism"
           grep -Fq 'HORROR PROP AUDIT: 12 authored GLB props generated' "$realism" || { echo "Authored horror prop placement audit missing"; exit 1; }
@@ -457,7 +457,11 @@ jobs:
           done
           grep -Fq '_make_urban_street_blocks()' black_fog/scripts/game.gd
           grep -Fq 'func _make_urban_block(' black_fog/scripts/game.gd
-          grep -Fq 'sky_top_color = Color(0.018,0.030,0.048)' black_fog/scripts/game.gd
+          grep -Fq 'var sky_mat := PhysicalSkyMaterial.new()' black_fog/scripts/game.gd
+          grep -Fq 'sky_mat.rayleigh_coefficient = 1.85' black_fog/scripts/game.gd
+          grep -Fq 'sky_mat.mie_coefficient = 0.010' black_fog/scripts/game.gd
+          grep -Fq 'env.ssao_enabled = true' black_fog/scripts/game.gd
+          grep -Fq 'env.ssr_enabled = true' black_fog/scripts/game.gd
           grep -Fq 'fog_enabled = true' black_fog/scripts/game.gd
           grep -Fq 'env.fog_density = 0.012' black_fog/scripts/game.gd
           grep -Fq 'func _place_urban_street_assets()' black_fog/scripts/environment_realism.gd
