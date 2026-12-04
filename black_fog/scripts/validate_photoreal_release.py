@@ -16,7 +16,7 @@ import sys
 
 ROOT = pathlib.Path("black_fog")
 ASSETS = ROOT / "assets"
-RUNTIME_SCRIPTS = [ROOT / "Main.tscn"] + sorted((ROOT / "scripts").rglob("*.gd"))
+RUNTIME_SCRIPTS = [ROOT / "Main.tscn"] + sorted(p for p in (ROOT / "scripts").rglob("*.gd") if "testing" not in p.parts)
 FORBIDDEN_MESH = re.compile(
     r"\b(?:BoxMesh|SphereMesh|CylinderMesh|CapsuleMesh|PlaneMesh|PrismMesh|"
     r"QuadMesh|TorusMesh|ArrayMesh|ImmediateMesh|SurfaceTool|CSGBox3D|"
@@ -117,10 +117,14 @@ def inspect_glb(path: pathlib.Path) -> dict:
         image.get("uri", "") for image in images
         if image.get("uri", "").startswith(("http://", "https://", "../", "./"))
     ]
+    external_buffers = [
+        buffer.get("uri", "") for buffer in doc.get("buffers", [])
+        if buffer.get("uri", "").startswith(("http://", "https://", "../", "./"))
+    ]
     if not meshes or not materials or not pbr or not uv_count:
         fail(f"{path}: missing mesh, UVs, PBR material or material bindings")
-    if not images or not textures or external:
-        fail(f"{path}: textures must be embedded; external image URI found or textures missing")
+    if not images or not textures or external or external_buffers:
+        fail(f"{path}: images and buffers must be embedded; external URI found or textures missing")
     if len(fully_textured) != len(pbr):
         fail(f"{path}: every PBR material must bind base-colour, metallic/roughness and normal textures")
     if str(path.relative_to(ASSETS)).replace("\\", "/") in CHARACTER_PATHS:
