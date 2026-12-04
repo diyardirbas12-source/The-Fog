@@ -138,20 +138,42 @@ func _build_environment() -> void:
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
     var sky := Sky.new()
-    var sky_mat := ProceduralSkyMaterial.new()
-    # Cloud-heavy midnight sky: retain a faint horizon lift without the flat grey daylight look.
-    sky_mat.sky_top_color = Color(0.018,0.030,0.048)
-    sky_mat.sky_horizon_color = Color(0.105,0.135,0.158)
-    sky_mat.ground_bottom_color = Color(0.008,0.012,0.018)
-    sky_mat.ground_horizon_color = Color(0.052,0.072,0.088)
+    var sky_mat := PhysicalSkyMaterial.new()
+    # Physically based atmospheric scattering; the sky is the only procedural visual asset.
+    sky_mat.rayleigh_coefficient = 1.85
+    sky_mat.mie_coefficient = 0.010
+    sky_mat.mie_eccentricity = 0.82
+    sky_mat.turbidity = 7.5
+    sky_mat.sun_disk_scale = 0.35
+    sky_mat.ground_color = Color(0.012, 0.018, 0.026)
+    sky_mat.energy_multiplier = 0.72
+    sky_mat.use_debanding = true
     sky.sky_material = sky_mat
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     env.ambient_light_color = Color(0.27,0.34,0.42)
     env.ambient_light_energy = 0.40 if OS.has_feature("mobile") else 0.48
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-    env.tonemap_exposure = 1.08
+    env.tonemap_exposure = 1.02
     env.fog_enabled = true
+    # Forward+ desktop quality: contact shading and screen-space wet-road reflections.
+    # The mobile renderer keeps the same PBR materials and shadows without expensive SSR.
+    if not OS.has_feature("mobile"):
+        env.ssao_enabled = true
+        env.ssao_radius = 1.15
+        env.ssao_intensity = 1.45
+        env.ssao_power = 1.35
+        env.ssao_detail = 0.55
+        env.ssao_horizon = 0.06
+        env.ssao_sharpness = 0.92
+        env.ssr_enabled = true
+        env.ssr_max_steps = 96
+        env.ssr_fade_in = 0.12
+        env.ssr_fade_out = 2.0
+        env.ssr_depth_tolerance = 0.18
+        env.glow_enabled = true
+        env.glow_intensity = 0.28
+        env.glow_strength = 0.55
     env.fog_light_color = Color(0.105,0.145,0.18)
     env.fog_density = 0.012
     env.fog_sky_affect = 0.82
