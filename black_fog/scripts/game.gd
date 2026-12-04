@@ -4,8 +4,8 @@ extends Node3D
 const EnemyNavigation = preload("res://scripts/enemy_navigation.gd")
 const WALK_SPEED := 3.2
 const RUN_SPEED := 5.0
-# The exterior city spans roughly 410 x 410 metres; campaign interiors use separate coordinates.
-const MAP_LIMIT := 204.0
+# The exterior city spans roughly 820 x 820 metres; campaign interiors use separate coordinates.
+const MAP_LIMIT := 410.0
 const CLUE_TOTAL := 5
 const SAVE_PATH := "user://black_fog_save.cfg"
 
@@ -271,17 +271,17 @@ func _make_weathered_brick_material(base_color: Color) -> StandardMaterial3D:
     return material
 
 func _build_world() -> void:
-    var ground := _box(self,"Wet asphalt",Vector3(0,-0.25,0),Vector3(440,0.5,440),Color(0.075,0.085,0.09),true)
+    var ground := _box(self,"Wet asphalt",Vector3(0,-0.25,0),Vector3(880,0.5,880),Color(0.075,0.085,0.09),true)
     ground.material_override = _material(Color(0.075,0.085,0.09),0.38,0.12)
-    _box(self,"Main road",Vector3(0,0.015,0),Vector3(7,0.08,410),Color(0.12,0.13,0.14))
-    _box(self,"Cross street",Vector3(0,0.025,-18),Vector3(410,0.08,6),Color(0.11,0.12,0.13))
+    _box(self,"Main road",Vector3(0,0.015,0),Vector3(7,0.08,820),Color(0.12,0.13,0.14))
+    _box(self,"Cross street",Vector3(0,0.025,-18),Vector3(820,0.08,6),Color(0.11,0.12,0.13))
     _box(self,"Hospital approach",Vector3(38,0.03,20),Vector3(5,0.08,150),Color(0.10,0.11,0.12))
     # Dense abandoned urban street: continuous brick/concrete blocks replace sparse village houses.
     _make_urban_street_blocks()
     for side in [-1.0, 1.0]:
-        _box(self, "Raised sidewalk", Vector3(side * 5.0, 0.10, 0.0), Vector3(3.0, 0.20, 410.0), Color(0.22,0.22,0.21))
-        _box(self, "Stone curb", Vector3(side * 3.62, 0.11, 0.0), Vector3(0.22, 0.22, 410.0), Color(0.31,0.30,0.27))
-    _box(self, "Cross street sidewalk north", Vector3(0,0.10,-21.7), Vector3(410,0.20,2.4), Color(0.22,0.22,0.21))
+        _box(self, "Raised sidewalk", Vector3(side * 5.0, 0.10, 0.0), Vector3(3.0, 0.20, 820.0), Color(0.22,0.22,0.21))
+        _box(self, "Stone curb", Vector3(side * 3.62, 0.11, 0.0), Vector3(0.22, 0.22, 820.0), Color(0.31,0.30,0.27))
+    _box(self, "Cross street sidewalk north", Vector3(0,0.10,-21.7), Vector3(820,0.20,2.4), Color(0.22,0.22,0.21))
     _box(self, "Cross street sidewalk south", Vector3(0,0.10,-14.3), Vector3(410,0.20,2.4), Color(0.22,0.22,0.21))
     _build_city_grid()
     _populate_city_districts()
@@ -293,10 +293,10 @@ func _build_world() -> void:
     _place_polyhaven_facade("res://assets/modular_urban_apartments_facade.glb",Vector3(-2,0,-58),0.58)
     _place_polyhaven_facade("res://assets/modular_factory_facade.glb",Vector3(38,0,69),0.62)
     # Keep a consistent mobile-friendly foliage budget in editor, CI and Android builds.
-    var tree_budget := 76
+    var tree_budget := 140
     for i in range(tree_budget):
-        var x := float((i*137)%396)-198.0
-        var z := float((i*193)%396)-198.0
+        var x := float((i*293)%792)-396.0
+        var z := float((i*467)%792)-396.0
         if absf(x)>24.0 or absf(z)>27.0:
             _make_tree(Vector3(x,0,z),0.8+float(i%5)*0.12)
     for p in [Vector3(-8,0,-13),Vector3(9,0,-27),Vector3(-8,0,20),Vector3(33,0,8),Vector3(39,0,35)]:
@@ -304,26 +304,26 @@ func _build_world() -> void:
     print("ASSET AUDIT: houses=",imported_house_count," trees=",imported_tree_count," mesh_instances=",imported_model_mesh_count)
 
 func _build_city_grid() -> void:
-    # Six secondary avenues in each direction turn the old single corridor into a navigable grid.
-    var avenue_lines: Array[float] = [-144.0, -96.0, -48.0, 48.0, 96.0, 144.0]
+    # Eight secondary avenues in each direction create a navigable 820m city grid.
+    var avenue_lines: Array[float] = [-336.0, -240.0, -144.0, -48.0, 48.0, 144.0, 240.0, 336.0]
     var asphalt := _material(Color(0.085,0.095,0.105),0.72,0.015)
     for x in avenue_lines:
-        var road := _box(self,"NorthSouth Avenue",Vector3(x,0.012,0),Vector3(6.5,0.075,410),Color(0.085,0.095,0.105))
+        var road := _box(self,"NorthSouth Avenue",Vector3(x,0.012,0),Vector3(6.5,0.075,820),Color(0.085,0.095,0.105))
         road.material_override = asphalt
         for side in [-1.0,1.0]:
-            _box(self,"Avenue Sidewalk",Vector3(x+side*5.0,0.105,0),Vector3(2.5,0.19,410),Color(0.19,0.19,0.18))
-            _box(self,"Avenue Curb",Vector3(x+side*3.35,0.12,0),Vector3(0.18,0.22,410),Color(0.29,0.28,0.25))
+            _box(self,"Avenue Sidewalk",Vector3(x+side*5.0,0.105,0),Vector3(2.5,0.19,820),Color(0.19,0.19,0.18))
+            _box(self,"Avenue Curb",Vector3(x+side*3.35,0.12,0),Vector3(0.18,0.22,820),Color(0.29,0.28,0.25))
     for z in avenue_lines:
-        var road := _box(self,"EastWest Avenue",Vector3(0,0.018,z),Vector3(410,0.075,6.5),Color(0.085,0.095,0.105))
+        var road := _box(self,"EastWest Avenue",Vector3(0,0.018,z),Vector3(820,0.075,6.5),Color(0.085,0.095,0.105))
         road.material_override = asphalt
         for side in [-1.0,1.0]:
-            _box(self,"Avenue Sidewalk",Vector3(0,0.105,z+side*5.0),Vector3(410,0.19,2.5),Color(0.19,0.19,0.18))
-            _box(self,"Avenue Curb",Vector3(0,0.12,z+side*3.35),Vector3(410,0.22,0.18),Color(0.29,0.28,0.25))
-    print("CITY GRID AUDIT: 6 north-south avenues + 6 east-west avenues; 410m city span")
+            _box(self,"Avenue Sidewalk",Vector3(0,0.105,z+side*5.0),Vector3(820,0.19,2.5),Color(0.19,0.19,0.18))
+            _box(self,"Avenue Curb",Vector3(0,0.12,z+side*3.35),Vector3(820,0.22,0.18),Color(0.29,0.28,0.25))
+    print("CITY GRID AUDIT: 8 north-south avenues + 8 east-west avenues; 820m city span")
 
 func _populate_city_districts() -> void:
     # Procedural city blocks are placed between avenues, leaving the central story landmarks clear.
-    var centers: Array[float] = [-168.0,-120.0,-72.0,72.0,120.0,168.0]
+    var centers: Array[float] = [-384.0,-288.0,-192.0,-96.0,96.0,192.0,288.0,384.0]
     var palette: Array[Color] = [
         Color(0.22,0.20,0.18), Color(0.25,0.24,0.22), Color(0.18,0.21,0.23),
         Color(0.27,0.23,0.20), Color(0.20,0.22,0.21), Color(0.24,0.25,0.25)
@@ -343,13 +343,13 @@ func _populate_city_districts() -> void:
             _place_authored_district_building(Vector3(x,0,z),Vector3(width,floors,depth),palette[variation],count)
             count += 1
     # Open civic squares and a derelict industrial yard give the districts distinct breathing space.
-    for plaza in [Vector3(-120,0,24),Vector3(120,0,24),Vector3(-120,0,-120),Vector3(120,0,-120)]:
+    for plaza in [Vector3(-120,0,24),Vector3(120,0,24),Vector3(-120,0,-120),Vector3(120,0,-120),Vector3(-288,0,-288),Vector3(288,0,-288),Vector3(-288,0,288),Vector3(288,0,288)]:
         _box(self,"Abandoned civic plaza",plaza+Vector3(0,0.035,0),Vector3(25,0.07,21),Color(0.16,0.17,0.17))
         for corner in [Vector3(-9,0.15,-7),Vector3(9,0.15,-7),Vector3(-9,0.15,7),Vector3(9,0.15,7)]:
             _make_lamp(plaza+corner)
     _make_landmark(Vector3(-168,0,120),Vector3(26,9,24),Color(0.16,0.18,0.19),"مستودع صناعي")
     _make_landmark(Vector3(168,0,120),Vector3(24,8,22),Color(0.22,0.20,0.18),"مبنى البلدية القديم")
-    print("CITY DISTRICT AUDIT: procedural buildings=",count+2," plazas=4 industrial/civic landmarks=2")
+    print("CITY DISTRICT AUDIT: authored buildings=",count," plazas=8 industrial/civic landmarks=2; 820m city span")
 
 
 
