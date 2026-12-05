@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Download a curated set of real CC0 GLB building and interior assets.
+
+Sources and exact asset URLs are pinned so CI does not silently change models.
+Every downloaded file is checked as binary glTF 2.0 and recorded with SHA-256.
+The strict photoreal asset validator remains responsible for PBR/UV/embedded-data checks.
+"""
+from __future__ import annotations
+import hashlib, json, pathlib, struct, urllib.request
+
+ROOT = pathlib.Path("black_fog/assets")
+USER_AGENT = "BLACK-FOG-CC0-Asset-Acquirer/1.0"
+BUILDINGS = {
+    "abandoned-house": "https://cdn.mint.gg/owned-artifacts/0ef2eb2fc2a2b569210853873f902a98cc741fe4a1dd98847fa31de97f86c2cc",
+    "apartment-tower-block": "https://cdn.mint.gg/owned-artifacts/7fb990653cda8d88b941cb30e03141b28e8fd1c90cceb10ab01399bfac90972a",
+    "art-deco-apartment-building": "https://cdn.mint.gg/owned-artifacts/24aa5a7486e8cb05ebcf73a4b4458ac4a71cf18079bd342b8222380a3417ca5f",
+    "brick-apartment-building": "https://cdn.mint.gg/owned-artifacts/35536cb38fec89f572411ad234812675a5af7ce3b8b6b0b5d7a3993dc7bb48bd",
+    "brownstone-townhouse": "https://cdn.mint.gg/owned-artifacts/18ae1072d6ae17042216d3c05103222e0872c47f49acddba6a7070d4870ae250",
+    "city-block-corner-building": "https://cdn.mint.gg/owned-artifacts/755780e1d5ce97112c255008026282102e9467e74457754a84561f0cd90d16dc",
+    "hospital-building": "https://cdn.mint.gg/owned-artifacts/7145cfefcea5448e0b982084d66776ac8f4704b14d091b013fff5e789a679ba0",
+    "industrial-factory-building": "https://cdn.mint.gg/owned-artifacts/6fa192df616f841564f0d19e7c47346f162561f7f17d2f2a16681fa6b75eb2aa",
+    "police-station-building": "https://cdn.mint.gg/owned-artifacts/3735a255e18f9a2669aca3b3db7bb6106250d1cbd14f56e8cbba2e0f1312b41f",
+    "victorian-townhouse": "https://cdn.mint.gg/owned-artifacts/2df2573cc57de39be1b2cc28d03ae2f094f2fa9634f8c164be101f16fa3681cd",
+}
+INTERIORS = {
+    "fire-extinguisher": "https://cdn.mint.gg/owned-artifacts/e07304ca64d3955fcaf6a30df3172f6b714b98a3a2291111120dcf4c9d92bb53",
+    "stainless-pedal-trash-can": "https://cdn.mint.gg/owned-artifacts/8a23c805af27350e102336f51164ac57d5a93cf7a464a6d0ad865ca0737d47a9",
+    "tall-bathroom-storage-cabinet": "https://cdn.mint.gg/owned-artifacts/fee5921fbff95be2806143a8c070151bc168a94e372320710a1e32add3b203eb",
+    "wooden-bathroom-vanity": "https://cdn.mint.gg/owned-artifacts/42e8a2c456a47e0a195332?x",
+    "clawfoot-bathtub": "https://cdn.mint.gg/owned-artifacts/d00e60718c8e59e97bd168a501d836d63dc10ce179da0c22d22382de6ec5c5b2",
+    "wall-mounted-toilet": "https://cdn.mint.gg/owned-artifacts/32746877d863058dab3257abae7a614874c94edc5da59a8afcab4e295ae0ed52",
+    "wall-urinal": "https://cdn.mint.gg/owned-artifacts/8ad5222beb685fc873b4b275d917bd4b33fcbf51915c2c43574bec034f7e63f9",
+    "wicker-laundry-basket": "https://cdn.mint.gg/owned-artifacts/92a56234105fbf408189adb183bbc98e136b17d0bec9a53a2a5f6a663dc80e49",
+    "window-curtains": "https://cdn.mint.gg/owned-artifacts/010b7788cb65af4e8ed64ca858f0cec4274b212cb8fc16585094f546da6f4597",
+    "bedroom-wardrobe": "https://cdn.mint.gg/owned-artifacts/f800cbc2562e1074002cf6b9417d50d5eea37018c56906f6aefcb0bda2b5fe55",
+    "black-leather-sofa": "https://cdn.mint.gg/owned-artifacts/139e770e552717682b84945d8b159221629e0a17e22f0a97",
+    "chest-of-drawers": "https://cdn.mint.gg/owned-artifacts/0799866a25d811d3dd7b6268fdf72d85741b224017fa30c08a51c2aa27ec0f48",
+    "double-bed-with-headboard": "https://cdn.mint.gg/owned-artifacts/730c40081716b12f9a7766a5b7a90cb800f14b50db41fa583c8942bf9f780e98",
+    "executive-leather-office-chair": "https://cdn.mint.gg/owned-artifacts/769dd2eae7717f2e6469b6683d1f8837aeeb25f39df0fb7dfdf290dc21966b2f",
+    "corner-bookshelf": "https://cdn.mint.gg/owned-artifacts/f2358a0dcd737f7b4c3881a9e47dd02a4c9a5a31cc92816a9cca2c704474fcef",
+    "dining-table-set": "https://cdn.mint.gg/owned-artifacts/03705c786393ae79b6a252c752c82efe51b469eac26b3f21aba8a47b2ea4a2cc",
+    "folding-wooden-chair": "https://cdn.mint.gg/owned-artifacts/e490eeaf2678e2005d4279fe94844548206deecf3792a47b22f9f32fd66e15e",
+    "glass-coffee-table": "https://cdn.mint.gg/owned-artifacts/8e0073afd32f57d369bcbc33a4be4b5bd698ca93ccbf78042f9c63020f3cc572",
+    "hall-tree-bench": "https://cdn.mint.gg/owned-artifacts/7799d9e9f988fa79fc36fb7616c460091352188a6e6c8c54aebcd6f46a9b1e06",
+    "desktop-computer-monitor": "https://cdn.mint.gg/owned-artifacts/0981c70cfd89a275e9318bfcc63f452666b2513064bb9c084036704d7f13adc1",
+    "desktop-computer-speakers": "https://cdn.mint.gg/owned-artifacts/7e854a15c8e3e490d6d7a22f3020d6362538f344974303eaec29bdb8dcf2cbb3",
+    "desktop-inkjet-printer": "https://cdn.mint.gg/owned-artifacts/18c70f42d756ddcdd7e9fedef46499b6bdbd3e4a768a7820e1c9ad5c5fefde70",
+    "security-surveillance-camera": "https://cdn.mint.gg/owned-artifacts/1ac9eff9fd949f554d880f61219f0eddb052f6052d527c37074f466aeebde013",
+    "vintage-rotary-telephone": "https://cdn.mint.gg/owned-artifacts/22589e0b4b5fde531f25d6c0bd716c4c58c592078feec6581d5b208e84b50e76",
+    "vintage-crt-television": "https://cdn.mint.gg/owned-artifacts/cb2fcd412c022aeaaf0fc8e6d4ba249614980341fda8183d6ae4c0af0fed2a69",
+    "walkie-talkie": "https://cdn.mint.gg/owned-artifacts/cfa3b287b3c692adaa4a2bdc933c9e0e13adca399559a3fb18ce1a77aa56884e",
+    "office-desk-phone": "https://cdn.mint.gg/owned-artifacts/ab0858721f753eed5688004c85a72181b03a54fc18af616ca690114cbef9f3fa",
+    "projector": "https://cdn.mint.gg/owned-artifacts/2bafb4108bbedf6b3660d08728d3680550b81fb6cbd8baa913f080957243fc6b",
+    "data-center-server-rack": "https://cdn.mint.gg/owned-artifacts/2a7808cabad02c41a2b3b0afd523348de1537bb2a9dade582a43fe870167cc3d",
+    "old-brick-cell-phone": "https://cdn.mint.gg/owned-artifacts/c672ebf2bf27e83b9298dce255700d3c6e03ec01c560b7680b6a1d6740a0823e",
+    "audio-cassette-tape": "https://cdn.mint.gg/owned-artifacts/16e38c8cd1343834fde0dd51243f64d2b16beefc55db53d04a2d621504556ab3",
+    "aa-battery": "https://cdn.mint.gg/owned-artifacts/f74a9dd0ee8cbc42dbdf4c62b1170604e718a4a593bcd77af03aeea359505325",
+}
+def download(group: dict[str, str], folder: pathlib.Path, category: str) -> list[dict]:
+    folder.mkdir(parents=True, exist_ok=True)
+    records = []
+    for slug, url in group.items():
+        target = folder / f"{slug}.glb"
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=120) as response:
+            data = response.read()
+        if len(data) < 1024 or data[:4] != b"glTF":
+            raise SystemExit(f"Invalid or truncated GLB download: {slug} ({len(data)} bytes)")
+        version, declared = struct.unpack_from("<II", data, 4)
+        if version != 2 or declared != len(data):
+            raise SystemExit(f"Invalid GLB v2 header/length: {slug}")
+        target.write_bytes(data)
+        records.append({
+            "slug": slug, "category": category, "source": "Mint Free 3D Models",
+            "license": "CC0 1.0 Universal", "url": url, "bytes": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "path": str(target).replace("\\", "/"),
+        })
+        print(f"CC0 GLB ACQUIRED: {slug} bytes={len(data)} sha256={records[-1]['sha256']}")
+    return records
+
+def main() -> None:
+    records = download(BUILDINGS, ROOT / "buildings", "building")
+    records += download(INTERIORS, ROOT / "interiors", "interior_prop")
+    manifest = ROOT / "CC0_ASSET_MANIFEST.json"
+    manifest.write_text(json.dumps({"license": "CC0 1.0 Universal", "assets": records}, indent=2) + "\n")
+    print(f"CC0 ASSET ACQUISITION COMPLETE: buildings={len(BUILDINGS)} interiors={len(INTERIORS)} total={len(records)}")
+if __name__ == "__main__":
+    main()
