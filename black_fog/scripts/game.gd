@@ -298,8 +298,7 @@ func _build_world() -> void:
     _box(self,"Main road",Vector3(0,0.015,0),Vector3(7,0.08,820),Color(0.12,0.13,0.14))
     _box(self,"Cross street",Vector3(0,0.025,-18),Vector3(820,0.08,6),Color(0.11,0.12,0.13))
     _box(self,"Hospital approach",Vector3(38,0.03,20),Vector3(5,0.08,150),Color(0.10,0.11,0.12))
-    # Dense abandoned urban street: continuous brick/concrete blocks replace sparse village houses.
-    _make_urban_street_blocks()
+    # Authored GLB district buildings are placed by _populate_city_districts; no generated building shells.
     for side in [-1.0, 1.0]:
         _box(self, "Raised sidewalk", Vector3(side * 5.0, 0.10, 0.0), Vector3(3.0, 0.20, 820.0), Color(0.22,0.22,0.21))
         _box(self, "Stone curb", Vector3(side * 3.62, 0.11, 0.0), Vector3(0.22, 0.22, 820.0), Color(0.31,0.30,0.27))
@@ -377,17 +376,18 @@ func _populate_city_districts() -> void:
 
 func _place_authored_district_building(pos: Vector3, size: Vector3, wall_color: Color, seed: int) -> void:
     # Authored PBR GLBs are mandatory project assets. Never substitute procedural geometry.
+    # Real CC0 building GLBs: [file, source width, source height, source depth] in metres.
     var specs: Array = [
-        ["apartment_block.glb",16.0,11.0,3],
-        ["medical_clinic.glb",14.0,10.0,2],
-        ["administrative_office.glb",16.0,11.0,3],
-        ["police_station_annex.glb",15.0,10.0,2],
-        ["metro_station_concourse.glb",20.0,12.0,1],
-        ["motel_building.glb",18.0,10.0,2],
-        ["research_laboratory.glb",16.0,12.0,2],
-        ["industrial_warehouse.glb",22.0,14.0,1],
-        ["hospital_wing.glb",18.0,12.0,2],
-        ["residential_tower_lobby.glb",14.0,12.0,1]
+        ["abandoned-house.glb",1.6165,1.9052,1.7718],
+        ["apartment-tower-block.glb",0.8283,1.9012,0.6592],
+        ["art-deco-apartment-building.glb",1.0613,1.9267,1.2988],
+        ["brick-apartment-building.glb",1.4963,1.8934,1.1531],
+        ["brownstone-townhouse.glb",1.5197,1.9072,1.6019],
+        ["city-block-corner-building.glb",1.3328,1.9048,1.1980],
+        ["hospital-building.glb",1.9037,1.6430,1.4169],
+        ["industrial-factory-building.glb",1.9094,1.3351,0.9577],
+        ["police-station-building.glb",1.8314,1.2333,1.9147],
+        ["victorian-townhouse.glb",1.3512,1.8737,1.3429]
     ]
     var spec: Array = specs[seed % specs.size()]
     var path := "res://assets/buildings/" + str(spec[0])
@@ -397,9 +397,13 @@ func _place_authored_district_building(pos: Vector3, size: Vector3, wall_color: 
     var root := packed.instantiate() as Node3D
     assert(root != null, "MANDATORY AUTHORED BUILDING ROOT IS NOT Node3D: " + path)
     root.name = "AuthoredDistrict_%s_%02d" % [str(spec[0]).trim_suffix(".glb"),seed]
-    var scale_x := size.x / float(spec[1])
-    var scale_z := size.z / float(spec[2])
-    var scale_value := clampf(minf(scale_x,scale_z),0.72,1.08)
+    var source_width := float(spec[1])
+    var source_height := float(spec[2])
+    var source_depth := float(spec[3])
+    var scale_x := size.x / source_width
+    var scale_z := size.z / source_depth
+    var scale_value := minf(scale_x,scale_z)
+    assert(scale_value > 0.0, "Invalid authored building scale: " + path)
     root.position = pos
     root.scale = Vector3.ONE * scale_value
     add_child(root)
@@ -407,7 +411,7 @@ func _place_authored_district_building(pos: Vector3, size: Vector3, wall_color: 
     collision_body.name = "BuildingExteriorCollision"
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
-    shape.size = Vector3(float(spec[1]),float(spec[3])*3.25,float(spec[2]))
+    shape.size = Vector3(source_width,source_height,source_depth) * scale_value
     collision.shape = shape
     collision.position.y = shape.size.y * 0.5
     collision_body.add_child(collision)
@@ -415,192 +419,6 @@ func _place_authored_district_building(pos: Vector3, size: Vector3, wall_color: 
     imported_model_mesh_count += _count_meshes(root)
     print("MANDATORY AUTHORED CITY BUILDING LOADED: ",path," scale=",snappedf(scale_value,0.01)," floors=",spec[3])
 
-
-func _make_urban_street_blocks() -> void:
-    var positions := [-140.0, -112.0, -84.0, -56.0, -28.0, 0.0, 28.0, 56.0, 84.0, 112.0, 140.0]
-    var brick_colors := [
-        Color(0.24,0.19,0.16), Color(0.29,0.27,0.24), Color(0.20,0.22,0.23),
-        Color(0.26,0.22,0.19), Color(0.31,0.29,0.25), Color(0.19,0.20,0.21),
-        Color(0.25,0.23,0.21)
-    ]
-    for side in [-1.0, 1.0]:
-        for i in range(positions.size()):
-            # Leave the police-station frontage and the central junction readable.
-            if side < 0.0 and i == 4:
-                continue
-            _make_urban_block(Vector3(side * 16.0, 0.0, positions[i]), side, i, brick_colors[i % brick_colors.size()])
-
-func _make_urban_block(pos: Vector3, side: float, index: int, wall_color: Color) -> void:
-    var height := 13.2 + float(index % 3) * 1.4
-    var front := -side
-    var body := _box(self, "UrbanBrickBlock_%s_%02d" % [str(int(side)), index],
-        pos + Vector3(0.0, height * 0.5, 0.0), Vector3(16.0, height, 18.0), wall_color, true)
-    body.material_override = _make_weathered_brick_material(wall_color)
-    var facade_x := pos.x + front * 8.08
-    var stone := _material(Color(0.31,0.30,0.27),0.91)
-    var dark_glass := _material(Color(0.018,0.031,0.038),0.20,0.28)
-    var iron := _material(Color(0.045,0.052,0.055),0.74,0.68)
-    var rust := _material(Color(0.20,0.075,0.035),0.86,0.35)
-    var courses: Array[Transform3D] = []
-    for y in [3.05, 6.35, 9.65, height - 0.55]:
-        courses.append(Transform3D(Basis.IDENTITY, Vector3(facade_x, y, pos.z)))
-    _add_box_multimesh("FacadeStringCourses", Vector3(0.24,0.16,17.7), stone, courses)
-    _box(self, "ShopfrontHeader", Vector3(facade_x + front*0.08, 3.0, pos.z),
-        Vector3(0.18,0.22,17.5), Color(0.045,0.052,0.055))
-    var shop_glass: Array[Transform3D] = []
-    var shop_sills: Array[Transform3D] = []
-    var shop_lintels: Array[Transform3D] = []
-    for col in range(3):
-        var z := pos.z + (float(col)-1.0)*5.35
-        shop_glass.append(Transform3D(Basis.IDENTITY, Vector3(facade_x+front*0.10,1.65,z)))
-        shop_sills.append(Transform3D(Basis.IDENTITY, Vector3(facade_x+front*0.18,0.48,z)))
-        shop_lintels.append(Transform3D(Basis.IDENTITY, Vector3(facade_x+front*0.18,2.82,z)))
-        if col == 1 and index % 2 == 0:
-            _box(self,"ClosedRollerShutter",Vector3(facade_x+front*0.18,1.55,z),Vector3(0.12,2.0,2.1),Color(0.20,0.075,0.035))
-    _add_box_multimesh("ShopfrontGlazing",Vector3(0.10,2.25,3.55),dark_glass,shop_glass)
-    _add_box_multimesh("ShopfrontSills",Vector3(0.28,0.12,3.85),stone,shop_sills)
-    _add_box_multimesh("ShopfrontLintels",Vector3(0.28,0.14,3.85),stone,shop_lintels)
-    var upper_glass: Array[Transform3D] = []
-    var upper_horizontal: Array[Transform3D] = []
-    var upper_vertical: Array[Transform3D] = []
-    var broken_boards: Array[Transform3D] = []
-    var lit_windows: Array[Transform3D] = []
-    for floor in range(3):
-        var y := 4.55 + float(floor)*3.25
-        for col in range(3):
-            var z := pos.z + (float(col)-1.0)*5.35
-            upper_glass.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.12,y,z)))
-            upper_horizontal.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.20,y-0.88,z)))
-            upper_horizontal.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.20,y+0.88,z)))
-            upper_vertical.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.20,y,z-0.94)))
-            upper_vertical.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.20,y,z+0.94)))
-            if (index + col + floor) % 4 == 0:
-                broken_boards.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*0.30,y,z)))
-    _add_box_multimesh("UpperWindowGlass",Vector3(0.10,1.62,1.72),dark_glass,upper_glass)
-    _add_box_multimesh("UpperWindowSillsAndLintels",Vector3(0.25,0.12,2.02),stone,upper_horizontal)
-    _add_box_multimesh("UpperWindowJambs",Vector3(0.25,1.82,0.12),stone,upper_vertical)
-    if not broken_boards.is_empty():
-        _add_box_multimesh("BrokenWindowBoards",Vector3(0.08,0.18,1.75),rust,broken_boards)
-    if index % 2 == 0:
-        var landings: Array[Transform3D] = []
-        var rails: Array[Transform3D] = []
-        var posts: Array[Transform3D] = []
-        var stairs: Array[Transform3D] = []
-        for floor in range(3):
-            var y := 3.35 + float(floor)*3.25
-            var z := pos.z + 5.2
-            landings.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*1.05,y,z)))
-            rails.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*1.88,y+0.62,z)))
-            for dz in [-1.9,-0.95,0.0,0.95,1.9]:
-                posts.append(Transform3D(Basis.IDENTITY,Vector3(facade_x+front*1.88,y+0.60,z+dz)))
-            if floor < 2:
-                for step in range(7):
-                    var t := float(step)/6.0
-                    var stair_basis := Basis(Vector3(0,0,1),-front*0.62)
-                    stairs.append(Transform3D(stair_basis,Vector3(facade_x+front*(2.15+1.25*t),y+0.20+1.0*t,z-2.25)))
-        _add_box_multimesh("FireEscapeLandings",Vector3(1.75,0.13,4.1),iron,landings)
-        _add_box_multimesh("FireEscapeOuterRails",Vector3(0.10,1.2,4.1),iron,rails)
-        _add_box_multimesh("FireEscapeRailingPosts",Vector3(0.10,1.2,0.10),iron,posts)
-        _add_box_multimesh("FireEscapeStairTreads",Vector3(0.85,0.09,0.48),iron,stairs)
-    _box(self,"RoofParapet",Vector3(pos.x,height+0.38,pos.z),Vector3(16.2,0.76,18.2),Color(0.31,0.30,0.27))
-    if index % 3 == 0:
-        _box(self,"RooftopWaterTank",Vector3(pos.x+side*2.8,height+1.55,pos.z-4.0),Vector3(2.4,2.3,2.4),Color(0.045,0.052,0.055))
-    # Small, repeated facade services break up the procedural silhouette without
-    # adding expensive individual draw calls.
-    var drainpipes: Array[Transform3D] = []
-    var pipe_brackets: Array[Transform3D] = []
-    var air_conditioners: Array[Transform3D] = []
-    var cable_runs: Array[Transform3D] = []
-    for pipe_side in [-1.0, 1.0]:
-        var pipe_z: float = pos.z + float(pipe_side) * 8.55
-        drainpipes.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.28, height * 0.5, pipe_z)))
-        for floor_index in range(4):
-            pipe_brackets.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.39, 1.2 + float(floor_index) * 3.25, pipe_z)))
-        if pipe_side > 0.0:
-            for floor_index in range(2):
-                air_conditioners.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.42, 5.0 + float(floor_index) * 3.25, pos.z - 5.1)))
-    _add_box_multimesh("WeatheredRainwaterDownpipes", Vector3(0.12, height, 0.12), iron, drainpipes)
-    _add_box_multimesh("DownpipeWallBrackets", Vector3(0.28, 0.055, 0.16), rust, pipe_brackets)
-    _add_box_multimesh("FacadeAirConditioningUnits", Vector3(0.72, 0.48, 0.42), dark_glass, air_conditioners)
-    for cable_index in range(3):
-        var cable_y := 2.9 + float(cable_index) * 0.13
-        cable_runs.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.31, cable_y, pos.z)))
-    _add_box_multimesh("ShopfrontServiceCables", Vector3(0.045, 0.045, 16.8), iron, cable_runs)
-    # Architectural wear: stone corner quoins, rain-stained masonry and a few
-    # occupied-looking windows. MultiMesh keeps the extra facade detail inexpensive.
-    var corner_stones: Array[Transform3D] = []
-    var grime_bands: Array[Transform3D] = []
-    for floor_index in range(5):
-        var stone_y := 0.72 + float(floor_index) * 2.48
-        for corner_z in [-8.72, 8.72]:
-            corner_stones.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.16, stone_y, pos.z + corner_z)))
-        if floor_index < 4:
-            grime_bands.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.055, 1.8 + float(floor_index) * 3.05, pos.z - 2.68)))
-            grime_bands.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.055, 1.8 + float(floor_index) * 3.05, pos.z + 2.68)))
-    _add_box_multimesh("FacadeCornerStoneQuoins", Vector3(0.30, 0.72, 0.42), stone, corner_stones)
-    var grime_material := _material(Color(0.105, 0.095, 0.082), 1.0)
-    _add_box_multimesh("RainStreakedFacadeBands", Vector3(0.025, 2.25, 0.34), grime_material, grime_bands)
-
-    var lit_glass := StandardMaterial3D.new()
-    lit_glass.albedo_color = Color(0.22, 0.17, 0.095)
-    lit_glass.roughness = 0.32
-    lit_glass.metallic = 0.12
-    lit_glass.emission_enabled = true
-    lit_glass.emission = Color(0.62, 0.34, 0.12)
-    lit_glass.emission_energy_multiplier = 0.32
-
-    for floor_index in range(3):
-        for col in range(3):
-            if (index * 7 + floor_index * 3 + col) % 8 == 0:
-                var lit_y := 4.55 + float(floor_index) * 3.25
-                var lit_z := pos.z + (float(col) - 1.0) * 5.35
-                lit_windows.append(Transform3D(Basis.IDENTITY, Vector3(facade_x + front * 0.145, lit_y, lit_z)))
-    _add_box_multimesh("SparseWarmOccupiedWindows", Vector3(0.105, 1.52, 1.62), lit_glass, lit_windows)
-    # Rooftop service clutter breaks the repeated block silhouette and reads clearly
-    # from elevated camera angles; grouped into MultiMeshes to protect mobile draw calls.
-    var chimney_stacks: Array[Transform3D] = []
-    var chimney_caps: Array[Transform3D] = []
-    var roof_hatches: Array[Transform3D] = []
-    var rooftop_hvac: Array[Transform3D] = []
-    var antenna_masts: Array[Transform3D] = []
-    var antenna_crossbars: Array[Transform3D] = []
-    if index % 2 == 0:
-        chimney_stacks.append(Transform3D(Basis.IDENTITY, Vector3(pos.x - side * 4.8, height + 0.95, pos.z - 5.8)))
-        chimney_caps.append(Transform3D(Basis.IDENTITY, Vector3(pos.x - side * 4.8, height + 1.92, pos.z - 5.8)))
-    if index % 3 != 1:
-        chimney_stacks.append(Transform3D(Basis.IDENTITY, Vector3(pos.x + side * 4.9, height + 0.72, pos.z + 5.9)))
-        chimney_caps.append(Transform3D(Basis.IDENTITY, Vector3(pos.x + side * 4.9, height + 1.48, pos.z + 5.9)))
-    roof_hatches.append(Transform3D(Basis.IDENTITY, Vector3(pos.x + side * 1.8, height + 0.48, pos.z - 1.8)))
-    if index % 2 == 1:
-        rooftop_hvac.append(Transform3D(Basis.IDENTITY, Vector3(pos.x - side * 2.4, height + 0.72, pos.z + 2.8)))
-        rooftop_hvac.append(Transform3D(Basis.IDENTITY, Vector3(pos.x - side * 0.8, height + 0.72, pos.z + 2.8)))
-    if index % 3 == 0:
-        antenna_masts.append(Transform3D(Basis.IDENTITY, Vector3(pos.x + side * 5.8, height + 1.45, pos.z - 2.8)))
-        antenna_crossbars.append(Transform3D(Basis.IDENTITY, Vector3(pos.x + side * 5.8, height + 1.95, pos.z - 2.8)))
-    _add_box_multimesh("WeatheredRoofChimneyStacks", Vector3(0.62, 1.75, 0.62), rust, chimney_stacks)
-    _add_box_multimesh("RoofChimneyStoneCaps", Vector3(0.86, 0.16, 0.86), stone, chimney_caps)
-    _add_box_multimesh("RoofAccessHatches", Vector3(1.15, 0.48, 1.35), iron, roof_hatches)
-    _add_box_multimesh("RooftopVentilationUnits", Vector3(1.15, 0.82, 0.92), dark_glass, rooftop_hvac)
-    _add_box_multimesh("RooftopAntennaMasts", Vector3(0.055, 2.9, 0.055), iron, antenna_masts)
-    _add_box_multimesh("RooftopAntennaCrossbars", Vector3(0.85, 0.055, 0.055), iron, antenna_crossbars)
-    print("URBAN BLOCK AUDIT: ", body.name, " floors=4 fire_escape=", index%2==0, " drainpipes=", drainpipes.size(), " AC_units=", air_conditioners.size(), " quoins=", corner_stones.size(), " lit_windows=", lit_windows.size())
-
-func _add_box_multimesh(node_name: String, dimensions: Vector3, material: Material, transforms: Array[Transform3D]) -> void:
-    if transforms.is_empty():
-        return
-    var box := BoxMesh.new()
-    box.size = dimensions
-    var instances := MultiMesh.new()
-    instances.transform_format = MultiMesh.TRANSFORM_3D
-    instances.mesh = box
-    instances.instance_count = transforms.size()
-    for i in range(transforms.size()):
-        instances.set_instance_transform(i, transforms[i])
-    var node := MultiMeshInstance3D.new()
-    node.name = node_name
-    node.multimesh = instances
-    node.material_override = material
-    add_child(node)
 
 func _place_house(pos: Vector3, color: Color, index: int) -> void:
     var paths := ["res://assets/village_house_lod1.glb","res://assets/red_cottage_lod1.glb","res://assets/timber_frame_house_lod2.glb"]
