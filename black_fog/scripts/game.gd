@@ -295,15 +295,8 @@ func _make_weathered_brick_material(base_color: Color) -> StandardMaterial3D:
 func _build_world() -> void:
     var ground := _box(self,"Wet asphalt",Vector3(0,-0.25,0),Vector3(880,0.5,880),Color(0.075,0.085,0.09),true)
     ground.material_override = _material(Color(0.075,0.085,0.09),0.38,0.12)
-    _box(self,"Main road",Vector3(0,0.015,0),Vector3(7,0.08,820),Color(0.12,0.13,0.14))
-    _box(self,"Cross street",Vector3(0,0.025,-18),Vector3(820,0.08,6),Color(0.11,0.12,0.13))
-    _box(self,"Hospital approach",Vector3(38,0.03,20),Vector3(5,0.08,150),Color(0.10,0.11,0.12))
+    # Main roads are supplied by the authored tiled road network below.
     # Authored GLB district buildings are placed by _populate_city_districts; no generated building shells.
-    for side in [-1.0, 1.0]:
-        _box(self, "Raised sidewalk", Vector3(side * 5.0, 0.10, 0.0), Vector3(3.0, 0.20, 820.0), Color(0.22,0.22,0.21))
-        _box(self, "Stone curb", Vector3(side * 3.62, 0.11, 0.0), Vector3(0.22, 0.22, 820.0), Color(0.31,0.30,0.27))
-    _box(self, "Cross street sidewalk north", Vector3(0,0.10,-21.7), Vector3(820,0.20,2.4), Color(0.22,0.22,0.21))
-    _box(self, "Cross street sidewalk south", Vector3(0,0.10,-14.3), Vector3(410,0.20,2.4), Color(0.22,0.22,0.21))
     _build_city_grid()
     _populate_city_districts()
     # Story-critical landmarks use their real authored GLB buildings; missing sources are fatal.
@@ -325,22 +318,40 @@ func _build_world() -> void:
     print("ASSET AUDIT: houses=",imported_house_count," trees=",imported_tree_count," mesh_instances=",imported_model_mesh_count)
 
 func _build_city_grid() -> void:
-    # Eight secondary avenues in each direction create a navigable 820m city grid.
+    # Roads are repeated instances of an authored CC0 GLB tile, never generated road meshes.
+    var path := "res://assets/roads/four-lane-city-road-12-m.glb"
+    assert(ResourceLoader.exists(path), "MANDATORY AUTHORED ROAD TILE MISSING: " + path)
+    var packed := load(path) as PackedScene
+    assert(packed != null, "MANDATORY AUTHORED ROAD TILE FAILED TO LOAD: " + path)
+    var source := packed.instantiate() as Node3D
+    assert(source != null, "AUTHORED ROAD TILE ROOT IS NOT Node3D: " + path)
+    var mesh_nodes := source.find_children("*", "MeshInstance3D", true, false)
+    assert(not mesh_nodes.is_empty(), "AUTHORED ROAD TILE HAS NO MESH INSTANCE: " + path)
+    var road_mesh := (mesh_nodes[0] as MeshInstance3D).mesh
+    assert(road_mesh != null, "AUTHORED ROAD TILE HAS NO MESH RESOURCE: " + path)
+    var road_multi := MultiMesh.new()
+    road_multi.transform_format = MultiMesh.TRANSFORM_3D
+    road_multi.mesh = road_mesh
+    var transforms: Array[Transform3D] = []
     var avenue_lines: Array[float] = [-336.0, -240.0, -144.0, -48.0, 48.0, 144.0, 240.0, 336.0]
-    var asphalt := _material(Color(0.085,0.095,0.105),0.72,0.015)
+    # 68 authored 12 m tiles cover 816 m in each direction.
     for x in avenue_lines:
-        var road := _box(self,"NorthSouth Avenue",Vector3(x,0.012,0),Vector3(6.5,0.075,820),Color(0.085,0.095,0.105))
-        road.material_override = asphalt
-        for side in [-1.0,1.0]:
-            _box(self,"Avenue Sidewalk",Vector3(x+side*5.0,0.105,0),Vector3(2.5,0.19,820),Color(0.19,0.19,0.18))
-            _box(self,"Avenue Curb",Vector3(x+side*3.35,0.12,0),Vector3(0.18,0.22,820),Color(0.29,0.28,0.25))
+        for index in range(68):
+            var z := -402.0 + float(index) * 12.0
+            transforms.append(Transform3D(Basis.IDENTITY, Vector3(x,0.025,z)))
     for z in avenue_lines:
-        var road := _box(self,"EastWest Avenue",Vector3(0,0.018,z),Vector3(820,0.075,6.5),Color(0.085,0.095,0.105))
-        road.material_override = asphalt
-        for side in [-1.0,1.0]:
-            _box(self,"Avenue Sidewalk",Vector3(0,0.105,z+side*5.0),Vector3(820,0.19,2.5),Color(0.19,0.19,0.18))
-            _box(self,"Avenue Curb",Vector3(0,0.12,z+side*3.35),Vector3(820,0.22,0.18),Color(0.29,0.28,0.25))
-    print("CITY GRID AUDIT: 8 north-south avenues + 8 east-west avenues; 820m city span")
+        for index in range(68):
+            var x := -402.0 + float(index) * 12.0
+            transforms.append(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(x,0.025,z)))
+    road_multi.instance_count = transforms.size()
+    for index in range(transforms.size()):
+        road_multi.set_instance_transform(index, transforms[index])
+    var road_instances := MultiMeshInstance3D.new()
+    road_instances.name = "AuthoredCC0FourLaneRoadGrid"
+    road_instances.multimesh = road_multi
+    add_child(road_instances)
+    source.free()
+    print("AUTHORED ROAD GRID AUDIT: GLB=",path," instances=",transforms.size()," span=816m; no generated road mesh")
 
 func _populate_city_districts() -> void:
     # Procedural city blocks are placed between avenues, leaving the central story landmarks clear.
