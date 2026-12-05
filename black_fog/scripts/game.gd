@@ -298,7 +298,6 @@ func _build_world() -> void:
     # Main roads are supplied by the authored tiled road network below.
     # Authored GLB district buildings are placed by _populate_city_districts; no generated building shells.
     _build_city_grid()
-    _place_authored_neighborhood()
     _populate_city_districts()
     # Story-critical landmarks use their real authored GLB buildings; missing sources are fatal.
     _place_authored_landmark("police-station-building.glb",Vector3(-2,0,-39),12.0,Vector3(1.8314,1.2333,1.9147),"PoliceStation")
@@ -340,8 +339,6 @@ func _build_city_grid() -> void:
     for x in avenue_lines:
         for index in range(68):
             var z := -402.0 + float(index) * 12.0
-            if x < -60.0 and z < -60.0:
-                continue
             transforms.append(Transform3D(Basis.IDENTITY, Vector3(x,0.025,z)) * road_source.transform)
     for z in avenue_lines:
         for index in range(68):
@@ -360,20 +357,6 @@ func _build_city_grid() -> void:
     source.free()
     print("AUTHORED ROAD GRID AUDIT: GLB=",path," instances=",transforms.size()," span=816m; no generated road mesh")
 
-func _place_authored_neighborhood() -> void:
-    var path := "res://assets/urban/graven_neighborhood.glb"
-    assert(ResourceLoader.exists(path), "MANDATORY AUTHORED NEIGHBOURHOOD MISSING: " + path)
-    var packed := load(path) as PackedScene
-    assert(packed != null, "AUTHORED NEIGHBOURHOOD FAILED TO LOAD: " + path)
-    var root := packed.instantiate() as Node3D
-    assert(root != null, "AUTHORED NEIGHBOURHOOD ROOT IS NOT Node3D: " + path)
-    root.name = "GravenAuthoredSouthwestNeighbourhood"
-    root.position = Vector3(-220.0,0.0,-230.0)
-    add_child(root)
-    imported_model_mesh_count += _count_meshes(root)
-    print("AUTHORED NEIGHBOURHOOD LOADED: ",path," footprint=381.1 x 360 m; southwest district reserved for source asset")
-
-
 func _populate_city_districts() -> void:
     # Procedural city blocks are placed between avenues, leaving the central story landmarks clear.
     var centers: Array[float] = [-384.0,-288.0,-192.0,-96.0,96.0,192.0,288.0,384.0]
@@ -384,9 +367,6 @@ func _populate_city_districts() -> void:
     var count := 0
     for x in centers:
         for z in centers:
-            # The southwest quadrant is a complete artist-authored 381 x 360 m neighbourhood.
-            if x < -60.0 and z < -60.0:
-                continue
             # Leave room for the police station, metro, hospital and the original high street.
             if absf(x) < 60.0 or absf(z + 18.0) < 58.0:
                 continue
