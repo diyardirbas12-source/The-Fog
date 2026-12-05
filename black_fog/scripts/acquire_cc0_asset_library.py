@@ -21,6 +21,8 @@ BUILDINGS = {
     "industrial-factory-building": "https://cdn.mint.gg/owned-artifacts/6fa192df616f841564f0d19e7c47346f162561f7f17d2f2a16681fa6b75eb2aa",
     "police-station-building": "https://cdn.mint.gg/owned-artifacts/3735a255e18f9a2669aca3b3db7bb6106250d1cbd14f56e8cbba2e0f1312b41f",
     "victorian-townhouse": "https://cdn.mint.gg/owned-artifacts/2df2573cc57de39be1b2cc28d03ae2f094f2fa9634f8c164be101f16fa3681cd",
+    "brick-train-station": "https://cdn.mint.gg/owned-artifacts/60a6fa986ad502b599a176424c7a9dc33696545f1e7cf51752f780c4b0f33685",
+    "mid-rise-office-building": "https://cdn.mint.gg/owned-artifacts/ffeaa96d4fd75ca1755a39aa202f4a5605df828abdd73edeec50c3739fdb49b6",
 }
 INTERIORS = {
     "fire-extinguisher": "https://cdn.mint.gg/owned-artifacts/e07304ca64d3955fcaf6a30df3172f6b714b98a3a2291111120dcf4c9d92bb53",
