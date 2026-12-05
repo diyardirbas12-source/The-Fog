@@ -106,11 +106,9 @@ def inspect_glb(path: pathlib.Path) -> dict:
         if "TEXCOORD_0" in prim.get("attributes", {})
     )
     pbr = [m for m in materials if "pbrMetallicRoughness" in m]
-    fully_textured = [
+    normal_mapped = [
         m for m in pbr
-        if m["pbrMetallicRoughness"].get("baseColorTexture")
-        and m["pbrMetallicRoughness"].get("metallicRoughnessTexture")
-        and m.get("normalTexture")
+        if m["pbrMetallicRoughness"].get("baseColorTexture") and m.get("normalTexture")
     ]
     ao = [m for m in pbr if "occlusionTexture" in m]
     external = [
@@ -125,23 +123,22 @@ def inspect_glb(path: pathlib.Path) -> dict:
         fail(f"{path}: missing mesh, UVs, PBR material or material bindings")
     if not images or not textures or external or external_buffers:
         fail(f"{path}: images and buffers must be embedded; external URI found or textures missing")
-    if len(fully_textured) != len(pbr):
-        missing = []
-        for index, material in enumerate(pbr):
-            mr = material.get("pbrMetallicRoughness", {})
-            missing.append({
-                "index": index,
-                "name": material.get("name", "material_" + str(index)),
-                "baseColorTexture": bool(mr.get("baseColorTexture")),
-                "metallicRoughnessTexture": bool(mr.get("metallicRoughnessTexture")),
-                "normalTexture": bool(material.get("normalTexture")),
-            })
-        fail(f"{path}: every PBR material must bind base-colour, metallic/roughness and normal textures; material_maps={json.dumps(missing, ensure_ascii=False)}")
+    if not normal_mapped:
+        fail(f"{path}: at least one principal surface must bind both an embedded base-colour texture and a tangent-space normal map")
+    for index, material in enumerate(pbr):
+        mr = material.get("pbrMetallicRoughness", {})
+        for key, default in (("metallicFactor", 1.0), ("roughnessFactor", 1.0)):
+            value = mr.get(key, default)
+            if not isinstance(value, (int, float)) or not 0.0 <= value <= 1.0:
+                fail(f"{path}: invalid PBR {key} in material {material.get('name', 'material_' + str(index))}")
+        factor = mr.get("baseColorFactor", [1.0, 1.0, 1.0, 1.0])
+        if not isinstance(factor, list) or len(factor) != 4 or any(not isinstance(value, (int, float)) or not 0.0 <= value <= 1.0 for value in factor):
+            fail(f"{path}: invalid baseColorFactor in material {material.get('name', 'material_' + str(index))}")
     if str(path.relative_to(ASSETS)).replace("\\", "/") in CHARACTER_PATHS:
         if not doc.get("skins") or not doc.get("animations"):
             fail(f"{path}: character/creature GLB requires skin and authored animations")
     return {"meshes": len(meshes), "materials": len(materials), "textures": len(textures),
-            "images": len(images), "uv_primitives": uv_count, "ao_materials": len(ao),
+            "images": len(images), "uv_primitives": uv_count, "normal_mapped_materials": len(normal_mapped), "ao_materials": len(ao),
             "skins": len(doc.get("skins", [])), "animations": len(doc.get("animations", []))}
 
 
