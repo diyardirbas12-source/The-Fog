@@ -60,6 +60,7 @@ REQUIRED = {
         "buildings/police-station-building.glb", "buildings/victorian-townhouse.glb",
     ],
     "authored city neighbourhood": ["urban/graven_neighborhood.glb"],
+    "authored road modules": ["roads/four-lane-city-road-12-m.glb"],
     "vegetation": [
         "vegetation/norway_spruce.glb", "vegetation/spooky_tree.glb",
     ],
