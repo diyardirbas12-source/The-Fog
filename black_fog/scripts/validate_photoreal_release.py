@@ -49,8 +49,8 @@ REQUIRED = {
         "props/emily_olive_backpack.glb", "props/hospital_bed.glb",
         "props/iv_drip_stand.glb", "props/patient_monitor.glb", "props/wheelchair.glb",
         "props/crash_cart.glb", "props/ventilator.glb", "props/metro_car.glb",
-        "props/desktop_computer_set.glb", "props/office_desk.glb",
-        "props/office_chair.glb", "props/fire_exit_doors.glb", "props/steel_security_door.glb",
+        "props/retro_beige_desktop_computer.glb", "props/office_desk.glb",
+        "props/office_chair.glb", "props/fire_exit_door.glb", "props/steel_security_door.glb",
     ],
     "buildings": [
         "buildings/abandoned-house.glb", "buildings/apartment-tower-block.glb",
