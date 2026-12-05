@@ -63,7 +63,7 @@ PROPS = {
     "adam_olive_backpack": "https://cdn.mint.gg/owned-artifacts/62a716797b44817f943406ed866bbbbebc30d07a0a17c86bf3859cbbbb1bb3a3",
     "emily_olive_backpack": "https://cdn.mint.gg/owned-artifacts/62a716797b44817f943406ed866bbbbebc30d07a0a17c86bf3859cbbbb1bb3a3",
     "hospital_bed": "https://cdn.mint.gg/owned-artifacts/617638f1fecda1335e7639c972810a9bf08d4d5ac912620ea3968df2312a808c",
-    "iv_drip_stand": "https://3d-api.freegameui.net/files/models/hospital-iv-stand-kit/da5a249aef02/glb.glb?dl=1",
+    "iv_drip_stand": "https://tevy.dev/models/abandoned-iv-stand/v1/lod0.glb",
     "patient_monitor": "https://cdn.mint.gg/owned-artifacts/943fefe176a1525c08b85e0147d11b6370c35f7ffaef3792b3d108ce7f1e83b2",
     "wheelchair": "https://cdn.mint.gg/owned-artifacts/8fd58eb4c78579c853b85fd9a6d241ed959747180649942927ec3408a3854489",
     "crash_cart": "https://cdn.mint.gg/owned-artifacts/f83ae0bbd3b3193bcfd3e43512dda63d75194a7d02dd7e285b83ccfae0b30bcf",
