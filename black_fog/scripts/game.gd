@@ -741,10 +741,9 @@ func _build_player() -> void:
 
 func _configure_hero_animations(root: Node) -> void:
     hero_animator = _find_animation_player(root)
-    if not is_instance_valid(hero_animator):
-        print("HERO ANIMATION AUDIT: no AnimationPlayer found; procedural idle fallback")
-        return
+    assert(is_instance_valid(hero_animator), "MANDATORY HERO GLB HAS NO ANIMATION PLAYER")
     var clips := hero_animator.get_animation_list()
+    assert(clips.size() > 0, "MANDATORY HERO GLB HAS NO EMBEDDED ANIMATION CLIPS")
     for clip in clips:
         var lower := clip.to_lower()
         var normalized := _normalize_animation_name(str(clip))
@@ -769,11 +768,10 @@ func _configure_hero_animations(root: Node) -> void:
             hero_run_clip = clip
         elif hero_run_clip == "" and (lower.contains("run") or lower.contains("jog")):
             hero_run_clip = clip
-    if hero_idle_clip == "" and clips.size() > 0:
-        hero_idle_clip = clips[0]
-    if hero_walk_clip == "":
-        hero_walk_clip = hero_run_clip if hero_run_clip != "" else hero_idle_clip
+    assert(hero_idle_clip != "", "MANDATORY HERO GLB HAS NO IDLE/STAND CLIP")
+    assert(hero_walk_clip != "", "MANDATORY HERO GLB HAS NO WALK CLIP")
     if hero_run_clip == "":
+        # Reuse the authored walk clip at a higher movement speed; never synthesize motion. 
         hero_run_clip = hero_walk_clip
     # Locomotion clips must loop; imported GLB clips often arrive as one-shots.
     # Without this, Adam's legs complete one cycle and freeze while the body keeps moving.
