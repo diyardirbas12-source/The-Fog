@@ -327,7 +327,8 @@ func _build_city_grid() -> void:
     assert(source != null, "AUTHORED ROAD TILE ROOT IS NOT Node3D: " + path)
     var mesh_nodes := source.find_children("*", "MeshInstance3D", true, false)
     assert(not mesh_nodes.is_empty(), "AUTHORED ROAD TILE HAS NO MESH INSTANCE: " + path)
-    var road_mesh := (mesh_nodes[0] as MeshInstance3D).mesh
+    var road_source := mesh_nodes[0] as MeshInstance3D
+    var road_mesh := road_source.mesh
     assert(road_mesh != null, "AUTHORED ROAD TILE HAS NO MESH RESOURCE: " + path)
     var road_multi := MultiMesh.new()
     road_multi.transform_format = MultiMesh.TRANSFORM_3D
@@ -338,17 +339,18 @@ func _build_city_grid() -> void:
     for x in avenue_lines:
         for index in range(68):
             var z := -402.0 + float(index) * 12.0
-            transforms.append(Transform3D(Basis.IDENTITY, Vector3(x,0.025,z)))
+            transforms.append(Transform3D(Basis.IDENTITY, Vector3(x,0.025,z)) * road_source.transform)
     for z in avenue_lines:
         for index in range(68):
             var x := -402.0 + float(index) * 12.0
-            transforms.append(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(x,0.025,z)))
+            transforms.append(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(x,0.030,z)) * road_source.transform)
     road_multi.instance_count = transforms.size()
     for index in range(transforms.size()):
         road_multi.set_instance_transform(index, transforms[index])
     var road_instances := MultiMeshInstance3D.new()
     road_instances.name = "AuthoredCC0FourLaneRoadGrid"
     road_instances.multimesh = road_multi
+    road_instances.material_override = road_source.material_override
     add_child(road_instances)
     source.free()
     print("AUTHORED ROAD GRID AUDIT: GLB=",path," instances=",transforms.size()," span=816m; no generated road mesh")
