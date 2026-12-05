@@ -109,7 +109,7 @@ def main() -> None:
     records += download(PROPS, ROOT / "props", "required_prop")
     records += download(VEGETATION, ROOT / "vegetation", "vegetation")
     manifest = ROOT / "CC0_ASSET_MANIFEST.json"
-    manifest.write_text(json.dumps({"license": "CC0 1.0 Universal", "assets": records}, indent=2) + "\\n")
+    manifest.write_text(json.dumps({"license": "CC0 1.0 Universal", "assets": records}, indent=2) + "\n")
     print(f"CC0 ASSET ACQUISITION COMPLETE: buildings={len(BUILDINGS)} interiors={len(INTERIORS)} required_props={len(PROPS)} vegetation={len(VEGETATION)} total={len(records)}")
 if __name__ == "__main__":
     main()
