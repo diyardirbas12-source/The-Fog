@@ -75,6 +75,10 @@ PROPS = {
     "fire_exit_door": "https://tevy.dev/models/steel-security-door/v1/lod0.glb",
     "steel_security_door": "https://tevy.dev/models/steel-security-door/v1/lod0.glb",
 }
+WORLD_ASSETS = {
+    # Full artist-authored 360 x 360 m residential city environment with 9 linked street/building tiles.
+    "graven_neighborhood": "https://www.innerscene.com/api/library/residential-neighbourhood-360-x-360-m-9-tiles-bbc640be/download",
+}
 CHARACTERS = {
     # Real CC0 rigged humans with four baked locomotion clips and 56-bone skeletons.
     "adam_cole": "https://tevy.dev/models/casual-walker/v1/lod0.glb",
@@ -128,12 +132,13 @@ def main() -> None:
     records += download(PROPS, ROOT / "props", "required_prop")
     records += download(VEGETATION, ROOT / "vegetation", "vegetation")
     records += download(CHARACTERS, ROOT / "characters", "human_character")
+    records += download(WORLD_ASSETS, ROOT / "urban", "city_environment")
     manifest = ROOT / "CC0_ASSET_MANIFEST.json"
     manifest.write_text(json.dumps({
         "license": "CC0 1.0 Universal",
         "assets": records,
         "character_source_notes": CHARACTER_SOURCE_NOTES,
     }, indent=2) + "\\n")
-    print(f"CC0 ASSET ACQUISITION COMPLETE: buildings={len(BUILDINGS)} interiors={len(INTERIORS)} required_props={len(PROPS)} vegetation={len(VEGETATION)} characters={len(CHARACTERS)} total={len(records)}")
+    print(f"CC0 ASSET ACQUISITION COMPLETE: buildings={len(BUILDINGS)} interiors={len(INTERIORS)} required_props={len(PROPS)} vegetation={len(VEGETATION)} characters={len(CHARACTERS)} city_environment={len(WORLD_ASSETS)} total={len(records)}")
 if __name__ == "__main__":
     main()
