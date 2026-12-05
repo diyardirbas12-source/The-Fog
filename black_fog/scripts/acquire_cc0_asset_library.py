@@ -6,7 +6,7 @@ Every downloaded file is checked as binary glTF 2.0 and recorded with SHA-256.
 The strict photoreal asset validator remains responsible for PBR/UV/embedded-data checks.
 """
 from __future__ import annotations
-import hashlib, json, pathlib, struct, urllib.request
+import hashlib, json, pathlib, struct, urllib.request, urllib.parse
 
 ROOT = pathlib.Path("black_fog/assets")
 USER_AGENT = "BLACK-FOG-CC0-Asset-Acquirer/1.0"
@@ -58,6 +58,28 @@ INTERIORS = {
     "audio-cassette-tape": "https://cdn.mint.gg/owned-artifacts/16e38c8cd1343834fde0dd51243f64d2b16beefc55db53d04a2d621504556ab3",
     "aa-battery": "https://cdn.mint.gg/owned-artifacts/f74a9dd0ee8cbc42dbdf4c62b1170604e718a4a593bcd77af03aeea359505325",
 }
+PROPS = {
+    "emily_pump_shotgun": "https://tevy.dev/models/pump-shotgun/v1/lod0.glb",
+    "adam_olive_backpack": "https://cdn.mint.gg/owned-artifacts/62a716797b44817f943406ed866bbbbebc30d07a0a17c86bf3859cbbbb1bb3a3",
+    "emily_olive_backpack": "https://cdn.mint.gg/owned-artifacts/62a716797b44817f943406ed866bbbbebc30d07a0a17c86bf3859cbbbb1bb3a3",
+    "hospital_bed": "https://cdn.mint.gg/owned-artifacts/617638f1fecda1335e7639c972810a9bf08d4d5ac912620ea3968df2312a808c",
+    "iv_drip_stand": "https://grab3d.com/dl/iv-stand/iv-stand.glb",
+    "patient_monitor": "https://cdn.mint.gg/owned-artifacts/943fefe176a1525c08b85e0147d11b6370c35f7ffaef3792b3d108ce7f1e83b2",
+    "wheelchair": "https://cdn.mint.gg/owned-artifacts/8fd58eb4c78579c853b85fd9a6d241ed959747180649942927ec3408a3854489",
+    "crash_cart": "https://cdn.mint.gg/owned-artifacts/f83ae0bbd3b3193bcfd3e43512dda63d75194a7d02dd7e285b83ccfae0b30bcf",
+    "ventilator": "https://cdn.mint.gg/owned-artifacts/3617f088282f6a4ef7bccb5fecfe2ab39e1610dc210d0d1a8dda08686f543626",
+    "metro_car": "https://cdn.mint.gg/owned-artifacts/055e9d37e96d7f5410ae0a74c018a764cf8819d9353d9cfca868f9fad9365622",
+    "retro_beige_desktop_computer": "https://cdn.mint.gg/owned-artifacts/b219a854c3f8d67267d8dbb1f71011099c68c1ca8351ad5a8192b3f9de89cd19",
+    "office_desk": "https://cdn.mint.gg/owned-artifacts/9bb844a2f150c19fcf45c078df15cde55d60129d944eb562985481d6168b0928",
+    "office_chair": "https://cdn.mint.gg/owned-artifacts/7c75358dfba7a5ba2fce6827c1a0325bec7bcff6617c6520e639806dc5fe9377",
+    "fire_exit_door": "https://www.innerscene.com/api/library/egress-panic-bar-exit-door-d518daed/download",
+    "steel_security_door": "https://tevy.dev/models/steel-security-door/v1/lod0.glb",
+}
+VEGETATION = {
+    "norway_spruce": "https://cdn.mint.gg/owned-artifacts/ec53c4eb75dc9b474dc4ba5f96f6768ec432bb8ace2d03aed02521e0cb7c4508",
+    "spooky_tree": "https://cdn.mint.gg/owned-artifacts/469fd50fc08c65a662c5a8ca201609fb6dc63930682e890fd709a2e278212f9d",
+}
+
 def download(group: dict[str, str], folder: pathlib.Path, category: str) -> list[dict]:
     folder.mkdir(parents=True, exist_ok=True)
     records = []
@@ -73,7 +95,7 @@ def download(group: dict[str, str], folder: pathlib.Path, category: str) -> list
             raise SystemExit(f"Invalid GLB v2 header/length: {slug}")
         target.write_bytes(data)
         records.append({
-            "slug": slug, "category": category, "source": "Mint Free 3D Models",
+            "slug": slug, "category": category, "source": urllib.parse.urlparse(url).netloc,
             "license": "CC0 1.0 Universal", "url": url, "bytes": len(data),
             "sha256": hashlib.sha256(data).hexdigest(),
             "path": str(target).replace("\\", "/"),
@@ -84,8 +106,10 @@ def download(group: dict[str, str], folder: pathlib.Path, category: str) -> list
 def main() -> None:
     records = download(BUILDINGS, ROOT / "buildings", "building")
     records += download(INTERIORS, ROOT / "interiors", "interior_prop")
+    records += download(PROPS, ROOT / "props", "required_prop")
+    records += download(VEGETATION, ROOT / "vegetation", "vegetation")
     manifest = ROOT / "CC0_ASSET_MANIFEST.json"
-    manifest.write_text(json.dumps({"license": "CC0 1.0 Universal", "assets": records}, indent=2) + "\n")
-    print(f"CC0 ASSET ACQUISITION COMPLETE: buildings={len(BUILDINGS)} interiors={len(INTERIORS)} total={len(records)}")
+    manifest.write_text(json.dumps({"license": "CC0 1.0 Universal", "assets": records}, indent=2) + "\\n")
+    print(f"CC0 ASSET ACQUISITION COMPLETE: buildings={len(BUILDINGS)} interiors={len(INTERIORS)} required_props={len(PROPS)} vegetation={len(VEGETATION)} total={len(records)}")
 if __name__ == "__main__":
     main()
