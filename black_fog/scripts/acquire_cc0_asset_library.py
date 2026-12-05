@@ -75,6 +75,25 @@ PROPS = {
     "fire_exit_door": "https://tevy.dev/models/steel-security-door/v1/lod0.glb",
     "steel_security_door": "https://tevy.dev/models/steel-security-door/v1/lod0.glb",
 }
+CHARACTERS = {
+    # Real CC0 rigged humans with four baked locomotion clips and 56-bone skeletons.
+    "adam_cole": "https://tevy.dev/models/casual-walker/v1/lod0.glb",
+    "emily_cole": "https://tevy.dev/models/hiker/v1/lod0.glb",
+    "police_officer_male": "https://tevy.dev/models/road-worker/v1/lod0.glb",
+    "police_officer_female": "https://tevy.dev/models/cyclist/v1/lod0.glb",
+    "victor_hall": "https://tevy.dev/models/dog-walker/v1/lod0.glb",
+    "mara_voss": "https://tevy.dev/models/pit-crew/v1/lod0.glb",
+    "elias_rook": "https://tevy.dev/models/astronaut/v1/lod0.glb",
+}
+CHARACTER_SOURCE_NOTES = {
+    "adam_cole": "Casual Walker: male hoodie and jeans; base model, not final reference match.",
+    "emily_cole": "Hiker: female outdoor jacket and day pack; base model, not final reference match.",
+    "police_officer_male": "Road Worker: rigged male emergency-role base; uniform does not yet match police reference.",
+    "police_officer_female": "Cyclist: rigged female base; uniform does not yet match police reference.",
+    "victor_hall": "Dog Walker: older male jacket and cap; closest role/age match.",
+    "mara_voss": "Pit Crew Member: blue work overall; character appearance needs story-specific customization.",
+    "elias_rook": "Astronaut: enclosed white suit; used as HELIOS containment-suit base.",
+}
 VEGETATION = {
     "norway_spruce": "https://cdn.mint.gg/owned-artifacts/ec53c4eb75dc9b474dc4ba5f96f6768ec432bb8ace2d03aed02521e0cb7c4508",
     "spooky_tree": "https://cdn.mint.gg/owned-artifacts/469fd50fc08c65a662c5a8ca201609fb6dc63930682e890fd709a2e278212f9d",
@@ -108,8 +127,13 @@ def main() -> None:
     records += download(INTERIORS, ROOT / "interiors", "interior_prop")
     records += download(PROPS, ROOT / "props", "required_prop")
     records += download(VEGETATION, ROOT / "vegetation", "vegetation")
+    records += download(CHARACTERS, ROOT / "characters", "human_character")
     manifest = ROOT / "CC0_ASSET_MANIFEST.json"
-    manifest.write_text(json.dumps({"license": "CC0 1.0 Universal", "assets": records}, indent=2) + "\n")
-    print(f"CC0 ASSET ACQUISITION COMPLETE: buildings={len(BUILDINGS)} interiors={len(INTERIORS)} required_props={len(PROPS)} vegetation={len(VEGETATION)} total={len(records)}")
+    manifest.write_text(json.dumps({
+        "license": "CC0 1.0 Universal",
+        "assets": records,
+        "character_source_notes": CHARACTER_SOURCE_NOTES,
+    }, indent=2) + "\\n")
+    print(f"CC0 ASSET ACQUISITION COMPLETE: buildings={len(BUILDINGS)} interiors={len(INTERIORS)} required_props={len(PROPS)} vegetation={len(VEGETATION)} characters={len(CHARACTERS)} total={len(records)}")
 if __name__ == "__main__":
     main()
