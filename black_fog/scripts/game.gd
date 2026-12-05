@@ -693,29 +693,21 @@ func _build_player() -> void:
     capsule.position.y=0.9
     player.add_child(capsule)
     player_collision_shape = capsule
-    var hero: Node3D
-    if DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/characters/adam_cole.glb"):
-        var packed := load("res://assets/characters/adam_cole.glb") as PackedScene
-        if packed:
-            hero=packed.instantiate() as Node3D
-            if hero:
-                _remove_empty_mesh_instances(hero)
-                hero.scale=Vector3.ONE
-                hero.rotation.y=PI
-                hero.position.y=0.0
-                player.add_child(hero)
-                hero_model = hero
-                _configure_hero_animations(hero)
-                print("HERO MODEL LOADED: Ara 3D Gen Adam Cole, real-scale GLB")
-    if hero==null:
-        var body := MeshInstance3D.new()
-        var body_mesh := CapsuleMesh.new()
-        body_mesh.radius=0.34
-        body_mesh.height=1.55
-        body.mesh=body_mesh
-        body.position.y=0.95
-        body.material_override=_material(Color(0.12,0.15,0.18))
-        player.add_child(body)
+    # Adam must load from the pinned, rigged, artist-authored GLB. No capsule/procedural fallback.
+    var hero_path := "res://assets/characters/adam_cole.glb"
+    assert(ResourceLoader.exists(hero_path), "MANDATORY ADAM COLE GLB MISSING: " + hero_path)
+    var packed := load(hero_path) as PackedScene
+    assert(packed != null, "MANDATORY ADAM COLE GLB FAILED TO IMPORT: " + hero_path)
+    var hero := packed.instantiate() as Node3D
+    assert(hero != null, "MANDATORY ADAM COLE ROOT IS NOT Node3D: " + hero_path)
+    _remove_empty_mesh_instances(hero)
+    hero.scale=Vector3.ONE
+    hero.rotation.y=PI
+    hero.position.y=0.0
+    player.add_child(hero)
+    hero_model = hero
+    _configure_hero_animations(hero)
+    print("HERO MODEL LOADED: CC0 rigged Adam Cole base, real-scale GLB; reference customization remains tracked")
     camera_pivot=Node3D.new()
     camera_pivot.position=Vector3(0,1.58,0)
     player.add_child(camera_pivot)
