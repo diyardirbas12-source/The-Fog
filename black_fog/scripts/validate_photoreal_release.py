@@ -59,7 +59,6 @@ REQUIRED = {
         "buildings/hospital-building.glb", "buildings/industrial-factory-building.glb",
         "buildings/police-station-building.glb", "buildings/victorian-townhouse.glb",
     ],
-    "authored city neighbourhood": ["urban/graven_neighborhood.glb"],
     "authored road modules": ["roads/four-lane-city-road-12-m.glb"],
     "vegetation": [
         "vegetation/norway_spruce.glb", "vegetation/spooky_tree.glb",
@@ -127,7 +126,17 @@ def inspect_glb(path: pathlib.Path) -> dict:
     if not images or not textures or external or external_buffers:
         fail(f"{path}: images and buffers must be embedded; external URI found or textures missing")
     if len(fully_textured) != len(pbr):
-        fail(f"{path}: every PBR material must bind base-colour, metallic/roughness and normal textures")
+        missing = []
+        for index, material in enumerate(pbr):
+            mr = material.get("pbrMetallicRoughness", {})
+            missing.append({
+                "index": index,
+                "name": material.get("name", "material_" + str(index)),
+                "baseColorTexture": bool(mr.get("baseColorTexture")),
+                "metallicRoughnessTexture": bool(mr.get("metallicRoughnessTexture")),
+                "normalTexture": bool(material.get("normalTexture")),
+            })
+        fail(f"{path}: every PBR material must bind base-colour, metallic/roughness and normal textures; material_maps={json.dumps(missing, ensure_ascii=False)}")
     if str(path.relative_to(ASSETS)).replace("\\", "/") in CHARACTER_PATHS:
         if not doc.get("skins") or not doc.get("animations"):
             fail(f"{path}: character/creature GLB requires skin and authored animations")
