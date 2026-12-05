@@ -111,6 +111,17 @@ jobs:
           find black_fog/assets -type f -name '*.jpg' -print0 | xargs -0 sha256sum > black_fog/assets/PBR_SHA256SUMS.txt
           find black_fog/assets -type f -name '*.glb' -print0 | sort -z | xargs -0 sha256sum > black_fog/assets/SHA256SUMS.txt
 
+      - name: Acquire pinned CC0 building and interior GLB library
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile black_fog/scripts/acquire_cc0_asset_library.py
+          python3 black_fog/scripts/acquire_cc0_asset_library.py | tee cc0-asset-acquisition.txt
+          cat cc0-asset-acquisition.txt >> "$GITHUB_STEP_SUMMARY"
+          test "$(find black_fog/assets/buildings -maxdepth 1 -type f -name '*.glb' | wc -l)" -ge 10
+          test "$(find black_fog/assets/interiors -maxdepth 1 -type f -name '*.glb' | wc -l)" -ge 32
+          test -s black_fog/assets/CC0_ASSET_MANIFEST.json
+
       - name: Require complete artist-authored GLB asset library (no procedural generation)
         shell: bash
         run: |
