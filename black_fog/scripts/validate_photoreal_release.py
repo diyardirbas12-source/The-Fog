@@ -53,11 +53,11 @@ REQUIRED = {
         "props/office_chair.glb", "props/fire_exit_doors.glb", "props/steel_security_door.glb",
     ],
     "buildings": [
-        "buildings/apartment_block.glb", "buildings/medical_clinic.glb",
-        "buildings/administrative_office.glb", "buildings/police_station_annex.glb",
-        "buildings/metro_station_concourse.glb", "buildings/motel_building.glb",
-        "buildings/research_laboratory.glb", "buildings/industrial_warehouse.glb",
-        "buildings/hospital_wing.glb", "buildings/residential_tower_lobby.glb",
+        "buildings/abandoned-house.glb", "buildings/apartment-tower-block.glb",
+        "buildings/art-deco-apartment-building.glb", "buildings/brick-apartment-building.glb",
+        "buildings/brownstone-townhouse.glb", "buildings/city-block-corner-building.glb",
+        "buildings/hospital-building.glb", "buildings/industrial-factory-building.glb",
+        "buildings/police-station-building.glb", "buildings/victorian-townhouse.glb",
     ],
     "road network": ["roads/graven_road_network.glb"],
     "vegetation": [
