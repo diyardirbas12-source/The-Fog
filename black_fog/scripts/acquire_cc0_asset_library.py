@@ -39,7 +39,7 @@ INTERIORS = {
     "executive-leather-office-chair": "https://cdn.mint.gg/owned-artifacts/769dd2eae7717f2e6469b6683d1f8837aeeb25f39df0fb7dfdf290dc21966b2f",
     "corner-bookshelf": "https://cdn.mint.gg/owned-artifacts/f2358a0dcd737f7b4c3881a9e47dd02a4c9a5a31cc92816a9cca2c704474fcef",
     "dining-table-set": "https://cdn.mint.gg/owned-artifacts/03705c786393ae79b6a252c752c82efe51b469eac26b3f21aba8a47b2ea4a2cc",
-    "folding-wooden-chair": "https://cdn.mint.gg/owned-artifacts/e490eeaf2678e2005d4279fe94844548206deecf3792a47b22f9f32fd66e15e",
+    "folding-wooden-chair": "https://cdn.mint.gg/owned-artifacts/e490eeaf2678e2005d4279fe94844548206deecf3792a47b22f9f32fd66e15e5",
     "glass-coffee-table": "https://cdn.mint.gg/owned-artifacts/8e0073afd32f57d369bcbc33a4be4b5bd698ca93ccbf78042f9c63020f3cc572",
     "hall-tree-bench": "https://cdn.mint.gg/owned-artifacts/7799d9e9f988fa79fc36fb7616c460091352188a6e6c8c54aebcd6f46a9b1e06",
     "desktop-computer-monitor": "https://cdn.mint.gg/owned-artifacts/0981c70cfd89a275e9318bfcc63f452666b2513064bb9c084036704d7f13adc1",
