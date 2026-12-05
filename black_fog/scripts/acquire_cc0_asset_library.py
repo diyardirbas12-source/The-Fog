@@ -63,7 +63,7 @@ PROPS = {
     "adam_olive_backpack": "https://cdn.mint.gg/owned-artifacts/62a716797b44817f943406ed866bbbbebc30d07a0a17c86bf3859cbbbb1bb3a3",
     "emily_olive_backpack": "https://cdn.mint.gg/owned-artifacts/62a716797b44817f943406ed866bbbbebc30d07a0a17c86bf3859cbbbb1bb3a3",
     "hospital_bed": "https://cdn.mint.gg/owned-artifacts/617638f1fecda1335e7639c972810a9bf08d4d5ac912620ea3968df2312a808c",
-    "iv_drip_stand": "https://www.innerscene.com/api/library/iv-drip-stand-with-bag-397e51ce/download",
+    "iv_drip_stand": "https://tevy.dev/models/abandoned-iv-stand/v1/lod0.glb",
     "patient_monitor": "https://cdn.mint.gg/owned-artifacts/943fefe176a1525c08b85e0147d11b6370c35f7ffaef3792b3d108ce7f1e83b2",
     "wheelchair": "https://cdn.mint.gg/owned-artifacts/8fd58eb4c78579c853b85fd9a6d241ed959747180649942927ec3408a3854489",
     "crash_cart": "https://cdn.mint.gg/owned-artifacts/f83ae0bbd3b3193bcfd3e43512dda63d75194a7d02dd7e285b83ccfae0b30bcf",
@@ -97,6 +97,10 @@ CHARACTER_SOURCE_NOTES = {
     "victor_hall": "Dog Walker: older male jacket and cap; closest role/age match.",
     "mara_voss": "Pit Crew Member: blue work overall; character appearance needs story-specific customization.",
     "elias_rook": "Astronaut: enclosed white suit; used as HELIOS containment-suit base.",
+}
+ROAD_ASSETS = {
+    # CC0 modular four-lane road surface: 16 x 12 m authored tile, with lane markings and concrete gutters.
+    "four-lane-city-road-12-m": "https://tevy.dev/models/four-lane-city-road-12-m/v1/lod0.glb",
 }
 VEGETATION = {
     "norway_spruce": "https://cdn.mint.gg/owned-artifacts/ec53c4eb75dc9b474dc4ba5f96f6768ec432bb8ace2d03aed02521e0cb7c4508",
@@ -133,6 +137,7 @@ def main() -> None:
     records += download(VEGETATION, ROOT / "vegetation", "vegetation")
     records += download(CHARACTERS, ROOT / "characters", "human_character")
     records += download(WORLD_ASSETS, ROOT / "urban", "city_environment")
+    records += download(ROAD_ASSETS, ROOT / "roads", "authored_road_module")
     manifest = ROOT / "CC0_ASSET_MANIFEST.json"
     manifest.write_text(json.dumps({
         "license": "CC0 1.0 Universal",
