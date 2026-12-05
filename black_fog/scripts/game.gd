@@ -306,10 +306,10 @@ func _build_world() -> void:
     _box(self, "Cross street sidewalk south", Vector3(0,0.10,-14.3), Vector3(410,0.20,2.4), Color(0.22,0.22,0.21))
     _build_city_grid()
     _populate_city_districts()
-    # A recognizable police station and the distant Helios hospital.
-    _make_landmark(Vector3(-2,0,-39),Vector3(18,7,13),Color(0.19,0.22,0.25),"مركز الشرطة")
-    _make_landmark(Vector3(38,0,48),Vector3(23,11,19),Color(0.22,0.24,0.26),"مستشفى سانت ماري")
-    _make_landmark(Vector3(-48,0,36),Vector3(13,5,12),Color(0.16,0.18,0.20),"محطة المترو")
+    # Story-critical landmarks use their real authored GLB buildings; missing sources are fatal.
+    _place_authored_landmark("police-station-building.glb",Vector3(-2,0,-39),12.0,Vector3(1.8314,1.2333,1.9147),"PoliceStation")
+    _place_authored_landmark("hospital-building.glb",Vector3(38,0,48),12.0,Vector3(1.9037,1.6430,1.4169),"StMaryHospital")
+    _place_authored_landmark("brick-train-station.glb",Vector3(-48,0,36),12.0,Vector3(1.9226,1.0209,1.0481),"MetroStation")
     # Large, recognizably European urban/industrial facades from Poly Haven CC0.
     _place_polyhaven_facade("res://assets/modular_urban_apartments_facade.glb",Vector3(-2,0,-58),0.58)
     _place_polyhaven_facade("res://assets/modular_factory_facade.glb",Vector3(38,0,69),0.62)
@@ -368,8 +368,8 @@ func _populate_city_districts() -> void:
         _box(self,"Abandoned civic plaza",plaza+Vector3(0,0.035,0),Vector3(25,0.07,21),Color(0.16,0.17,0.17))
         for corner in [Vector3(-9,0.15,-7),Vector3(9,0.15,-7),Vector3(-9,0.15,7),Vector3(9,0.15,7)]:
             _make_lamp(plaza+corner)
-    _make_landmark(Vector3(-168,0,120),Vector3(26,9,24),Color(0.16,0.18,0.19),"مستودع صناعي")
-    _make_landmark(Vector3(168,0,120),Vector3(24,8,22),Color(0.22,0.20,0.18),"مبنى البلدية القديم")
+    _place_authored_landmark("industrial-factory-building.glb",Vector3(-168,0,120),12.0,Vector3(1.9094,1.3351,0.9577),"IndustrialWarehouse")
+    _place_authored_landmark("mid-rise-office-building.glb",Vector3(168,0,120),12.0,Vector3(1.4096,1.9028,1.5778),"OldMunicipalOffice")
     print("CITY DISTRICT AUDIT: authored buildings=",count," plazas=8 industrial/civic landmarks=2; 820m city span")
 
 
@@ -418,6 +418,30 @@ func _place_authored_district_building(pos: Vector3, size: Vector3, wall_color: 
     root.add_child(collision_body)
     imported_model_mesh_count += _count_meshes(root)
     print("MANDATORY AUTHORED CITY BUILDING LOADED: ",path," scale=",snappedf(scale_value,0.01)," floors=",spec[3])
+
+
+func _place_authored_landmark(file_name: String, pos: Vector3, scale_value: float, source_dimensions: Vector3, node_name: String) -> void:
+    var path := "res://assets/buildings/" + file_name
+    assert(ResourceLoader.exists(path), "MANDATORY STORY BUILDING MISSING: " + path)
+    var packed := load(path) as PackedScene
+    assert(packed != null, "MANDATORY STORY BUILDING FAILED TO LOAD: " + path)
+    var root := packed.instantiate() as Node3D
+    assert(root != null, "MANDATORY STORY BUILDING ROOT IS NOT Node3D: " + path)
+    root.name = node_name
+    root.position = pos
+    root.scale = Vector3.ONE * scale_value
+    add_child(root)
+    var collision_body := StaticBody3D.new()
+    collision_body.name = "StoryBuildingCollision"
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = source_dimensions * scale_value
+    collision.shape = shape
+    collision.position.y = shape.size.y * 0.5
+    collision_body.add_child(collision)
+    root.add_child(collision_body)
+    imported_model_mesh_count += _count_meshes(root)
+    print("MANDATORY STORY BUILDING LOADED: ",path," scale=",scale_value," dimensions=",shape.size)
 
 
 func _place_house(pos: Vector3, color: Color, index: int) -> void:
