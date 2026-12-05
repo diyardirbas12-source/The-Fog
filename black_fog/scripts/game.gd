@@ -293,8 +293,16 @@ func _make_weathered_brick_material(base_color: Color) -> StandardMaterial3D:
     return material
 
 func _build_world() -> void:
-    var ground := _box(self,"Wet asphalt",Vector3(0,-0.25,0),Vector3(880,0.5,880),Color(0.075,0.085,0.09),true)
-    ground.material_override = _material(Color(0.075,0.085,0.09),0.38,0.12)
+    # Invisible collision only: visible ground surfaces come from authored road/building GLBs.
+    var ground_body := StaticBody3D.new()
+    ground_body.name = "WorldGroundCollision"
+    var ground_collision := CollisionShape3D.new()
+    var ground_shape := BoxShape3D.new()
+    ground_shape.size = Vector3(880.0,0.5,880.0)
+    ground_collision.shape = ground_shape
+    ground_collision.position.y = -0.25
+    ground_body.add_child(ground_collision)
+    add_child(ground_body)
     # Main roads are supplied by the authored tiled road network below.
     # Authored GLB district buildings are placed by _populate_city_districts; no generated building shells.
     _build_city_grid()
@@ -380,7 +388,6 @@ func _populate_city_districts() -> void:
             count += 1
     # Open civic squares and a derelict industrial yard give the districts distinct breathing space.
     for plaza in [Vector3(-120,0,24),Vector3(120,0,24),Vector3(-120,0,-120),Vector3(120,0,-120),Vector3(-288,0,-288),Vector3(288,0,-288),Vector3(-288,0,288),Vector3(288,0,288)]:
-        _box(self,"Abandoned civic plaza",plaza+Vector3(0,0.035,0),Vector3(25,0.07,21),Color(0.16,0.17,0.17))
         for corner in [Vector3(-9,0.15,-7),Vector3(9,0.15,-7),Vector3(-9,0.15,7),Vector3(9,0.15,7)]:
             _make_lamp(plaza+corner)
     _place_authored_landmark("industrial-factory-building.glb",Vector3(-168,0,120),12.0,Vector3(1.9094,1.3351,0.9577),"IndustrialWarehouse")
@@ -558,84 +565,53 @@ func _make_landmark(pos: Vector3, size: Vector3, color: Color, label: String) ->
     root.add_child(sign)
 
 func _make_tree(pos: Vector3, scale_value: float) -> void:
-    var tree_scene: PackedScene
-    if DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/tree_small_02.glb"):
-        tree_scene = load("res://assets/tree_small_02.glb") as PackedScene
-    elif DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/spooky_tree_lod2.glb"):
-        tree_scene = load("res://assets/spooky_tree_lod2.glb") as PackedScene
-    elif DisplayServer.get_name() != "headless" and ResourceLoader.exists("res://assets/norway_spruce_lod2.glb"):
-        tree_scene = load("res://assets/norway_spruce_lod2.glb") as PackedScene
-    if tree_scene:
-        var tree := tree_scene.instantiate() as Node3D
-        if tree:
-            _remove_empty_mesh_instances(tree)
-            var tree_mesh_count := _count_meshes(tree)
-            var tree_triangles := _count_mesh_triangles(tree)
-            # High-quality scanned trees are often one combined mesh. Validate actual
-            # triangle density rather than requiring an arbitrary number of mesh nodes.
-            if tree_mesh_count >= 1 and tree_triangles >= 5000:
-                tree.position=pos
-                tree.rotation.y = float(int(absf(pos.x*3.0+pos.z)) % 6) * PI / 3.0
-                tree.scale=Vector3.ONE*scale_value
-                add_child(tree)
-                if imported_tree_count == 0:
-                    print("GLB TREE ACCEPTED: ", "res://assets/tree_small_02.glb" if ResourceLoader.exists("res://assets/tree_small_02.glb") else "fallback tree asset", " mesh_count=",tree_mesh_count," triangles=",tree_triangles)
-                imported_tree_count += 1
-                imported_model_mesh_count += tree_mesh_count
-                return
-            tree.free()
-            print("GLB TREE REJECTED: insufficient triangle detail; using layered fallback meshes=",tree_mesh_count," triangles=",tree_triangles)
-    # Multi-layer conifer silhouette with irregular foliage clusters and visible branches.
-    var trunk := MeshInstance3D.new()
-    var cylinder := CylinderMesh.new()
-    cylinder.top_radius=0.13*scale_value
-    cylinder.bottom_radius=0.34*scale_value
-    cylinder.height=4.2*scale_value
-    trunk.mesh=cylinder
-    trunk.position=pos+Vector3(0,2.1*scale_value,0)
-    trunk.material_override=_material(Color(0.075,0.061,0.052),0.98)
-    add_child(trunk)
-    var foliage_colors := [Color(0.025,0.060,0.052),Color(0.035,0.078,0.064),Color(0.045,0.085,0.071)]
-    for tier in range(4):
-        var crown := MeshInstance3D.new()
-        var cone := CylinderMesh.new()
-        cone.top_radius=0.06*scale_value
-        cone.bottom_radius=(1.15-float(tier)*0.17)*scale_value
-        cone.height=(2.65-float(tier)*0.28)*scale_value
-        crown.mesh=cone
-        crown.position=pos+Vector3(0,(2.25+float(tier)*0.72)*scale_value,0)
-        crown.material_override=_material(foliage_colors[tier%foliage_colors.size()],0.98)
-        add_child(crown)
-        for branch_side in [-1.0,1.0]:
-            var branch := MeshInstance3D.new()
-            var branch_mesh := CylinderMesh.new()
-            branch_mesh.top_radius=0.035*scale_value
-            branch_mesh.bottom_radius=0.075*scale_value
-            branch_mesh.height=1.05*scale_value
-            branch.mesh=branch_mesh
-            branch.position=pos+Vector3(branch_side*(0.62-float(tier)*0.10)*scale_value,(2.45+float(tier)*0.72)*scale_value,0.0)
-            branch.rotation.z=branch_side*deg_to_rad(48.0)
-            branch.material_override=_material(Color(0.065,0.052,0.043),0.96)
-            add_child(branch)
+    # Only imported artist-authored vegetation is allowed; no cone/cylinder fallback.
+    var candidates := [
+        "res://assets/tree_small_02.glb",
+        "res://assets/vegetation/spooky_tree.glb",
+        "res://assets/vegetation/norway_spruce.glb"
+    ]
+    var selected := ""
+    for path in candidates:
+        if ResourceLoader.exists(path):
+            selected = path
+            break
+    assert(not selected.is_empty(), "MANDATORY AUTHORED TREE GLB MISSING")
+    var packed := load(selected) as PackedScene
+    assert(packed != null, "AUTHORED TREE FAILED TO IMPORT: " + selected)
+    var tree := packed.instantiate() as Node3D
+    assert(tree != null, "AUTHORED TREE ROOT IS NOT Node3D: " + selected)
+    _remove_empty_mesh_instances(tree)
+    assert(_count_meshes(tree) > 0, "AUTHORED TREE CONTAINS NO VALID MESHES: " + selected)
+    tree.position = pos
+    tree.rotation.y = float(int(absf(pos.x*3.0+pos.z)) % 6) * PI / 3.0
+    tree.scale = Vector3.ONE * scale_value
+    add_child(tree)
     imported_tree_count += 1
-    imported_model_mesh_count += 13
+    imported_model_mesh_count += _count_meshes(tree)
+
 
 func _make_lamp(pos: Vector3) -> void:
-    var pole := MeshInstance3D.new()
-    var mesh := CylinderMesh.new()
-    mesh.top_radius=0.06
-    mesh.bottom_radius=0.12
-    mesh.height=5.5
-    pole.mesh=mesh
-    pole.position=pos+Vector3(0,2.75,0)
-    pole.material_override=_material(Color(0.06,0.07,0.08),0.45,0.6)
-    add_child(pole)
+    # Reuse the authored Victorian street-lamp GLB instead of primitive cylinders.
+    var path := "res://assets/urban/street/victorian_street_lamp.glb"
+    assert(ResourceLoader.exists(path), "MANDATORY AUTHORED STREET LAMP MISSING: " + path)
+    var packed := load(path) as PackedScene
+    assert(packed != null, "AUTHORED STREET LAMP FAILED TO IMPORT: " + path)
+    var lamp := packed.instantiate() as Node3D
+    assert(lamp != null, "AUTHORED STREET LAMP ROOT IS NOT Node3D: " + path)
+    _remove_empty_mesh_instances(lamp)
+    assert(_count_meshes(lamp) > 0, "AUTHORED STREET LAMP HAS NO MESHES: " + path)
+    lamp.position = pos
+    lamp.scale = Vector3.ONE
+    add_child(lamp)
+    imported_model_mesh_count += _count_meshes(lamp)
     var light := OmniLight3D.new()
-    light.position=pos+Vector3(0,5.5,0)
-    light.light_color=Color(0.68,0.72,0.76)
-    light.light_energy=0.65
-    light.omni_range=8.0
+    light.position = pos + Vector3(0,5.2,0)
+    light.light_color = Color(0.68,0.72,0.76)
+    light.light_energy = 0.65
+    light.omni_range = 8.0
     add_child(light)
+
 
 # Remove invalid empty mesh placeholders found in third-party GLB scenes.
 # This prevents Godot from querying surfaces on a null mesh resource.
