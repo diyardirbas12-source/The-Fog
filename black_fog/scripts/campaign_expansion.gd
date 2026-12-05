@@ -171,7 +171,7 @@ func _build_room(room_id: String, style: int) -> void:
         _solid_box(root, "Front door side wall left", Vector3(-3.5,2.5,16), Vector3(5,5,0.7), wall_color)
         _solid_box(root, "Front door side wall right", Vector3(3.5,2.5,16), Vector3(5,5,0.7), wall_color)
         _solid_box(root, "Front door header", Vector3(0,3.73,16), Vector3(2.0,2.54,0.7), wall_color)
-        var exit_door := _place_glb(root, "res://assets/props/fire_exit_doors.glb", "InstitutionalFireExitDoors", Vector3(0,0,15.55), Vector3(0,180,0))
+        var exit_door := _place_glb(root, "res://assets/props/fire_exit_door.glb", "InstitutionalFireExitDoors", Vector3(0,0,15.55), Vector3(0,180,0))
         _open_door_assembly(exit_door)
     else:
         _solid_box(root, "Front wall left", Vector3(-13,2.5,16), Vector3(14,5,0.7), wall_color)
@@ -202,7 +202,7 @@ func _build_room(room_id: String, style: int) -> void:
                 _solid_box(root, "Evidence filing drawers", Vector3(x,0.9,-11), Vector3(3.2,1.8,2.0), Color(0.13,0.14,0.15), false)
                 _solid_box(root, "Desk lamp", Vector3(x,1.9,3.8), Vector3(0.18,0.8,0.18), Color(0.22,0.20,0.15), false)
             _place_glb(root, "res://assets/props/office_desk.glb", "PoliceEvidenceDesk", Vector3(0,0,2))
-            _place_glb(root, "res://assets/props/desktop_computer_set.glb", "PoliceDispatchComputer", Vector3(0,0.75,2))
+            _place_glb(root, "res://assets/props/retro_beige_desktop_computer.glb", "PoliceDispatchComputer", Vector3(0,0.75,2))
             _place_glb(root, "res://assets/props/office_chair.glb", "PoliceDispatchChair", Vector3(0,0,3.35), Vector3(0,180,0))
             var officer_a := _place_glb(root, "res://assets/characters/police_officer_male.glb", "EuropeanPoliceOfficer_Male", Vector3(-6.5,0,-3.0), Vector3(0,25,0), Vector3.ONE)
             var officer_b := _place_glb(root, "res://assets/characters/police_officer_female.glb", "EuropeanPoliceOfficer_Female", Vector3(6.5,0,-3.0), Vector3(0,-25,0), Vector3.ONE)
@@ -243,7 +243,7 @@ func _build_room(room_id: String, style: int) -> void:
             var security_door := _place_glb(root, "res://assets/props/steel_security_door.glb", "HeliosContainmentSecurityDoor", Vector3(14.3,0,-8), Vector3(0,90,0))
             _open_door_assembly(security_door)
             _place_glb(root, "res://assets/props/office_desk.glb", "HeliosControlDesk", Vector3(0,0,5))
-            _place_glb(root, "res://assets/props/desktop_computer_set.glb", "HeliosControlComputer", Vector3(0,0.75,5))
+            _place_glb(root, "res://assets/props/retro_beige_desktop_computer.glb", "HeliosControlComputer", Vector3(0,0.75,5))
             _place_glb(root, "res://assets/props/office_chair.glb", "HeliosOperatorChair", Vector3(0,0,6.35), Vector3(0,180,0))
             for x in [-10.0,0.0,10.0]:
                 _solid_box(root, "Containment pod", Vector3(x,1.8,-1), Vector3(3.2,3.6,2.2), Color(0.10,0.19,0.23), false)
