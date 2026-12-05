@@ -59,7 +59,7 @@ REQUIRED = {
         "buildings/hospital-building.glb", "buildings/industrial-factory-building.glb",
         "buildings/police-station-building.glb", "buildings/victorian-townhouse.glb",
     ],
-    "road network": ["roads/graven_road_network.glb"],
+    "authored city neighbourhood": ["urban/graven_neighborhood.glb"],
     "vegetation": [
         "vegetation/norway_spruce.glb", "vegetation/spooky_tree.glb",
     ],
