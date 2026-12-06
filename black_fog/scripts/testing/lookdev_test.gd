@@ -277,7 +277,7 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
     return null
 
 
-func _audit_emily_two_hand_weapon_contact() -> void:
+func _audit_emily_weapon_attachment() -> void:
     var emily := get_node_or_null("EMILY COLE") as Node3D
     if emily == null:
         push_error("EMILY GRIP AUDIT FAILED: Emily model missing")
@@ -308,7 +308,7 @@ func _capture_preview() -> void:
     await get_tree().process_frame
     await get_tree().create_timer(1.2).timeout
     await RenderingServer.frame_post_draw
-    _audit_emily_two_hand_weapon_contact()
+    _audit_emily_weapon_attachment()
     var image := get_viewport().get_texture().get_image()
     var output_path := OS.get_environment("BLACK_FOG_PREVIEW_PATH")
     if output_path.is_empty():
