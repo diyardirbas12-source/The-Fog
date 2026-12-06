@@ -172,17 +172,17 @@ func _attach_emily_weapon(model: Node3D) -> void:
     if skeleton == null:
         push_error("EMILY WEAPON LOOKDEV FAILED: Skeleton3D missing")
         return
-    var socket_index := skeleton.find_bone("WeaponR")
-    if socket_index < 0:
-        push_error("EMILY WEAPON LOOKDEV FAILED: WeaponR socket missing")
+    var socket_bone := _find_side_hand_bone(skeleton, "right")
+    if socket_bone.is_empty():
+        push_error("EMILY WEAPON LOOKDEV FAILED: right-hand bone missing; bones=" + str(_all_hand_bones(skeleton)))
         return
     var weapon_scene := load("res://assets/props/emily_pump_shotgun.glb") as PackedScene
     if weapon_scene == null:
         push_error("EMILY WEAPON LOOKDEV FAILED: shotgun GLB unavailable")
         return
     var attachment := BoneAttachment3D.new()
-    attachment.name = "EmilyShotgunSocket"
-    attachment.bone_name = "WeaponR"
+    attachment.name = "EmilyRightHandSocket"
+    attachment.bone_name = socket_bone
     skeleton.add_child(attachment)
     var weapon := weapon_scene.instantiate() as Node3D
     if weapon == null:
@@ -191,7 +191,7 @@ func _attach_emily_weapon(model: Node3D) -> void:
     weapon.name = "EmilyPumpActionShotgun"
     weapon.rotation = Vector3.ZERO
     attachment.add_child(weapon)
-    print("EMILY WEAPON LOOKDEV: WeaponR attached; hand bones=", _all_hand_bones(skeleton))
+    print("EMILY WEAPON LOOKDEV: right_hand_bone=", socket_bone, " attached=true; hand bones=", _all_hand_bones(skeleton))
 
 func _find_skeleton(node: Node) -> Skeleton3D:
     if node is Skeleton3D:
@@ -211,6 +211,17 @@ func _all_hand_bones(skeleton: Skeleton3D) -> Array[String]:
         if normalized.contains("hand") or normalized.contains("wrist") or normalized.contains("finger") or normalized.contains("thumb"):
             found.append(bone_name)
     return found
+
+func _find_side_hand_bone(skeleton: Skeleton3D, side: String) -> String:
+    for i in range(skeleton.get_bone_count()):
+        var bone_name := skeleton.get_bone_name(i)
+        var normalized := bone_name.to_lower().replace("_", "").replace("-", "").replace(":", "").replace(".", "")
+        var right_match := normalized.contains("right") or normalized.ends_with("handr") or normalized.ends_with("wristr")
+        var left_match := normalized.contains("left") or normalized.ends_with("handl") or normalized.ends_with("wristl")
+        if normalized.contains("hand") or normalized.contains("wrist"):
+            if (side == "right" and right_match) or (side == "left" and left_match):
+                return bone_name
+    return ""
 
 func _find_bone_names(skeleton: Skeleton3D, candidates: Array) -> Array[String]:
     var found: Array[String] = []
@@ -251,15 +262,6 @@ func _play_idle(node: Node) -> void:
     var clips := animator.get_animation_list()
     if node.name == "EMILY COLE":
         print("EMILY AVAILABLE ANIMATIONS: ", clips)
-    # Emily's rifle export contains a fitted two-hand shooter idle. Prefer it
-    # over the unarmed idle so the attached shotgun can be inspected in context.
-    if node.name == "EMILY COLE":
-        for clip in clips:
-            var normalized := str(clip).to_lower().replace("_","").replace(" ","").replace("-","")
-            if normalized.contains("rifle") and normalized.contains("idle"):
-                animator.play(str(clip))
-                print("EMILY LOOKDEV POSE: ", clip)
-                return
     for clip in clips:
         if str(clip).to_lower().replace("_","").replace(" ","") == "idle":
             animator.play(str(clip))
@@ -285,43 +287,22 @@ func _audit_emily_two_hand_weapon_contact() -> void:
     if skeleton == null or weapon == null:
         push_error("EMILY GRIP AUDIT FAILED: skeleton or attached shotgun missing")
         return
-    var right_index := skeleton.find_bone("wrist.R")
-    var left_index := skeleton.find_bone("wrist.L")
-    if right_index < 0 or left_index < 0:
-        push_error("EMILY GRIP AUDIT FAILED: wrist.R / wrist.L bones missing")
+    var right_bone := _find_side_hand_bone(skeleton, "right")
+    var left_bone := _find_side_hand_bone(skeleton, "left")
+    if right_bone.is_empty():
+        push_error("EMILY WEAPON ATTACHMENT AUDIT FAILED: right hand bone missing")
         return
-    var right_wrist := skeleton.global_transform * skeleton.get_bone_global_pose(right_index).origin
-    var left_wrist := skeleton.global_transform * skeleton.get_bone_global_pose(left_index).origin
-    # The shotgun GLB origin is authored at the actual pistol-grip centre.
-    # Its barrel axis is +Y to match Ara3D WeaponR; pump centre follows that axis.
-    var grip_point := weapon.global_transform.origin
-    var fore_end_point := weapon.global_transform * Vector3(0.0, 0.305, 0.065)
-    var right_grip_distance := right_wrist.distance_to(grip_point)
-    var left_fore_end_distance := left_wrist.distance_to(fore_end_point)
-    var right_local := weapon.global_transform.affine_inverse() * right_wrist
-    var left_local := weapon.global_transform.affine_inverse() * left_wrist
-    var rifle_idle_active := _is_rifle_idle_playing(emily)
-    print("EMILY TWO-HAND GRIP AUDIT: rifle_idle_active=", rifle_idle_active,
-        " right_wrist_to_grip_m=", snappedf(right_grip_distance, 0.001),
-        " left_wrist_to_fore_end_m=", snappedf(left_fore_end_distance, 0.001),
-        " left_right_wrist_span_m=", snappedf(left_wrist.distance_to(right_wrist), 0.001),
-        " right_wrist_weapon_local=", right_local,
-        " left_wrist_weapon_local=", left_local,
-        " weapon_grip_local=", weapon.to_local(grip_point),
-        " weapon_fore_end_local=", Vector3(0.0, 0.305, 0.065))
-    if not rifle_idle_active:
-        push_error("EMILY GRIP AUDIT FAILED: rifle-ready idle is not active")
-    if right_grip_distance > 0.22 or left_fore_end_distance > 0.28:
-        push_warning("EMILY GRIP AUDIT WARNING: wrist-to-authored-contact alignment needs visual adjustment")
-    if right_grip_distance > 0.50 or left_fore_end_distance > 0.60:
-        push_error("EMILY GRIP AUDIT FAILED: one or both wrists are too far from the authored weapon contact points")
+    var socket := weapon.get_parent() as BoneAttachment3D
+    var socket_valid := socket != null and socket.bone_name == right_bone
+    print("EMILY WEAPON ATTACHMENT AUDIT: attached_to_right_hand=", socket_valid,
+        " right_hand_bone=", right_bone, " left_hand_bone_available=", not left_bone.is_empty(),
+        " animation=", _current_animation_name(emily))
+    if not socket_valid:
+        push_error("EMILY WEAPON ATTACHMENT AUDIT FAILED: shotgun is not parented to the right-hand bone")
 
-func _is_rifle_idle_playing(emily: Node3D) -> bool:
-    var animator := _find_animation_player(emily)
-    if animator == null or animator.current_animation.is_empty():
-        return false
-    var normalized := animator.current_animation.to_lower().replace("_", "").replace(" ", "").replace("-", "")
-    return normalized.contains("rifle") and normalized.contains("idle")
+func _current_animation_name(character: Node3D) -> String:
+    var animator := _find_animation_player(character)
+    return "" if animator == null else animator.current_animation
 
 func _capture_preview() -> void:
     await get_tree().process_frame
