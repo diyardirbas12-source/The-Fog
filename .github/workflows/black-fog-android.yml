@@ -352,7 +352,7 @@ jobs:
           test -s "$RUNNER_TEMP/black-fog-lookdev/emily-side.png"
           test -s "$RUNNER_TEMP/black-fog-lookdev/emily-rear.png"
           test "$(grep -c 'TURNAROUND FRAME:.*saved=true' black-fog-lookdev.log)" -eq 4
-          grep -q "EMILY WEAPON LOOKDEV: WeaponR attached" black-fog-lookdev.log
+          grep -q "EMILY WEAPON LOOKDEV: right_hand_bone=.*attached=true" black-fog-lookdev.log
           grep -q "CAST CLOSEUP PREVIEW: saved=true" black-fog-lookdev.log
           grep -q "ADAM CLOSEUP PREVIEW: saved=true" black-fog-lookdev.log
           grep -q "EMILY CLOSEUP PREVIEW: saved=true" black-fog-lookdev.log
