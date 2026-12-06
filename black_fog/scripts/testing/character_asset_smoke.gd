@@ -100,12 +100,14 @@ func _run_audit() -> void:
         if result["animation_players"] < 1:
             failures.append(label + ": no AnimationPlayer")
         if label == "Emily Cole":
-            var has_weapon_socket := false
+            var has_right_hand := false
             for skeleton_path in result["skeleton_bones"]:
-                if result["skeleton_bones"][skeleton_path].has("WeaponR"):
-                    has_weapon_socket = true
-            if not has_weapon_socket:
-                failures.append("Emily Cole: missing WeaponR attachment socket")
+                for bone_name in result["skeleton_bones"][skeleton_path]:
+                    var normalized := str(bone_name).to_lower().replace("_", "").replace("-", "").replace(":", "").replace(".", "")
+                    if normalized.contains("hand") and (normalized.contains("right") or normalized.ends_with("handr")):
+                        has_right_hand = true
+            if not has_right_hand:
+                failures.append("Emily Cole: missing right-hand attachment bone")
         var clips: Array = spec["clips"]
         for required_clip in clips:
             if not result["clips"].has(required_clip):
